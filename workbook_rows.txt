@@ -1,0 +1,881 @@
+
+### CONTROLE | A1:P67 | formulas=0 | images=0 | charts=11
+R1: A1=ACOMPANHAMENTO MANUTENÇÃO CTT
+R5: A5=Elenildo Pereira de Souza - Supervisor CCT
+R15: P15=  
+R18: A18= 
+R58: I58=  
+
+### CONTROLE RÁDIOS SETOR AGRÍCOLA | A1:R193 | formulas=6 | images=1 | charts=1
+R1: B1=Controle de Radios Setor Agricola | J1=RESUMO GERAL RADIO 
+R2: A2=Numero Identificador | B2=Frota | C2=Descrição | D2=Setor | E2=Radio | F2=Carreg.  | G2=Portatil/Fixo | J2=RADIOS | L2=Veicular | M2=Portatil
+R3: A3=103TKYJ318 | B3=4786 | C3=Caminhão Canavieiro | D3=CANA | E3=Sim | F3=- | G3=Veicular | J3=ATIVOS | L3=56 | M3=14
+R4: A4=Retirado | B4=6138 | C4=Caminhão Canavieiro | D4=CANA | E4=Não | F4=- | G4=Veicular | J4=ESTOQUE  | L4=9 | M4=0
+R5: A5=103TMC2485 | B5=6679 | C5=Caminhão Canavieiro | D5=CANA | E5=Sim | F5=- | G5=Veicular | J5=QUEBRADO  | L5=4 | M5=0
+R6: A6=103TJLD158 | B6=6680 | C6=Caminhão Canavieiro | D6=CANA | E6=Sim | F6=- | G6=Veicular | J6=CONCERTO | L6=0 | M6=0
+R7: A7=103TEQ1403 | B7=6682 | C7=Caminhão Canavieiro | D7=CANA | E7=Sim | F7=- | G7=Veicular | J7=CONDENADOS | L7=6 | M7=1
+R8: A8=103TCNH447 | B8=6697 | C8=Caminhão Canavieiro | D8=CANA | E8=Sim | F8=- | G8=Veicular | J8=TOTAL  | L8==L3+L4+L6+L7+L5+M3+M4+M5+M6+M7
+R9: A9=103TBY7976 | B9=6698 | C9=Caminhão Canavieiro | D9=CANA | E9=Sim | F9=- | G9=Veicular
+R10: A10=103TGL9456 | B10=6699 | C10=Caminhão Canavieiro | D10=CANA | E10=Sim | F10=- | G10=Veicular
+R11: A11=Retirado | B11=6700 | C11=Caminhão Canavieiro | D11=CANA | E11=Sim | F11=- | G11=Veicular
+R12: A12=Retirado | B12=6960 | C12=Caminhão Canavieiro | D12=CANA | E12=Sim | F12=- | G12=Veicular
+R13: A13=Tem radio | B13=6961 | C13=Caminhão Canavieiro | D13=CANA | E13=Sim | F13=- | G13=Veicular
+R14: A14=Retirado | B14=6962 | C14=Caminhão Canavieiro | D14=CANA | E14=Sim | F14=- | G14=Veicular
+R15: A15=Retirado | B15=6963 | C15=Caminhão Canavieiro | D15=CANA | E15=Sim | F15=- | G15=Veicular
+R16: A16=Retirado | B16=6964 | C16=Caminhão Canavieiro | D16=CANA | E16=Sim | F16=- | G16=Veicular
+R17: A17=nao tem | B17=6965 | C17=Caminhão Canavieiro | D17=CANA | E17=Sim | F17=- | G17=Veicular
+R18: A18=103TQN6693 | B18=4787 | C18=Caminhão Canavieiro | D18=CANA | E18=Não | F18=- | G18=Veicular | K18==J3 | L18==J4 | N18==J5 | O18==J6 | P18==J7
+R19: A19=Retirado | B19=6602 | C19=Colhedora | D19=Colheita | E19=Não | F19=- | G19=Veicular
+R20: A20=019NHN02G5 | B20=6988 | C20=Colhedora | D20=Colheita | E20=Sim | F20=- | G20=Veicular
+R21: A21=019NPT41XP | B21=6989 | C21=Colhedora | D21=Colheita | E21=Sim | F21=- | G21=Veicular
+R22: A22=019NPD402J | B22=6721 | C22=Colhedora | D22=Colheita | E22=Sim | F22=- | G22=Veicular
+R23: A23=019NPT42JD | B23=6990 | C23=Colhedora | D23=Colheita | E23=Sim | F23=- | G23=Veicular
+R24: A24=019NQK405G | B24=6134 | C24=Caminhão Canavieiro | D24=CANA | E24=Não | F24=- | G24=Veicular
+R25: A25=Retirado | B25=6143 | C25=Caminhão Canavieiro | D25=CANA | E25=Não | F25=- | G25=Veicular
+R26: A26=IMUD6015B / VerR05.05.15 | B26=6718 | C26=caminhao borracharia | D26=CCT | E26=Sim | F26=- | G26=Veicular
+R27: A27=Radio ok  | B27=6979 | C27=Carro 04 | D27=CCT | E27=Sim | F27=- | G27=Veicular
+R28: A28=N002 | B28=CCT | C28=Controle de Trafego | D28=CCT | E28=Sim | F28=- | G28=Veicular
+R29: A29=019NJY002G | B29=6510 | C29=caminhão oficina F2 | D29=Oficina | E29=Sim | F29=- | G29=Veicular
+R30: A30=019NQK405G | B30=6722 | C30=Colhedora | D30=Colheita | E30=Sim | F30=- | G30=Veicular
+R31: A31=018NQT44S0 | B31=S0 | C31=Portatil Danilo Aparecido | D31=Lubrificação | E31=Sim | F31=- | G31=Portatil
+R32: A32=018NNZ47XK | B32=7XK | C32=Portatil Leandro Costela | D32=Oficina trator | E32=Sim | F32=Sim | G32=Portatil
+R33: A33=018NKUOONR | B33=NR | C33=Portatil Daniel | D33=Borracharia | E33=Sim | F33=- | G33=Portatil
+R34: A34=103TAO77B1 | B34=6268 | C34=Caminhão Oficina F1 | D34=Oficina | E34=Sim | F34=- | G34=Veicular
+R35: A35=Tem radio | B35=6416 | C35=Caminhão Canavieiro | D35=CANA | E35=Não | F35=- | G35=Veicular
+R36: A36=018NHE040K | B36=40K | C36=MIGUEL | D36=CCT | E36=Sim | F36=Sim | G36=Portatil
+R37: A37=A coletar informação | B37=6622 | C37=Supervisor Almir | D37=Planejamento  | E37=Sim | F37=- | G37=Veicular
+R38: A38=A coletar informação | B38=6550 | C38=pipa Herbicida | D38=Bombeiro | E38=Sim | F38=- | G38=Veicular
+R39: A39=A coletar informação | B39=6640 | C39=pipa Herbicida | D39=Bombeiro | E39=Sim | F39=- | G39=Veicular
+R40: A40=A coletar informação | B40=6440 | C40=Caminhonete herbicida | D40=Herbicida | E40=Sim | F40=- | G40=Veicular 
+R41: A41=sem radio  | B41=6295 | C41=Caminhão Borracharia | D41=Borracharia | E41=Não | F41=- | G41=Veicular
+R42: A42=442TLY0162 | B42=162 | C42=Portatil João Pedro | D42=Oficina Reboque | E42=Sim | F42=- | G42=Portatil
+R43: A43=A coletar e lacrar | B43=6277 | C43=Comboio | D43=Comboio | E43=Não | F43=- | G43=Veicular
+R44: A44=A coletar e lacrar | B44=6953 | C44=Comboio | D44=Comboio | E44=Sim | F44=- | G44=Veicular
+R45: A45=A coletar e lacrar | B45=6982 | C45=Comboio | D45=Comboio | E45=Sim | F45=- | G45=Veicular
+R46: A46=A coletar e lacrar | B46=6630 | C46=Pipa Brigada | D46=Bombeiro | E46=Sim | F46=- | G46=Veicular
+R47: A47=A coletar e lacrar | B47=6445 | C47=Pipa Brigada | D47=Bombeiro | E47=Sim | F47=- | G47=Veicular
+R48: A48=A coletar e lacrar | B48=6667 | C48=Pipa Brigada | D48=Bombeiro | E48=Sim | F48=- | G48=Veicular
+R49: A49=A coletar e lacrar | B49=6716 | C49=Pipa Brigada | D49=Bombeiro | E49=Sim | F49=- | G49=Veicular
+R50: A50=A coletar e lacrar | B50=6976 | C50=Pipa Brigada | D50=Bombeiro | E50=Sim | F50=- | G50=Veicular
+R51: A51=A coletar e lacrar | B51=6278 | C51=Pipa CCT | D51=Bombeiro | E51=Sim | F51=- | G51=Veicular
+R52: A52=A coletar e lacrar | B52=6096 | C52=Pipa CCT | D52=Bombeiro | E52=Sim | F52=- | G52=Veicular
+R53: A53=Retirado | B53=6702 | C53=Colhedora | D53=Colheita | E53=Não | F53=- | G53=Veicular
+R54: A54=752NUK23P | B54=23P | C54=CCT | D54=CCT | E54=Sim | F54=- | G54=Portatil
+R55: A55=Não tem radio | B55=6137 | C55=Caminhão Canavieiro | D55=CANA | E55=Não | F55=- | G55=Veicular
+R56: A56=Retirado | B56=6681 | C56=Caminhão Canavieiro | D56=irrigação | E56=Sim | F56=- | G56=Veicular
+R57: A57=Retirado | B57=6532 | C57=Caminhão Canavieiro | D57=irrigação | E57=Não | F57=- | G57=Veicular
+R58: A58=radio ok | B58=6657 | C58=Caminhão Canavieiro | D58=irrigação | E58=sim | F58=- | G58=Veicular
+R59: A59=103TESL537 | B59=6658 | C59=Caminhão Canavieiro | D59=irrigação | E59=Não | F59=- | G59=Veicular
+R60: A60=Não tem radio | B60=6581 | C60=Caminhão Canavieiro | D60=irrigação | E60=Não | F60=- | G60=Veicular
+R61: A61=Não tem radio | B61=6148 | C61=Caminhão Canavieiro | D61=irrigação | E61=Não | F61=- | G61=Veicular
+R62: A62=Não tem radio | B62=6418 | C62=Caminhão Canavieiro | D62=irrigação | E62=Não | F62=- | G62=Veicular
+R63: A63=Não tem radio | B63=6155 | C63=Caminhão Canavieiro | D63=irrigação | E63=Não | F63=- | G63=Veicular
+R64: A64=Não tem radio | B64=6531 | C64=Caminhão Canavieiro | D64=irrigação | E64=Não | F64=- | G64=Veicular
+R65: A65=Não tem radio | B65=6139 | C65=Caminhão Canavieiro | D65=irrigação | E65=Não | F65=- | G65=Veicular
+R66: A66=Não tem radio | B66=6147 | C66=Caminhão Canavieiro | D66=irrigação | E66=Não | F66=- | G66=Veicular
+R67: A67=Não tem radio | B67=6154 | C67=Caminhão Canavieiro | D67=irrigação | E67=Não | F67=- | G67=Veicular
+R68: A68=Não tem radio | B68=6141 | C68=Caminhão Canavieiro | D68=irrigação | E68=Não | F68=- | G68=Veicular
+R69: A69=Retirado | B69=6419 | C69=Caminhão Canavieiro | D69=irrigação | E69=Não | F69=- | G69=Veicular
+R70: A70=048NMX4610 | B70=610 | C70=radio lider Oficina | D70=Oficina | E70=Sim | F70=- | G70=Portatil
+R71: A71=442TCL3037 | B71=37 | C71=Portatil Elmo | D71=Oficina | E71=Sim | F71=- | G71=Portatil
+R72: A72=018NPF451T | B72=51T | C72=Portatil Tiago | D72=Oficina  | E72=Sim | F72=- | G72=Portatil
+R73: A73=Retirado | B73=5911 | C73=colhedora | D73=Colheita | E73=não | F73=- | G73=Veicular
+R74: C74=Radio lider frente 4002 | D74=colheita | E74=Sim | F74=- | G74=Portatil
+R75: A75=Radio ok  | B75=6610 | C75=Carro nino | D75=irrigação | E75=Sim | F75=- | G75=Veicular 
+R76: A76=Radio ok  | B76=6621 | C76=Carro cct | D76=Cct | E76=Sim | F76=- | G76=Veicular 
+R77: A77=018NLN0BL9 | B77=BL9 | C77=Portatil Judson | D77=Oficina | E77=Sim | F77=- | G77=Portatil
+R78: A78=442TCL3044 | B78=3044 | C78=Portatil CCT | D78=Portatil CCT | E78=Sim | F78=- | G78=Portatil
+R79: A79=SEM REGISTRO PORTARIA | B79=NA | C79=Portatil Portaria | D79=Portaria | E79=Sim | F79=Sim | G79=Portatil
+R80: A80=103TCNH095 | B80=A definir | C80=A definir | D80=A definir | E80=Não | F80=- | G80=Veicular
+R81: A81=103TFUQ790 | B81=423 | C81=Vivencia | D81=CCT | E81=Sim | F81=- | G81=Veicular
+R82: A82=019NPT42B5 | B82=6958 | C82=Trator plantadora | D82=CCT | E82=Não | F82=- | G82=Veicular
+R83: A83=103TBY7968 | B83=6685 | C83=Trator plantadora | D83=CCT | E83=Não | F83=- | G83=Veicular
+R84: A84=Verificar | B84=6671 | C84=Trator plantadora | D84=CCT | E84=Sim | F84=- | G84=Veicular
+R85: A85=OK | B85=JB | C85=Portatil Jarbas | D85=CCT | E85=Sim | F85=- | G85=Portatil
+R86: A86=Verificar | B86=6720 | C86=Tratos culturais Webersom | D86=Tratos culturais | E86=sim | F86=- | G86=Veicular
+R87: A87=Verificar | B87=6628 | C87=Tratos culturais  | D87=Tratos culturais | E87=sim | F87=- | G87=Veicular
+R88: A88=Verificar | B88=6379 | C88=Tratos culturais  | D88=Tratos culturais | E88=sim | F88=- | G88=Veicular
+R89: A89=sem radio  | B89=6266 | C89=Tratos culturais  | D89=Tratos culturais | E89=Não | F89=- | G89=Veicular
+R90: A90=Verificar | B90=6298 | C90=Tratos culturais | D90=Tratos culturais | E90=sim | F90=- | G90=Veicular
+R91: A91=Radio ok  | B91=6987 | C91=Carro da Gerencia | D91=Gerencia | E91=Sim | F91=- | G91=Veicular 
+R92: A92=103TMAD670 | B92=6600 | C92=Vivencia | D92=CCT | E92=Sim | F92=- | G92=Veicular 
+R93: A93=Radio ok  | B93=6627 | C93=Carro Leandro | D93=CCT | E93=Sim | F93=- | G93=Veicular 
+R94: A94=Condenado (Pegou fogo) | B94=6535 | C94=Carro CCT Heleno | D94=CCT | E94=Não | F94=- | G94=Veicular 
+R95: A95=sem radio  | B95=6672 | C95=Carro logistica | D95=Manutenção | E95=Não | F95=- | G95=Veicular
+R96: A96=Radio ok  | B96=9900 | C96=Carro Manutenção Elmo | D96=Manutenção | E96=sim | F96=- | G96=Veicular 
+R97: A97=sem radio  | B97=60005 | C97=Carro Manutenção Elmo | D97=Manutenção | E97=Não | F97=- | G97=Veicular 
+R98: A98=sem radio  | B98=60006 | C98=Carro Manutenção jose mario | D98=Manutenção | E98=Não | F98=- | G98=Veicular 
+R99: A99=sem radio  | B99=975 | C99=Caminhonete Valdir | D99=Manutenção | E99=Não | F99=- | G99=Veicular 
+R100: A100=sem radio  | B100=6974 | C100=Caminhão preventiva | D100=Manutenção | E100=Sim | F100=- | G100=Veicular 
+R101: A101=Condenado (Pegou fogo) | B101=6673 | C101=Strada manutenção | D101=Manutenção | E101=Não | F101=- | G101=Veicular 
+R102: A102=Condenado (Pegou fogo) | B102=6980 | C102=Strada manutenção | D102=Manutenção | E102=Não | F102=- | G102=Veicular 
+R103: A103=109IAAD292 | B103=6668 | C103=Trator distribuidora | D103=CCT | E103=Não | F103=- | G103=Veicular 
+R104: A104=103TBY8082 | B104=6669 | C104=Trator distribuidora | D104=CCT | E104=Não | F104=- | G104=Veicular 
+R105: A105=103TEGR131 | B105=6670 | C105=Trator distribuidora | D105=CCT | E105=Não | F105=- | G105=Veicular 
+R106: A106=103TPW3212 | B106=9382 | C106=Cam Transbordo | D106=CCT | E106=Não | F106=- | G106=Veicular 
+R107: A107=Verificar | B107=6650 | C107=Caminhão Pranchas | D107=CCT | E107=sim | F107=- | G107=Veicular 
+R108: A108=Fazer Instalação | B108=6995 | C108=Caminhão Canavieiro | D108=CCT | E108=Não | F108=- | G108=Veicular 
+R109: A109=Fazer Instalação | B109=6996 | C109=Caminhão Canavieiro | D109=CCT | E109=Sim | F109=- | G109=Veicular 
+R110: A110=Fazer Instalação | B110=6997 | C110=Caminhão Canavieiro | D110=CCT | E110=Sim | F110=- | G110=Veicular 
+R111: A111=Fazer Instalação | B111=6998 | C111=Caminhão Canavieiro | D111=CCT | E111=Não | F111=- | G111=Veicular 
+R112: A112=Fazer Instalação | B112=6999 | C112=Caminhão Canavieiro | D112=CCT | E112=Não | F112=- | G112=Veicular 
+R113: F113=-
+R114: F114=-
+R115: F115=-
+R116: F116=-
+R117: F117=-
+R118: F118=-
+R119: F119=-
+R120: F120=-
+R121: F121=-
+R122: F122=-
+R123: F123=-
+R124: F124=-
+R125: F125=-
+R126: F126=-
+R127: F127=-
+R128: F128=-
+R129: F129=-
+R130: F130=-
+R131: F131=-
+R132: F132=-
+R133: F133=-
+R134: F134=-
+R135: F135=-
+R136: F136=-
+R137: F137=-
+R138: F138=-
+R139: F139=-
+R140: F140=-
+R141: F141=-
+R142: F142=-
+R143: F143=-
+R144: F144=-
+R145: F145=-
+R146: F146=-
+R147: F147=-
+R148: F148=-
+R149: F149=-
+R150: F150=-
+R151: F151=-
+R152: F152=-
+R153: F153=-
+R154: F154=-
+R155: F155=-
+R156: F156=-
+R157: F157=-
+R158: F158=-
+R159: F159=-
+R160: F160=-
+R161: F161=-
+R162: F162=-
+R163: F163=-
+R164: F164=-
+R165: F165=-
+R166: F166=-
+R167: F167=-
+R168: F168=-
+R169: F169=-
+R170: F170=-
+R171: F171=-
+R172: F172=-
+R173: F173=-
+R174: F174=-
+R175: F175=-
+R176: F176=-
+R177: F177=-
+R178: F178=-
+R179: F179=-
+R180: F180=-
+R181: F181=-
+R182: F182=-
+R183: F183=-
+R184: F184=-
+R185: F185=-
+R186: F186=-
+R193: A193=103TFUQ790 | B193=3541 | C193=Vivencia | D193=CCT | E193=Sim | F193=- | G193=Veicular
+
+### OFICIAL PLANTIO | A1:K100 | formulas=5 | images=0 | charts=0
+R1: B1=EQUIPAMENTOS DE PLANTIO DE CANA 2025 | J1=2025-11-12T00:00:00
+R3: B3=EQUIPAMENTOS | C3=MODELO | D3=FROTA | E3=FRENTE | F3=STATUS | G3=RC | H3=CDC | I3=Pendencias | J3=PREVISÃO DE ENTEGA
+R4: B4=COLHEDORA | C4=JHON DEERE | D4=6988 | E4=4001 | F4=FEITO (C/ Pend) | G4=  | H4=  | I4=Trocar parafusos sextavados e motrizes | J4=  | K4=FEITO
+R5: B5=COLHEDORA | C5=JHON DEERE | D5=6989 | E5=4001 | F5=='REFORMA COLHEDORAS'!I11 | G5=  | H5=  | I5=ok | J5=  | K5=PENDENTE
+R6: B6=COLHEDORA | C6=JHON DEERE | D6=6990 | E6=4002 | F6=FEITO (C/ Pend) | G6=  | H6=  | I6=Completar óleo  hidraulico | J6=2026-01-17T00:00:00 | K6=EM ANDAMENTO
+R7: B7=COLHEDORA | C7=JHON DEERE | D7=6721 | E7=4002 | F7=='REFORMA COLHEDORAS'!I8 | G7=  | H7=  | I7=ok | J7= 
+R8: B8=COLHEDORA | C8=JHON DEERE | D8=6722 | E8=4002 | F8=='REFORMA COLHEDORAS'!I9 | G8=  | H8=  | I8=ok | J8= 
+R9: B9=TRATOR P/PLANTADORA | C9= MF-Dyna | D9=6671 | E9=4001 | F9=='REFORMA COLHEDORAS'!I10 | G9=  | H9=  | I9=OK | J9= 
+R10: B10=TRATOR P/PLANTADORA | C10= MF-Dyna | D10=6685 | E10=4001 | F10=='REFORMA COLHEDORAS'!I11 | G10=  | H10=  | I10=ok
+R11: B11=TRATOR P/PLANTADORA | C11= MF-Dyna | D11=6958 | E11=4001 | F11=FEITO | G11=  | H11=  | I11=ok | J11=2026-01-14T00:00:00
+R12: B12=PLANTADORA | C12=ANTONIOSE | D12=6474 | E12=4001 | F12=FEITO | G12=  | H12=  | I12=Reforma | J12=2026-01-28T00:00:00
+R13: B13=PLANTADORA | C13=ANTONIOSE | D13=6476 | E13=4001 | F13=EM ANDAMENTO | G13=  | H13=  | I13=Soldar tampas e correntes do sulcador ( Engatar 6685) | J13=2026-01-25T00:00:00
+R14: B14=PLANTADORA | C14=ANTONIOSE | D14=6473 | E14=4001 | F14=FEITO | G14=  | H14=  | I14=OK | J14=2026-01-17T00:00:00
+R15: B15=TRATOR SULCADOR TORTÃO | C15=JHON DEERE | D15=6966 | E15=4002 | F15=FEITO | G15=  | H15=  | I15=OK | J15= 
+R16: B16=TRATOR SULCADOR TORTÃO | C16=JHON DEERE | D16=6967 | E16=4002 | F16=FEITO | G16=  | H16=  | I16=OK | J16= 
+R17: B17=TRATOR SULCADOR TORTÃO | C17=JHON DEERE | D17=6968 | E17=4002 | F17=FEITO (C/ Pend) | G17=  | H17=  | I17=Sem ar | J17= 
+R18: B18=SULCADOR TORTÃO | C18=MF-DYNA | D18=6486 | E18=4002 | F18=FEITO (C/ Pend) | G18=  | H18=  | I18=OK, Falta as borrachas da distribuição de torta | J18= 
+R19: B19=SULCADOR TORTÃO | C19=MF-DYNA | D19=6506 | E19=4002 | F19=EM ANDAMENTO | G19=  | H19=  | I19=Verificar as mesas do sucador, Trocar as bicas da distribuição da torta de filtro, Verificar o sistema do eixo do adu... | J19=2026-01-17T00:00:00
+R20: B20=SULCADOR TORTÃO | C20=MF-DYNA | D20=6618 | E20=4002 | F20=FEITO | G20=  | H20=  | I20=OK, Falta as borrachas da distribuição de torta de filtro | J20= 
+R21: B21=TRATOR PARA DISTRIBUIDORA | C21=MF-7219 | D21=6668 | E21=4002 | F21=FEITO (C/ Pend) | G21=  | H21=  | I21=ok, e fechar bitola e trocar pneu | J21= 
+R22: B22=TRATOR PARA DISTRIBUIDORA | C22=MF-7219 | D22=6669 | E22=4002 | F22=FEITO (C/ Pend) | G22=  | H22=  | I22=ok, engatar e fechar bitola e trocar pneu | J22= 
+R23: B23=TRATOR PARA DISTRIBUIDORA | C23=MF-7219 | D23=6670 | E23=4002 | F23=EM ANDAMENTO | G23=  | H23=  | I23=Farol e parte eletrica | J23= 
+R24: B24=TRATOR PARA DISTRIBUIDORA | C24=MF-7219 | D24=6617 | E24=4002 | F24=FEITO | G24=  | H24=  | I24=OK | J24= 
+R25: B25=DISTRUIDORA | C25=ANTONIOSE | D25=5530 | E25=4002 | F25=EM ANDAMENTO | G25=  | H25=  | I25=Floresta | J25=2026-01-21T00:00:00
+R26: B26=DISTRUIDORA | C26=ANTONIOSE | D26=5684 | E26=4002 | F26=EM ANDAMENTO | G26=  | H26=  | I26=Lubrificação Geral, Trocar o Pistão da mesa do escarificador e falta montar as duas artes do escarificador,  Fazer se... | J26=2026-01-17T00:00:00
+R27: B27=DISTRUIDORA | C27=ANTONIOSE | D27=4332 | E27=4002 | F27=FEITO (C/ Pend) | G27=  | H27=  | I27=Montar a escada, a tampa de proteção dass corrente, soldas | J27= 
+R28: B28=DISTRUIDORA | C28=ANTONIOSE | D28=5812 | E28=4002 | F28=EM ANDAMENTO | G28=  | H28=  | I28=Buscar | J28=2026-01-16T00:00:00
+R29: B29=TRATOR TRANSBORDO | C29=MF-7219 | D29=6616 | E29=4001 | F29=FEITO | G29=  | H29=  | I29=OK | J29= 
+R30: B30=TRATOR TRANSBORDO | C30=MF-7219 | D30=6615 | E30=4001 | F30=FEITO | G30=  | H30=  | I30=OK | J30= 
+R31: B31=TRATOR TRANSBORDO | C31=MF-7219 | D31=6525 | E31=4001 | F31=EM ANDAMENTO | G31=  | H31=  | I31=Reforma | J31=2026-02-14T00:00:00
+R32: B32=TRATOR TRANSBORDO | C32=MF-7219 | D32=6527 | E32=4001 | F32=EM ANDAMENTO | G32=  | H32=  | I32=Reforma | J32=2026-01-13T00:00:00
+R33: B33=TRATOR TRANSBORDO | C33=MF-7219 | D33=6526 | E33=4001 | F33=FEITO | G33=  | H33=  | I33=OK | J33= 
+R34: B34=TRATOR TRANSBORDO | C34=MF-7219 | D34=6528 | E34=4001 | F34=EM ANDAMENTO | G34=  | H34=  | I34=Reforma | J34=2026-01-22T00:00:00
+R35: B35=TRATOR TRANSBORDO | C35=JHON DEERE | D35=6969 | E35=4002 | F35=FEITO | G35=  | H35=  | J35= 
+R36: B36=TRATOR TRANSBORDO | C36=JHON DEERE | D36=6611 | E36=4002 | F36=EM ANDAMENTO | G36=  | H36=  | I36=Reforma | J36=2025-12-15T00:00:00
+R37: B37=TRATOR TRANSBORDO | C37=JHON DEERE | D37=6612 | E37=4002 | F37=EM ANDAMENTO | G37=  | H37=  | I37=Reforma | J37=2026-01-15T00:00:00
+R38: B38=TRATOR TRANSBORDO | C38=MF 7415 | D38=6459 | E38=4002 | F38=FEITO | G38=  | H38=  | J38= 
+R39: B39=TRANSBORDO DUPLO | C39=transbordo duplo | D39=176/3138 | E39=4002 | F39=FEITO | G39=  | H39=  | I39=OK, Teste | J39= 
+R40: B40=TRANSBORDO DUPLO | C40=transbordo duplo | D40=3294/8058 | E40=4002 | F40=EM ANDAMENTO | G40=  | H40=  | I40=Reforma | J40= 
+R41: B41=TRANSBORDO DUPLO | C41=transbordo duplo | D41=8057/3293 | E41=4002 | F41=EM ANDAMENTO | G41=  | H41=  | I41=Reforma | J41= 
+R42: B42=TRANSBORDO DUPLO | C42=transbordo duplo | D42=5414/3135 | E42=4002 | F42=EM ANDAMENTO | G42=  | H42=  | I42=Reforma | J42= 
+R43: B43=TRANSBORDO DUPLO | C43=transbordo duplo | D43=562/5427 | E43=4002 | F43=EM ANDAMENTO | G43=  | H43=  | I43=Reforma | J43= 
+R44: B44=TRANSBORDO DUPLO | C44=transbordo duplo | D44=4439/4264 | E44=4002 | F44=EM ANDAMENTO | G44=  | H44=  | I44=Reforma | J44= 
+R45: B45=TRANSBORDO | C45= ANTONIOSE 21 TON | D45=60000 | E45=4001 | F45=FEITO | G45=  | H45=  | I45=OK - Colocar as Bicas | J45= 
+R46: B46=TRANSBORDO | C46= ANTONIOSE 21 TON | D46=60001 | E46=4001 | F46=FEITO | G46=  | H46=  | I46=OK - Colocar as Bicas | J46= 
+R47: B47=TRANSBORDO | C47= ANTONIOSE 21 TON | D47=60002 | E47=4001 | F47=FEITO | G47=  | H47=  | I47=OK - Colocar as Bicas | J47= 
+R48: B48=TRANSBORDO | C48= ANTONIOSE 21 TON | D48=6992 | E48=4001 | F48=FEITO | G48=  | H48=  | I48=OK - Colocar as Bicas | J48= 
+R49: B49=TRANSBORDO | C49= ANTONIOSE 21 TON | D49=6993 | E49=4001 | F49=FEITO | G49=  | H49=  | I49=OK - Colocar as Bicas | J49= 
+R50: B50=TRANSBORDO | C50= ANTONIOSE 21 TON | D50=6994 | E50=4001 | F50=FEITO | G50=  | H50=  | J50= 
+R51: B51=TRANSBORDO | C51= ANTONIOSE 21 TON | D51=8164 | E51=4001 | F51=FEITO | G51=  | H51=  | I51=OK - Colocar as Bicas | J51= 
+R52: B52=TRANSBORDO | C52= ANTONIOSE 21 TON | D52=70032 | E52=4001 | F52=FEITO | G52=  | H52=  | I52=OK - Colocar as Bicas | J52= 
+R53: B53=TANQUE DE 4000 L AGUA | C53=  | D53=3000 | E53=4002 | F53=  | G53=  | H53=  | J53= 
+R54: B54=RETRO ESCAVADEIRA | C54=MF | D54=6104 | E54=4002 | F54=  | G54=  | H54=  | J54= 
+R55: B55=CAVALO PARA PRANCHA | C55=SCANIA | D55=6650 | E55=GERAIS | F55=FEITO | G55=  | H55=  | J55= 
+R56: B56=CAVALO PARA PRANCHA | C56=SCANIA | D56=6961 | E56=GERAIS | F56=  | G56=  | H56=  | J56= 
+R57: B57=CAVALO PARA PRANCHA | C57=? | D57=? | E57=GERAIS | F57=  | G57=  | H57=  | J57= 
+R58: B58=PRANCHA | C58=Azulzinha | D58=385 | E58=GERAIS | F58=  | G58=  | H58=  | J58= 
+R59: B59=PRANCHA | C59=Amarela | D59=570 | E59=GERAIS | F59=  | G59=  | H59=  | J59= 
+R60: B60=PRANCHA | C60=Azul grande | D60=6666 | E60=GERAIS | F60=  | G60=  | H60=  | J60= 
+R61: B61=PIPA | C61=MERCEDES | D61=6278 | E61=4001 | F61=FEITO | G61=  | H61=  | J61= 
+R62: B62=PIPA | C62=MERCEDES | D62=6667 | E62=4001 | F62=FEITO | G62=  | H62=  | J62= 
+R63: B63=PIPA | C63=MERCEDES | D63=6976 | E63=4002 | F63=  | G63=  | H63=  | J63= 
+R64: B64=PIPA | C64=MERCEDES | D64=6445 | E64=4002 | F64=EM ANDAMENTO | G64=  | H64=  | J64=2026-01-17T00:00:00
+R65: B65=PATROL | C65=  | D65=6165 | E65=GERAIS | F65=  | G65=  | H65=  | J65= 
+R66: B66=PATROL | C66=  | D66=6664 | E66=GERAIS | F66=  | G66=  | H66=  | J66= 
+R67: B67=PA CARREGADEIRA | C67=W-20 | D67=6508 | E67=4002 | F67=  | G67=  | H67=  | J67= 
+R68: B68=TRATOR PARA O GUINCHO | C68=MF-4299 | D68=6083 | E68=4002 | F68=FEITO | G68=  | H68=  | I68=OK | J68= 
+R69: B69=GUINCHO TRAZEIRO  | C69=TERCEIRO PONTO | D69=6030 | E69=  | F69=EM ANDAMENTO | G69=  | H69=  | J69=2025-12-19T00:00:00
+R70: B70=TRATOR PARA GPS | C70=  | D70=6365 | E70=GERAIS | F70=  | G70=  | H70=  | J70= 
+R71: B71=TRATOR LÂMINA | C71=MF-7180 | D71=6019 | E71=4001 | F71=  | G71=  | H71=  | J71= 
+R72: B72=LÂMINA STARA 5000 | C72=STARA 5000 | D72=6553 | E72=4002 | F72=  | G72=  | H72=  | J72= 
+R73: B73=TRATOR GTS | C73=MF-7415 | D73=6458 | E73=4001 | F73=EM ANDAMENTO | G73=  | H73=  | I73=Reforma | J73=2026-01-13T00:00:00
+R74: B74=LÂMINA GTS | C74=  | D74=6086 | E74=4001 | F74=  | G74=  | H74=  | J74= 
+R75: B75=TRATOR PARA COBRIÇÃO | C75=MF-4283 | D75=6069 | E75=4002 | F75=EM ANDAMENTO | G75=  | H75=  | I75=Tomada de Força e Cardã | J75=2026-01-15T00:00:00
+R76: B76=TRATOR PARA COBRIÇÃO | C76=MF-4283 | D76=6071 | E76=4002 | F76=EM ANDAMENTO | G76=  | H76=  | I76=Reforma | J76=2026-02-10T00:00:00
+R77: B77=TRATOR PARA COBRIÇÃO | C77=MF-4283 | D77=6367 | E77=4002 | F77=FEITO | G77=  | H77=  | J77= 
+R78: B78=COBRIDOR | C78=  | D78=4105 | E78=4002 | F78=EM ANDAMENTO | G78=  | H78=  | I78=Reforma | J78=2026-01-20T00:00:00
+R79: B79=COBRIDOR | C79=  | D79=6315 | E79=4002 | F79=EM ANDAMENTO | G79=  | H79=  | I79=Trocar o Braço de torção | J79= 
+R80: B80=COBRIDOR | C80=  | D80=6316 | E80=4002 | F80=EM ANDAMENTO | G80=  | H80=  | I80=Reforma | J80= 
+R81: B81=CAVALO PARA TRANS. TORTA | C81=MB-3344 | D81=6136 | E81=4002 | F81=  | G81=  | H81=  | J81= 
+R82: B82=CAVALO PARA TRANS. TORTA | C82=MB-3344 | D82=6137 | E82=4002 | F82=FEITO | G82=  | H82=  | J82= 
+R83: B83=CAVALO PARA ATA | C83=MB-3344 | D83=6700 | E83=4002 | F83=FEITO | G83=  | H83=  | J83= 
+R84: B84=CAVALO PARA ATA | C84=MB-3344 | D84=6679 | E84=4002 | F84=FEITO | G84=  | H84=  | J84= 
+R85: B85=CAMINHÃO TRANSBORDO | C85=MERCEDES | D85=9382 | E85=4002 | F85=EM ANDAMENTO | G85=  | H85=  | I85=Em Reforma | J85=2026-01-20T00:00:00
+R86: B86=CAMINHÃO TRANSBORDO | C86=MERCEDES | D86=5474 | E86=4002 | F86=Floresta | G86=  | H86=  | J86= 
+R87: B87=CAMINHÃO TRANSBORDO | C87=MERCEDES | D87=5388 | E87=4002 | F87=Floresta | G87=  | H87=  | J87= 
+R88: B88=CAMINHÃO TRANSBORDO | C88=MERCEDES | D88=5467 | E88=4002 | F88=Floresta | G88=  | H88=  | J88= 
+R89: B89=CAMINHÃO MUNCK | C89=FORD Cargo | D89=146 | E89=4001 | F89=  | G89=  | H89=  | J89= 
+R90: B90=CAMINHÃO CAÇAMBA | C90=  | D90=6490 | E90=4002 | F90=FEITO | G90=  | H90=  | J90= 
+R91: B91=CAMINHÃO CAÇAMBA | C91=  | D91=6252 | E91=4002 | F91=FEITO | G91=  | H91=  | J91= 
+R92: B92=CAMINHÃO CAÇAMBA | C92=  | D92=6254 | E92=4002 | F92=  | G92=  | H92=  | J92= 
+R93: B93=CAÇAMBA 03 EIXOS | C93=  | D93=  | E93=  | F93=  | G93=  | H93=  | J93= 
+R94: B94=CAAMBA 03 EIXOS | C94=  | D94=  | E94=  | F94=  | G94=  | H94=  | J94= 
+R95: B95=ATA | C95=  | D95=30014 | E95=4002 | F95=EM ANDAMENTO | G95=  | H95=  | J95= 15/01/2026
+R96: B96=ATA | C96=  | D96=30015 | E96=4002 | F96=EM ANDAMENTO | G96=  | H96=  | J96= 15/01/2026
+R97: B97=ÁREA DE VIVÊNCIA plantio | C97=REBOCÃO | D97=423 | E97=4001 | F97=FEITO | G97=  | H97=  | I97=OK | J97= 
+R98: B98=ÁREA DE VIVÊNCIA plantio | C98=REBOCÃO | D98=6600 | E98=4002 | F98=FEITO | G98=  | H98=  | I98=OK | J98= 
+R99: B99=AREA DE VIVÊNCIA muda | C99=IRRIGAÇÃO | D99=6338 | E99=4001 | F99=FEITO | G99=  | H99=  | I99=OK | J99= 
+R100: B100=AREA DE VIVÊNCIA muda | C100=IRRIGAÇÃO | D100=6684 | E100=4002 | F100=FEITO | G100=  | H100=  | I100=OK | J100= 
+
+### Planilha1 | A1:J15 | formulas=18 | images=0 | charts=0
+R3: B3=FRENTE 4001 | G3=FRENTE 4002
+R5: B5=USINA CAMBUÍ | C5=EQUIPAMENTOS | D5=LIBERADOS | E5=%LIBERADOS | G5=USINA CAMBUÍ | H5=EQUIPAMENTOS | I5=LIBERADOS | J5=%LIBERADOS
+R6: B6=PLANTADORA | C6=3 | D6=2 | E6==D6/C6% | G6=DISTRIBUIDORA | H6=4 | I6=2 | J6==I6/H6%
+R7: B7=TRATOR TRANSBORDO | C7=5 | D7=2 | E7==D7/C7% | G7=TORTÃO | H7=3 | I7=2 | J7==I7/H7%
+R8: B8=CM. TRANSBORDO | C8=5 | D8=1 | E8==D8/C8% | G8=TRATOR TRANSBORDO | H8=6 | I8=1 | J8==I8/H8%
+R9: B9=ATA | C9=1 | D9=0 | E9==D9/C9% | G9=COBRIDORES | H9=2 | I9=2 | J9==I9/H9%
+R10: B10=VIVÊNCIAS | C10=2 | D10=2 | E10==D10/C10% | G10=ATA | H10=1 | I10=0 | J10==I10/H10%
+R11: B11=COLHEDORAS | C11=2 | D11=2 | E11==D11/C11% | G11=VIVÊNCIAS | H11=2 | I11=2 | J11==I11/H11%
+R12: B12=BOMBEIRO | C12=1 | D12=1 | E12==D12/C12% | G12=COLHEDORAS | H12=3 | I12=3 | J12==I12/H12%
+R13: B13=MUNCK | C13=1 | D13=1 | E13==D13/C13% | G13=BOMBEIRO | H13=2 | I13=1 | J13==I13/H13%
+R14: G14=GUINCHO | H14=1 | I14=0 | J14==I14/H14%
+R15: G15=PÁ CARREGADEIRA/RETRO | H15=1 | I15=1 | J15==I15/H15%
+
+### REFORMA CAMINHOES | A1:M63 | formulas=58 | images=1 | charts=1
+R1: A1=CAMINHÕES 
+R3: A3=FROTA | B3=PLACA | C3=FUNÇÃO | D3=LIMPEZA | E3=LOCALIZAÇÃO | F3=PENDENCIAS | J3=ANDAMENTO | K3=DATA INICIO REFORMA | L3=DATA FINAL REFORMA | M3=DIAS RESTANTES
+R4: A4=4786 | B4=QTR-5685 | C4=Cana | D4=REALIZADO | E4=Oficina | F4=Reforma em andamento | J4=EM ANDAMENTO | M4==L4-K4
+R5: A5=4787 | B5=QTR-5835 | C5=Cana | D5=REALIZADO | E5=Oficina | F5=OK | J5=FEITO | M5==L5-K5
+R6: A6=6134 | B6=OMS-7B81 | C6=Cana | D6=REALIZADO | E6=Base | F6=OK | J6=FEITO | M6==L6-K6
+R7: A7=6135 | B7=OMS-6J71 | C7=Vinhaça | D7=REALIZADO | E7=Oficina | F7=Aguardo reforma | J7=PENDENTE | M7==L7-K7
+R8: A8=6136 | C8=Caçamba | D8=REALIZADO | E8=Heleno | F8=OK | J8=FEITO | M8==L8-K8
+R9: A9=6137 | B9=OMS-6891 | C9=Cana | D9=REALIZADO | E9=Oficina | F9=OK | J9=FEITO | M9==L9-K9
+R10: A10=6138 | B10=OMS-6831 | C10=Vinhaça | D10=REALIZADO | E10=Oficina | F10=OK | J10=FEITO | M10==L10-K10
+R11: A11=6139 | B11=OMS-6I61 | C11=Vinhaça | D11=REALIZADO | E11=Oficina | F11=Acidente | J11=PENDENTE | M11==L11-K11
+R12: A12=6141 | B12=OMS-7E81 | C12=Vinhaça | D12=REALIZADO | E12=Oficina | F12=Aguardo reforma, Sem Motor | J12=PENDENTE | M12==L12-K12
+R13: A13=6143 | B13=OMS-7B91 | C13=Cana | D13=REALIZADO | E13=Veneno | F13=OK | J13=FEITO | M13==L13-K13
+R14: A14=6145 | B14=OMS-7F61 | C14=Escravo | D14=REALIZADO | E14=Manobra | F14=Aguardo reforma | J14=PENDENTE | M14==L14-K14
+R15: A15=6146 | B15=OMS-7F51 | C15=Escravo | D15=REALIZADO | E15=Manobra | F15=Aguardo reforma | J15=PENDENTE | M15==L15-K15
+R16: A16=6147 | B16=OMS-7F41 | C16=Caçamba | D16=REALIZADO | E16=Heleno | F16=OK | J16=FEITO | M16==L16-K16
+R17: A17=6148 | B17=OMS-7F21 | C17=Tratos | D17=REALIZADO | E17=RV | F17=Reforma em andamento | J17=EM ANDAMENTO | M17==L17-K17
+R18: A18=6150 | B18=OMS-7H91 | C18=Vinhaça | D18=REALIZADO | E18=Oficina | F18=Aguardo reforma | J18=PENDENTE | M18==L18-K18
+R19: A19=6154 | B19=OMS-7651 | C19=Vinhaça | D19=REALIZADO | F19=Aguardo reforma | J19=PENDENTE | M19==L19-K19
+R20: A20=6155 | B20=OMS-7G31 | C20=Vinhaça | D20=REALIZADO | E20=Oficina | F20=Aguardo reforma | J20=PENDENTE | M20==L20-K20
+R21: A21=6414 | C21=Vinhaça | D21=REALIZADO | E21=Oficina | F21=Aguardo reforma | J21=PENDENTE | M21==L21-K21
+R22: A22=6415 | C22=Vinhaça | D22=REALIZADO | E22=Oficina | F22=Aguardo reforma | J22=PENDENTE | M22==L22-K22
+R23: A23=6416 | B23=PQS-4D11 | C23=Cana | D23=REALIZADO | E23=Vinhaça | F23=Para-lamas, buchas tirante V, elétrica | J23=FEITO (C/ Pend) | M23==L23-K23
+R24: A24=6418 | B24=PQS-4471 | C24=Vinhaça | D24=REALIZADO | E24=Vinhaça | F24=Reforma em andamento | J24=EM ANDAMENTO | M24==L24-K24
+R25: A25=6419 | B25=PQS-4F01 | C25=Vinhaça | D25=REALIZADO | E25=Adubo | F25=Vazamento oléo do motor, elétrica | J25=FEITO (C/ Pend) | M25==L25-K25
+R26: A26=6531 | B26=PRI-9I55 | C26=Vinhaça | D26=REALIZADO | E26=Oficina | F26=Reforma em andamento | J26=EM ANDAMENTO | M26==L26-K26
+R27: A27=6532 | B27=PRJ-7885 | C27=Vinhaça | D27=REALIZADO | E27=Oficina | F27=Reforma em andamento (Brazvep) | J27=EM ANDAMENTO | M27==L27-K27
+R28: A28=6581 | B28=PRR-4C81 | C28=Vinhaça | D28=REALIZADO | E28=Oficina | F28=Reforma em andamento | J28=EM ANDAMENTO | M28==L28-K28
+R29: A29=6650 | B29=RCC-2I73 | C29=Prancha | D29=REALIZADO | E29=Oficina | F29=Tomada de força | J29=FEITO (C/ Pend) | M29==L29-K29
+R30: A30=6657 | B30=SCK-4B02 | C30=Vinhaça | D30=REALIZADO | E30=Oficina | F30=Problema Câmbio | J30=EM ANDAMENTO | M30==L30-K30
+R31: A31=6658 | B31=SCK-3J22 | C31=Vinhaça | D31=REALIZADO | E31=Oficina | F31=Aguardo reforma | J31=PENDENTE | M31==L31-K31
+R32: A32=6679 | B32=SBY-6F31 | C32=Cana | D32=REALIZADO | E32=Vinhaça | F32=tomada de força / eletroturbo | J32=FEITO (C/ Pend) | M32==L32-K32
+R33: A33=6680 | B33=SBY-6F71 | C33=Cana | D33=REALIZADO | E33=Vinhaça | F33=perda de potência (catalisador) | J33=FEITO (C/ Pend) | M33==L33-K33
+R34: A34=6681 | B34=SBZ0G11 | C34=Vinhaça | D34=REALIZADO | E34=Oficina | F34=Problema de funcionamento | J34=FEITO (C/ Pend) | M34==L34-K34
+R35: A35=6682 | B35=SBY-6E21 | C35=Vinhaça | D35=REALIZADO | E35=Prancha | F35=Reforma em andamento | J35=EM ANDAMENTO | M35==L35-K35
+R36: A36=6697 | B36=SDC-3G12 | C36=Vinhaça | D36=REALIZADO | E36=Vinhaça | F36=OK | J36=FEITO | M36==L36-K36
+R37: A37=6698 | B37=SDC-3G22 | C37=Vinhaça | D37=REALIZADO | E37=Oficina | F37=Aguardo reforma | J37=PENDENTE | M37==L37-K37
+R38: A38=6699 | B38=SCW-7B53 | C38=Cana | D38=REALIZADO | E38=Oficina | F38=OK | J38=FEITO | M38==L38-K38
+R39: A39=6700 | B39=SCW-7C53 | C39=Cana | D39=REALIZADO | E39=Oficina | F39=Tomada de força, eletroturbo colocar bomba hidráulica | J39=FEITO (C/ Pend) | M39==L39-K39
+R40: A40=6960 | B40=SDI-6F74 | C40=Oficina | D40=REALIZADO | E40=Oficina | F40=Tacografo | J40=FEITO (C/ Pend) | M40==L40-K40
+R41: A41=6961 | B41=SDI-6C04 | C41=Cana | D41=REALIZADO | E41=Prancha | F41=Aguardo reforma | J41=PENDENTE | M41==L41-K41
+R42: A42=6962 | B42=SDI-6F04 | C42=Cana | D42=REALIZADO | E42=Oficina | F42=OK | J42=FEITO | M42==L42-K42
+R43: A43=6963 | B43=SDI-6A84 | C43=Cana | D43=REALIZADO | E43=Oficina | F43=OK | J43=FEITO | M43==L43-K43
+R44: A44=6964 | B44=SDI-6D54 | C44=Cana | D44=REALIZADO | E44=Oficina | F44=OK | J44=FEITO | M44==L44-K44
+R45: A45=6965 | B45=SDI-5J84 | C45=Cana | D45=REALIZADO | E45=Varella | F45=ar-condicionado / quinta roda / tacógrafo | J45=PENDENTE | M45==L45-K45
+R46: A46=6995 | B46=TFW-1G13 | C46=Cana | D46=REALIZADO | E46=Viagem | F46=Trocar Para-brisa  | J46=FEITO (C/ Pend) | M46==L46-K46
+R47: A47=6996 | B47=TFT-6D23 | C47=Cana | D47=REALIZADO | E47=Viagem | F47=OK | J47=FEITO | M47==L47-K47
+R48: A48=6997 | B48=TFN-0G73 | C48=Cana | D48=REALIZADO | E48=Viagem | F48=Trocar Para-brisa  | J48=FEITO (C/ Pend) | M48==L48-K48
+R49: A49=6998 | B49=TFR-0E43 | C49=Cana | D49=REALIZADO | E49=Base | F49=Trocar Para-brisa / Para-Lamas | J49=FEITO (C/ Pend) | M49==L49-K49
+R50: A50=6999 | B50=TGD6H83 | C50=Cana | D50=REALIZADO | E50=Viagem | F50=OK | J50=FEITO | M50==L50-K50
+R54: J54=<openpyxl.worksheet.formula.ArrayFormula object at 0x000001EE9E6F1DF0> | K54=PASSOU PELA REFORMA | L54==COUNTIF(D4:D50,"REALIZADO") | M54=LAVADOS
+R55: J55==COUNTIF(J5:J51,"FEITO") | K55=SEM PENDENCIA APÓS REFORMA | L55==COUNTIF(D4:D50,"PENDENTE") | M55=NÃO LAVADOS
+R56: J56==J54-J55 | K56=COM PENDENCIAS APÓS REFORMA
+R57: J57==COUNTIF(J4:J50,"PENDENTE") | K57=NÃO PASSOU PELA REFORMA
+R58: J58==COUNTIF(J4:J50,"EM ANDAMENTO") | K58=EM REFORMA
+R60: K60==J54
+R61: J61==COUNTIF(F4:F50,"SEM PENDENCIAS") | K61==J57
+R62: J62==J60-J61
+
+### INFORMAÇÕES CAMINHÕES | A1:S1500 | formulas=43 | images=1 | charts=0
+R1: A1=                                                                                  DOC/TACÓGRAFOS/RÁDIOS CAMINHÕES GER... | S1==TODAY()
+R2: A2=FROTA | B2=ANO | C2=PLACA | E2=SITUAÇÃO PLACA | G2=ANTT | H2=TACÓGRAFO | L2=AET (AUTORIZAÇÃO ESPECIAL DE TRANSITO) | N2=CRLV           (CERTIFICADO DE REGISTRO E LICENCIAMENTO DE VEÍCULO) | P2=RÁDIO | Q2=ADESIVO FROTA | R2=TARA
+R3: A3=FROTA | B3=ANO | C3=PLACA | D3=OPERAÇÃO | E3=DIANTEIRA | F3=TRASEIRA | G3=SITUAÇÃO | H3=FUNCIONAMENTO | I3=ORÇAMENTO REALIZADO | J3=DATA AFERIÇÂO | K3=VENCIMENTO | L3=DNIT | M3=DER | N3=POSSUI? | O3=ANO | P3=CONDIÇÕES | Q3=CONDIÇÕES | R3=PINTURA
+R4: A4=='[1]LIMPEZA CAMINHÕES'!A4 | B4=2018 | C4=QTR-5685 | D4=Canavieiro | G4=ok | J4=2025-08-18T00:00:00 | K4=2026-04-10T00:00:00 | N4=SIM | O4=2025 | S4=PINTAR
+R5: A5=='[1]LIMPEZA CAMINHÕES'!A5 | B5=2018 | C5=QTR-5835 | D5=Canavieiro | I5=Ok, Aguardando Data | J5=2025-08-13T00:00:00 | N5=SIM | O5=2025 | S5=VERIFICAR
+R6: A6=='[1]LIMPEZA CAMINHÕES'!A6 | B6=2012 | C6=OMS-7B81 | D6=Canavieiro | I6=Ok, Aguardando Data | J6=2025-08-18T00:00:00 | K6=2027-04-17T00:00:00 | N6=SIM | O6=2025 | S6=OK
+R7: A7=='[1]LIMPEZA CAMINHÕES'!A7 | B7=2012 | C7=OMS-6J71 | D7=Vinhaça | I7=Pendente | K7=VENCIDO | N7=SIM | O7=2025
+R8: A8=6136 | B8=2012 | C8=OMS-6911 | D8=Caçamba | J8=2026-01-08T00:00:00 | K8=2026-02-08T00:00:00 | N8=SIM | O8=2025
+R9: A9=='[1]LIMPEZA CAMINHÕES'!A8 | B9=2012 | C9=OMS-6891 | D9=Canavieiro | G9=ok | I9=OK | J9=2025-09-23T00:00:00 | K9=2027-06-17T00:00:00 | N9=SIM | O9=2025
+R10: A10=='[1]LIMPEZA CAMINHÕES'!A9 | B10=2012 | C10=OMS-6831 | D10=Vinhaça | I10=Orçamento 28/01/2026 | J10=2024-08-14T00:00:00 | K10=VENCIDO | N10=SIM | O10=2025
+R11: A11=='[1]LIMPEZA CAMINHÕES'!A10 | B11=2012 | C11=OMS-6I61 | D11=Vinhaça | I11=ACIDENTE | K11=ACIDENTE | N11=SIM | O11=2025
+R12: A12=='[1]LIMPEZA CAMINHÕES'!A11 | B12=2012 | C12=OMS-7E81 | D12=Vinhaça | I12=2025-08-30T00:00:00 | J12=2025-10-06T00:00:00 | K12=2026-04-29T00:00:00 | N12=SIM | O12=2025
+R13: A13=='[1]LIMPEZA CAMINHÕES'!A12 | B13=2012 | C13=OMS-7B91 | D13=Canavieiro | H13=NÃO | I13=Ok, Aguardando Data | J13=2025-12-15T00:00:00 | K13=2027-11-21T00:00:00 | N13=SIM | O13=2025
+R14: A14=='[1]LIMPEZA CAMINHÕES'!A13 | B14=2012 | C14=OMS-7F61 | D14=Escravo | I14=Orçamento de tacógrafo 05/11/25 | J14=2025-12-15T00:00:00 | K14=2027-11-21T00:00:00 | N14=SIM | O14=2025
+R15: A15=='[1]LIMPEZA CAMINHÕES'!A14 | B15=2012 | C15=OMS-7F51 | D15=Escravo | H15=NÃO | I15=Orçamento de tacógrafo 05/11/25 | K15=VENCIDO | N15=SIM | O15=2025
+R16: A16=6147 | B16=2012 | C16=OMS-7F41 | D16=Caçamba | I16=Ok, Aguardando Data | J16=2025-09-23T00:00:00 | K16=2027-06-13T00:00:00 | N16=SIM | O16=2025
+R17: A17=='[1]LIMPEZA CAMINHÕES'!A16 | B17=2012 | C17=OMS-7F21 | D17=Vinhaça | H17=NÃO | I17=Orçamento de tacógrafo 07/11/25 | J17=2025-12-15T00:00:00 | K17=2027-11-25T00:00:00 | N17=SIM | O17=2025
+R18: A18=='[1]LIMPEZA CAMINHÕES'!A17 | B18=2012 | C18=OMS-7H91 | D18=Vinhaça | I18=Pendente | K18=VENCIDO | N18=SIM | O18=2025
+R19: A19=='[1]LIMPEZA CAMINHÕES'!A18 | B19=2012 | C19=OMS-7651 | D19=Vinhaça | I19=Pendente | K19=VENCIDO | N19=SIM | O19=2025
+R20: A20=='[1]LIMPEZA CAMINHÕES'!A19 | B20=2016 | C20=OMS-7G31 | D20=Vinhaça | I20=Orçamento 02/02/2026 | K20=VERIFICAR | N20=SIM | O20=2025
+R21: A21=='[1]LIMPEZA CAMINHÕES'!A20 | B21=2016 | C21=PQS-4D11 | D21=Canavieiro | G21=ok | J21=2025-08-22T00:00:00 | K21=2027-05-17T00:00:00 | N21=SIM | O21=2025
+R22: A22=='[1]LIMPEZA CAMINHÕES'!A21 | B22=2016 | C22=PQS-4471 | D22=Vinhaça | H22=SIM | I22=Ok, Aguardando Data | J22=2026-01-30T00:00:00 | K22=2026-03-02T00:00:00 | N22=SIM | O22=2025
+R23: A23=='[1]LIMPEZA CAMINHÕES'!A22 | B23=2018 | C23=PQS-4F01 | D23=Vinhaça | I23=Ok, Aguardando Data | J23=2025-12-15T00:00:00 | K23=2027-11-21T00:00:00 | N23=SIM | O23=2025
+R24: A24=='[1]LIMPEZA CAMINHÕES'!A23 | B24=2018 | C24=PRI-9I55 | D24=Vinhaça | I24=Orçamento 28/01/2026 | K24=VENCIDO | N24=SIM | O24=2025
+R25: A25=='[1]LIMPEZA CAMINHÕES'!A24 | B25=2018 | C25=PRJ-7885 | D25=Vinhaça | J25=2025-08-25T00:00:00 | K25=2027-05-15T00:00:00 | N25=SIM | O25=2025
+R26: A26=='[1]LIMPEZA CAMINHÕES'!A25 | B26=2021 | C26=PRR-4C81 | D26=Vinhaça | I26=Orçamento 02/02/26 | J26=2025-08-18T00:00:00 | K26=2027-04-29T00:00:00 | N26=SIM | O26=2025
+R27: A27=='[1]LIMPEZA CAMINHÕES'!A26 | B27=2022 | C27=RCC-2I73 | D27=Prancha | K27=VENCIDO | N27=SIM | O27=2025
+R28: A28=='[1]LIMPEZA CAMINHÕES'!A27 | B28=2022 | C28=SCK-4B02 | D28=Vinhaça | I28=Orçamento 30/01/2026 | J28=2025-07-23T00:00:00 | K28=VERIFICAR | N28=SIM | O28=2025
+R29: A29=='[1]LIMPEZA CAMINHÕES'!A28 | B29=2023 | C29=SCK-3J22 | D29=Vinhaça | I29=Ok, Aguardando Data | K29=VENCIDO | N29=SIM | O29=2025
+R30: A30=='[1]LIMPEZA CAMINHÕES'!A29 | B30=2023 | C30=SBY-6F31 | D30=Canavieiro | J30=2025-08-25T00:00:00 | K30=2027-05-15T00:00:00 | N30=SIM | O30=2025
+R31: A31=='[1]LIMPEZA CAMINHÕES'!A30 | B31=2023 | C31=SBY-6F71 | D31=Canavieiro | I31=Ok, Aguardando Data | J31=2025-08-18T00:00:00 | K31=2027-04-10T00:00:00 | N31=SIM | O31=2025
+R32: A32=='[1]LIMPEZA CAMINHÕES'!A31 | B32=2023 | C32=SBZ-0G11 | D32=Vinhaça | I32=Pendente | J32=2025-08-26T00:00:00 | K32=2027-05-09T00:00:00 | N32=SIM | O32=2025
+R33: A33=='[1]LIMPEZA CAMINHÕES'!A32 | B33=2023 | C33=SBY-6E21 | D33=Vinhaça | E33=OK | F33=OK | G33=OK | H33=SIM | I33=Ok, Aguardando Data | J33=2025-12-15T00:00:00 | K33=2027-11-26T00:00:00 | N33=SIM | O33=2025
+R34: A34=='[1]LIMPEZA CAMINHÕES'!A33 | B34=2023 | C34=SDC-3G12 | D34=Vinhaça | I34=Ok, Aguardando Data | J34=2025-08-18T00:00:00 | K34=2027-04-11T00:00:00 | N34=SIM | O34=2025
+R35: A35=='[1]LIMPEZA CAMINHÕES'!A34 | B35=2023 | C35=SDC-3G22 | D35=Vinhaça | I35=Ok, Aguardando Data | J35=2025-08-26T00:00:00 | K35=2027-05-05T00:00:00 | N35=SIM | O35=2025
+R36: A36=='[1]LIMPEZA CAMINHÕES'!A35 | B36=2023 | C36=SCW-7B53 | D36=Canavieiro | I36=Ok, Aguardando Data | J36=2025-08-18T00:00:00 | K36=2027-04-16T00:00:00 | N36=SIM | O36=2025
+R37: A37=='[1]LIMPEZA CAMINHÕES'!A36 | B37=2024 | C37=SCW7C53 | D37=Canavieiro | J37=2025-08-18T00:00:00 | K37=2027-04-15T00:00:00 | N37=SIM | O37=2025
+R38: A38=='[1]LIMPEZA CAMINHÕES'!A37 | B38=2024 | C38=SDI-6F74 | D38=Canavieiro | J38=2026-01-16T00:00:00 | K38=2026-02-16T00:00:00 | N38=SIM | O38=2025
+R39: A39=='[1]LIMPEZA CAMINHÕES'!A38 | B39=2024 | C39=SDI-6C04 | D39=Prancha | E39=OK | F39=OK | G39=OK | H39=SIM | J39=2025-10-02T00:00:00 | K39=2026-04-18T00:00:00 | N39=SIM | O39=2025
+R40: A40=='[1]LIMPEZA CAMINHÕES'!A39 | B40=2024 | C40=SDI-6F04 | D40=Canavieiro | J40=2025-10-02T00:00:00 | K40=2026-04-18T00:00:00 | N40=SIM | O40=2025
+R41: A41=='[1]LIMPEZA CAMINHÕES'!A40 | B41=2024 | C41=SDI-6A84 | D41=Canavieiro | H41=NÃO | I41=Pendente | J41=2025-10-02T00:00:00 | K41=2026-04-18T00:00:00 | N41=SIM | O41=2025
+R42: A42=='[1]LIMPEZA CAMINHÕES'!A41 | B42=2024 | C42=SDI-6D54 | D42=Canavieiro | K42=Preliminar Vencido | N42=SIM | O42=2025
+R43: A43=='[1]LIMPEZA CAMINHÕES'!A42 | B43=2025 | C43=SDI-5J84 | D43=Canavieiro | I43=Orçamento 02/02/26 | J43=2025-10-05T00:00:00 | K43=2026-04-18T00:00:00 | N43=SIM | O43=2025
+R44: A44=='[1]LIMPEZA CAMINHÕES'!A43 | B44=2025 | C44=TFW-1G13 | D44=Canavieiro | E44=OK | F44=OK | G44=OK | H44=SIM | J44=2025-10-16T00:00:00 | K44=2027-07-08T00:00:00 | N44=SIM | O44=2025 | P44=Não
+R45: A45=='[1]LIMPEZA CAMINHÕES'!A44 | B45=2025 | C45=TFT-6D23 | D45=Canavieiro | E45=OK | F45=OK | G45=OK | H45=SIM | J45=2025-10-16T00:00:00 | K45=2027-07-09T00:00:00 | N45=SIM | O45=2025 | P45=Não
+R46: A46=='[1]LIMPEZA CAMINHÕES'!A45 | B46=2025 | C46=TFN-0G73 | D46=Canavieiro | E46=OK | F46=OK | G46=OK | H46=SIM | J46=2025-10-16T00:00:00 | K46=2027-07-08T00:00:00 | N46=SIM | O46=2025 | P46=Não
+R47: A47=='[1]LIMPEZA CAMINHÕES'!A46 | B47=2025 | C47=TFR-0E43 | D47=Canavieiro | E47=OK | F47=OK | G47=OK | H47=SIM | J47=2025-10-16T00:00:00 | K47=2027-07-08T00:00:00 | N47=SIM | O47=2025 | P47=Não
+R48: A48=6999 | B48=2025 | C48=TGD-6H83 | D48=Canavieiro | E48=OK | F48=OK | G48=OK | H48=SIM | J48=2025-10-16T00:00:00 | K48=2027-07-11T00:00:00 | N48=SIM | O48=2025 | P48=Não
+R49: A49=6667 | B49=2021 | C49=SCI5C42 | D49=Pipa | E49=OK | F49=OK | G49=OK | H49=SIM | I49=2025-07-29T00:00:00 | J49=2026-01-09T00:00:00 | K49=2027-08-09T00:00:00 | N49=SIM | O49=2025
+R50: A50=6716 | B50=2022 | C50=SDO4A73 | D50=Pipa | E50=OK | F50=OK | G50=OK | H50=SIM | I50=2025-08-06T00:00:00 | J50=2026-01-09T00:00:00 | K50=2027-08-13T00:00:00 | N50=SIM | O50=2025
+R51: A51=6630 | B51=2020 | C51=RBT3F82 | D51=Pipa | E51=OK | F51=OK | G51=OK | H51=SIM | I51=2025-08-04T00:00:00 | J51=2026-01-09T00:00:00 | K51=2027-10-14T00:00:00 | N51=SIM | O51=2025
+R52: A52=6976 | B52=2024 | C52=SDO6G61 | D52=Pipa | E52=OK | F52=OK | G52=OK | H52=SIM | I52=  | J52=2026-01-09T00:00:00 | K52=2026-09-06T00:00:00 | N52=SIM | O52=2025
+R53: A53=6640 | B53=2020 | C53=RBT3G42 | D53=Pipa | E53=OK | F53=OK | G53=OK | H53=SIM | I53=2025-08-08T00:00:00 | J53=2026-01-09T00:00:00 | K53=2027-08-21T00:00:00 | N53=SIM | O53=2025
+R54: A54=6550 | B54=2018 | C54=PRP8G11 | D54=Pipa | E54=OK | F54=OK | G54=OK | H54=SIM | I54=2025-08-08T00:00:00 | J54=2026-01-09T00:00:00 | K54=2027-08-20T00:00:00 | N54=SIM | O54=2025
+R55: A55=6445 | B55=2015 | C55=PQU5H91 | D55=Pipa | E55=OK | F55=OK | G55=OK | H55=SIM | I55=2025-08-07T00:00:00 | J55=2026-01-09T00:00:00 | K55=2027-08-22T00:00:00 | N55=SIM | O55=2025
+R56: A56=6278 | B56=2013 | C56=ONH9882 | D56=Pipa | E56=OK | F56=OK | G56=OK | H56=SIM | J56=2026-01-09T00:00:00 | K56=2027-08-26T00:00:00 | N56=SIM | O56=2025
+R57: A57=6096 | B57=2011 | C57=OGI6I22 | D57=Pipa | E57=OK | F57=OK | G57=OK | H57=NAO | I57=Falta orçamento  | K57=VENCIDO | N57=SIM | O57=2025
+R58: A58=5406 | B58=2009 | C58=NKT2657 | D58=Pipa | E58=OK | F58=OK | G58=OK | H58=NAO | I58=Falta orçamento  | K58=VENCIDO | N58=SIM | O58=2025
+R59: A59=6048 | B59=1987 | C59=GUK-2198 | I59=Pendente | K59=VENCIDO
+R60: A60=6049 | B60=2009 | C60=GRA-3577 | I60=Pendente | K60=VENCIDO
+R61: A61=6060 | B61=1997 | C61=ADE-4781 | I61=Pendente | K61=VENCIDO
+R62: A62=6266 | B62=2013 | C62=OMZ-8J42 | I62=Pendente | K62=VENCIDO
+R63: A63=6269 | B63=2013 | C63=ONH-9I12 | I63=Pendente | K63=VENCIDO
+R64: A64=6298 | B64=2013 | C64=ONI-9A43 | I64=Pendente | K64=VENCIDO
+R65: A65=6415 | B65=2016 | C65=PQS-4251 | D65=Vinhaça | I65=Pendente | K65=VENCIDO
+R66: A66=6417 | B66=2016 | C66=PQS-4361 | D66=Vinhaça | I66=Pendente | K66=VENCIDO
+R67: A67=6420 | B67=2016 | C67=PQS-4511 | I67=Pendente | K67=VENCIDO
+R68: A68=9382 | B68=2009 | C68=NLI-2I93 | D68=Caminhão Transbordo | I68=Pendente | K68=VENCIDO
+R69: A69=6441 | B69=2015 | C69=PQU-5D71 | D69=Caçamba | I69=Orçamento 03/02/2026 | K69=VENCIDO
+R70: A70=6442 | B70=2015 | C70=PQU-5E21 | D70=Caçamba | I70=Orçamento 02/02/2026 | K70=VENCIDO
+R71: A71=5310 | B71=2007 | C71=MGL-2193 | D71=Caçamba | I71=Pendente | K71=VENCIDO
+R72: A72=6251 | B72=2013 | C72=ONE-2302 | D72=Caçamba | I72=Orçamento 03/02/2026 | K72=VENCIDO
+R73: A73=6252 | B73=2013 | C73=ONE-5373 | D73=Caçamba | I73=Pendente | K73=VENCIDO
+R74: A74=6253 | B74=2013 | C74=ONE-5402 | D74=Caçamba | I74=Pendente | K74=VENCIDO
+R75: A75=6274 | B75=2013 | C75=OND-3F12 | D75=Caçamba | I75=Pendente | K75=VENCIDO
+R76: A76=6255 | B76=2013 | C76=ONE-2312 | D76=Caçamba | I76=Orçamento 02/02/2026 | K76=VENCIDO
+R77: A77=6490 | B77=2016 | C77=PRA-0C27 | D77=Caçamba | I77=Orçamento 02/02/2026 | K77=VENCIDO
+
+### REFORMA CARRETAS | A1:T497 | formulas=96 | images=2 | charts=2
+R1: A1=REFORMA IMPLEMENTOS RODOVIÁRIOS | L1=PENDÊNCIAS BORRACHARIA
+R3: A3=FROTA | B3=PLACA | C3=GRUPO | D3=FUNÇÃO | E3=LIMPEZA SECO | F3=LIMPEZA PIPA | G3=LOCALIZAÇÃO | H3=PENDÊNCIAS MECÂNICAS | I3=REFORMA? | J3=QUANTIDADE PORCAS RODA EM FALTA | K3=QUANTIDADE PARAFUSOS SEGURA PONTA FEIXE MOLA | L3=LUBRIFICAÇÃO | M3=OBS. LUBRIFICAÇÃO | N3=CALIBRAÇÃO PNEUS | O3=PNEUS | P3=DATA INICIO REFORMA | Q3=DATA FINAL REFORMA | R3=DIAS RESTANTES | S3=Conjunto
+R4: A4=4371 | B4=OML-0082 | D4=Canavieiro | E4=REALIZADO | F4=REALIZADO | H4=PRIMARIA/CHECKLIST | I4=FEITO | P4=2026-01-20T00:00:00 | Q4=2026-01-22T00:00:00 | R4==Q4-P4
+R5: A5=4373 | B5=OMK-9982 | D5=Canavieiro | E5=REALIZADO | F5=REALIZADO | H5=KIT SOJA | I5=FEITO | P5=2025-11-03T00:00:00 | Q5=2025-11-06T00:00:00 | R5==Q5-P5
+R6: A6=4377 | B6=OML-5602 | C6=Reboque (30M) | D6=Canavieiro | E6=REALIZADO | F6=REALIZADO | G6=Base | H6=KIT SOJA | I6=FEITO | P6=2025-11-03T00:00:00 | Q6=2025-11-03T00:00:00 | R6==Q6-P6
+R7: A7=4615 | B7=PQU-2651 | D7=Canavieiro | E7=REALIZADO | F7=REALIZADO | I7=PENDENTE | P7=2026-01-20T00:00:00 | Q7=2026-01-22T00:00:00 | R7==Q7-P7
+R8: A8=4619 | B8=PQU-2701 | D8=Canavieiro | E8=REALIZADO | F8=REALIZADO | I8=PENDENTE | P8=2026-01-23T00:00:00 | Q8=2026-01-26T00:00:00 | R8==Q8-P8
+R9: A9=4621 | B9=PQU-0271 | D9=Canavieiro | E9=REALIZADO | F9=REALIZADO | I9=EM ANDAMENTO | P9=2026-01-23T00:00:00 | Q9=2026-01-26T00:00:00 | R9==Q9-P9
+R10: A10=4631 | B10=PQU-2561 | D10=Canavieiro | E10=REALIZADO | F10=REALIZADO | I10=PENDENTE | P10=2026-01-23T00:00:00 | Q10=2026-01-26T00:00:00 | R10==Q10-P10
+R11: A11=4632 | B11=PQT-3481 | D11=Canavieiro | E11=REALIZADO | F11=REALIZADO | I11=PENDENTE | P11=2026-01-27T00:00:00 | Q11=2026-01-29T00:00:00 | R11==Q11-P11
+R12: A12=4645 | B12=PQU-4991 | D12=Canavieiro | E12=REALIZADO | F12=REALIZADO | H12=PRIMARIA/PNEU/CHECKLIST | I12=EM ANDAMENTO | P12=2026-01-27T00:00:00 | Q12=2026-01-29T00:00:00 | R12==Q12-P12
+R13: A13=4648 | B13=PQU-4721 | D13=Canavieiro | E13=REALIZADO | F13=REALIZADO | H13=ELÉTRICA/PNEUS/PRIMARIA/CHECKLIST | I13=FEITO | P13=2026-01-27T00:00:00 | Q13=2026-01-29T00:00:00 | R13==Q13-P13
+R14: A14=4653 | B14=PQU-5161 | D14=Canavieiro | E14=REALIZADO | F14=REALIZADO | I14=PENDENTE | P14=2026-01-30T00:00:00 | Q14=2026-02-02T00:00:00 | R14==Q14-P14
+R15: A15=6181 | B15=OMK-3I32 | C15=Semi-Reboque (30M) | D15=Canavieiro | E15=REALIZADO | F15=REALIZADO | G15=Base | I15=FEITO | P15=2025-11-06T00:00:00 | Q15=2025-11-08T00:00:00 | R15==Q15-P15 | S15=6181_6182
+R16: A16=6182 | B16=OMK-3452 | C16=Reboque (30M) | D16=Canavieiro | E16=REALIZADO | F16=REALIZADO | G16=Base | H16=KIT SOJA | I16=FEITO (C/ Pend) | P16=2026-01-16T00:00:00 | Q16=2026-01-19T00:00:00 | R16==Q16-P16
+R17: A17=6183 | B17=OMK-3472 | C17=Reboque (30M) | D17=Canavieiro | E17=REALIZADO | F17=REALIZADO | G17=Base | H17=KIT SOJA | I17=FEITO | P17=2025-11-03T00:00:00 | Q17=2025-11-05T00:00:00 | R17==Q17-P17
+R18: A18=6184 | B18=OMK-9842 | C18=Semi-Reboque (30M) | D18=Canavieiro | E18=REALIZADO | F18=REALIZADO | G18=Base | H18=CHECKLIST | I18=FEITO | P18=2025-11-10T00:00:00 | Q18=2025-11-12T00:00:00 | R18==Q18-P18
+R19: A19=6185 | B19=OMK-3842 | C19=Semi-Reboque (30M) | D19=Canavieiro | E19=REALIZADO | F19=REALIZADO | G19=Base | H19=KIT SOJA | I19=FEITO | P19=2025-11-10T00:00:00 | Q19=2025-11-12T00:00:00 | R19==Q19-P19
+R20: A20=6186 | B20=OML-4B82 | C20=Reboque (30M) | D20=Canavieiro | E20=REALIZADO | F20=REALIZADO | G20=Base | H20=KIT SOJA | I20=FEITO | P20=2025-10-31T00:00:00 | Q20=2025-11-04T00:00:00 | R20==Q20-P20
+R21: A21=6187 | B21=OMK3H02 | C21=Semi-Reboque (30M) | D21=Canavieiro | E21=REALIZADO | F21=REALIZADO | G21=Base | H21=KIT SOJA | I21=EM ANDAMENTO | P21=2025-11-13T00:00:00 | Q21=2025-11-17T00:00:00 | R21==Q21-P21 | S21=6187_9542
+R22: A22=6188 | B22=OMK-3352 | C22=Reboque (30M) | D22=Canavieiro | E22=REALIZADO | F22=REALIZADO | G22=Em Viagem | H22=KIT SOJA | I22=FEITO | P22=2025-11-13T00:00:00 | Q22=2025-11-17T00:00:00 | R22==Q22-P22
+R23: A23=6190 | B23=OML-5D22 | C23=Reboque (30M) | D23=Canavieiro | E23=REALIZADO | F23=REALIZADO | H23=KIT SOJA | I23=FEITO | P23=2026-01-13T00:00:00 | Q23=2026-01-15T00:00:00 | R23==Q23-P23
+R24: A24=6191 | B24=OML-4882 | D24=Canavieiro | E24=REALIZADO | F24=REALIZADO | I24=FEITO | P24=2026-01-30T00:00:00 | Q24=2026-02-02T00:00:00 | R24==Q24-P24
+R25: A25=6193 | B25=OML-4802 | C25=Reboque (30M) | D25=Canavieiro | E25=REALIZADO | F25=REALIZADO | G25=MT LOBO | H25=KIT SOJA | I25=FEITO | P25=2025-11-03T00:00:00 | Q25=2025-11-06T00:00:00 | R25==Q25-P25
+R26: A26=6194 | B26=OML-4152 | C26=Semi-Reboque (30M) | D26=Canavieiro | E26=REALIZADO | F26=REALIZADO | G26=Base | H26=KIT SOJA | I26=FEITO | P26=2025-11-13T00:00:00 | Q26=2025-11-17T00:00:00 | R26==Q26-P26
+R27: A27=6195 | B27=OMK-3E12 | C27=Semi-Reboque (30M) | D27=Canavieiro | E27=REALIZADO | F27=REALIZADO | G27=Base | H27=KIT SOJA | I27=FEITO | P27=2025-11-03T00:00:00 | Q27=2025-11-04T00:00:00 | R27==Q27-P27
+R28: A28=6196 | B28=OML-4212 | C28=Semi-Reboque (30M) | D28=Canavieiro | E28=REALIZADO | F28=REALIZADO | G28=Base | H28=KIT SOJA | I28=FEITO | P28=2025-11-18T00:00:00 | Q28=2025-11-21T00:00:00 | R28==Q28-P28
+R29: A29=6197 | B29=OML-3J42 | C29=Semi-Reboque (30M) | D29=Canavieiro | E29=REALIZADO | F29=REALIZADO | G29=Em Viagem | H29=KIT SOJA | I29=FEITO | P29=2025-11-18T00:00:00 | Q29=2025-11-21T00:00:00 | R29==Q29-P29
+R30: A30=6198 | B30=OMK-3J12 | C30=Semi-Reboque (30M) | D30=Canavieiro | E30=REALIZADO | F30=REALIZADO | G30=Base | H30=KIT SOJA | I30=FEITO | P30=2025-11-22T00:00:00 | Q30=2025-11-25T00:00:00 | R30==Q30-P30
+R31: A31=6199 | B31=OMK-3H12 | C31=Semi-Reboque (30M) | D31=Canavieiro | E31=REALIZADO | F31=REALIZADO | G31=Base | H31=KIT SOJA | I31=FEITO | P31=2025-11-22T00:00:00 | Q31=2025-11-25T00:00:00 | R31==Q31-P31
+R32: A32=6201 | B32=ONF-2I51 | C32=Semi-Reboque (30M) | D32=Canavieiro | E32=REALIZADO | F32=REALIZADO | G32=Base | H32=KIT SOJA | I32=FEITO | P32=2025-11-03T00:00:00 | Q32=2025-11-03T00:00:00 | R32==Q32-P32
+R33: A33=6202 | B33=OML-4162 | C33=Semi-Reboque (30M) | D33=Canavieiro | E33=REALIZADO | F33=REALIZADO | G33=Base | H33=KIT SOJA | I33=FEITO | P33=2025-11-22T00:00:00 | Q33=2025-11-25T00:00:00 | R33==Q33-P33
+R34: A34=6207 | B34=OML-4932 | C34=Reboque (30M) | D34=Canavieiro | E34=REALIZADO | F34=REALIZADO | G34=Base | H34=KIT SOJA | I34=FEITO | P34=2025-11-26T00:00:00 | Q34=2025-11-28T00:00:00 | R34==Q34-P34
+R35: A35=6209 | B35=OML-5012 | C35=Reboque (30M) | D35=Canavieiro | E35=REALIZADO | F35=REALIZADO | G35=Base | H35=PRIMARIA/CHECKLIST | I35=FEITO | P35=2025-11-26T00:00:00 | Q35=2025-11-28T00:00:00 | R35==Q35-P35
+R36: A36=6210 | B36=OML-3792 | C36=Reboque (30M) | D36=Canavieiro | E36=REALIZADO | F36=REALIZADO | G36=Base | H36=PREPARO SOJA/CHECKLIST - BACKLOG | I36=FEITO | P36=2025-11-03T00:00:00 | Q36=2025-11-04T00:00:00 | R36==Q36-P36
+R37: A37=6213 | B37=OML-4112 | C37=Semi-Reboque (30M) | D37=Canavieiro | E37=REALIZADO | F37=REALIZADO | G37=Base | H37=EM ADAMENTO - PENDENTE CALDEIRARIA/BACKLOG PROPRIO | I37=FEITO | P37=2025-11-29T00:00:00 | Q37=2025-12-01T00:00:00 | R37==Q37-P37
+R38: A38=6214 | B38=OML-4822 | C38=Reboque (30M) | D38=Canavieiro | E38=REALIZADO | F38=REALIZADO | G38=Base | H38=EM ADAMENTO - PENDENTE CALDEIRARIA/BACKLOG PROPRIO | I38=EM ANDAMENTO | P38=2025-11-29T00:00:00 | Q38=2025-12-01T00:00:00 | R38==Q38-P38
+R39: A39=6218 | B39=OMK-3I52 | C39=Semi-Reboque (30M) | D39=Canavieiro | E39=REALIZADO | F39=REALIZADO | G39=Em Viagem | H39=KIT SOJA | I39=FEITO | P39=2025-11-29T00:00:00 | Q39=2025-12-01T00:00:00 | R39==Q39-P39
+R40: A40=6221 | B40=OMK-4B72 | C40=Semi-Reboque (30M) | D40=Canavieiro | E40=REALIZADO | F40=REALIZADO | G40=Em Viagem | H40=KIT SOJA | I40=FEITO | P40=2025-11-03T00:00:00 | Q40=2025-11-05T00:00:00 | R40==Q40-P40
+R41: A41=6222 | B41=OML-4C72 | C41=Reboque (30M) | D41=Canavieiro | E41=REALIZADO | F41=REALIZADO | G41=Base | H41=CHECKLIST/SOJA - BACKLOG ACIDENTE | I41=EM ANDAMENTO | P41=2025-12-02T00:00:00 | Q41=2026-01-05T00:00:00 | R41==Q41-P41
+R42: A42=6224 | B42=OML-4J42 | C42=Reboque (30M) | D42=Canavieiro | E42=REALIZADO | F42=REALIZADO | G42=Em Viagem | H42=KIT SOJA | I42=FEITO | P42=2025-12-02T00:00:00 | Q42=2026-01-05T00:00:00 | R42==Q42-P42
+R43: A43=6225 | B43=OML-4282 | C43=Reboque (30M) | D43=Canavieiro | E43=REALIZADO | F43=REALIZADO | G43=Base | H43=KIT SOJA | I43=FEITO | P43=2025-12-02T00:00:00 | Q43=2026-01-05T00:00:00 | R43==Q43-P43
+R44: A44=6226 | B44=OML-3912 | C44=Reboque (30M) | D44=Canavieiro | E44=REALIZADO | F44=REALIZADO | G44=Base | H44=SOJA/CHECKLIST | I44=FEITO | P44=2026-01-06T00:00:00 | Q44=2026-01-08T00:00:00 | R44==Q44-P44
+R45: A45=6239 | B45=OML-3J32 | C45=Reboque (30M) | D45=Canavieiro | E45=REALIZADO | F45=REALIZADO | G45=Base | H45=KIT SOJA | I45=FEITO | P45=2026-01-06T00:00:00 | Q45=2026-01-08T00:00:00 | R45==Q45-P45
+R46: A46=6241 | B46=OMK-3I82 | C46=Semi-Reboque (30M) | D46=Canavieiro | E46=REALIZADO | F46=REALIZADO | G46=Simão | H46=KIT SOJA | I46=FEITO | P46=2026-01-06T00:00:00 | Q46=2026-01-08T00:00:00 | R46==Q46-P46
+R47: A47=6242 | B47=OML-5D92 | C47=Reboque (30M) | D47=Canavieiro | E47=REALIZADO | F47=REALIZADO | G47=Cambuí | H47=KIT SOJA | I47=FEITO | P47=2026-01-09T00:00:00 | Q47=2026-01-22T00:00:00 | R47==Q47-P47
+R48: A48=6388 | B48=PQT-4811 | D48=Canavieiro | E48=REALIZADO | F48=REALIZADO | I48=EM ANDAMENTO | P48=2026-01-30T00:00:00 | Q48=2026-02-02T00:00:00 | R48==Q48-P48
+R49: A49=6389 | B49=PQT-5681 | D49=Canavieiro | E49=REALIZADO | F49=REALIZADO | I49=PENDENTE | P49=2026-02-03T00:00:00 | Q49=2026-02-05T00:00:00 | R49==Q49-P49
+R50: A50=6390 | B50=PQT-4941 | D50=Canavieiro | E50=REALIZADO | F50=REALIZADO | I50=EM ANDAMENTO | P50=2026-02-03T00:00:00 | Q50=2026-02-05T00:00:00 | R50==Q50-P50
+R51: A51=6391 | B51=PQT-5761 | D51=Canavieiro | E51=REALIZADO | F51=REALIZADO | I51=EM ANDAMENTO | P51=2026-02-03T00:00:00 | Q51=2026-02-05T00:00:00 | R51==Q51-P51
+R52: A52=6392 | B52=PQT-4721 | D52=Canavieiro | E52=REALIZADO | F52=REALIZADO | I52=PENDENTE | P52=2026-02-06T00:00:00 | Q52=2026-02-09T00:00:00 | R52==Q52-P52
+R53: A53=6393 | B53=PQT-5721 | D53=Canavieiro | E53=REALIZADO | F53=REALIZADO | I53=EM ANDAMENTO | P53=2026-02-06T00:00:00 | Q53=2026-02-09T00:00:00 | R53==Q53-P53
+R54: A54=6394 | B54=PQT-4781 | D54=Canavieiro | E54=REALIZADO | F54=REALIZADO | I54=EM ANDAMENTO | P54=2026-02-06T00:00:00 | Q54=2026-02-09T00:00:00 | R54==Q54-P54
+R55: A55=6395 | B55=PQT-5711 | D55=Canavieiro | E55=REALIZADO | F55=REALIZADO | I55=PENDENTE | P55=2026-02-10T00:00:00 | Q55=2026-02-12T00:00:00 | R55==Q55-P55
+R56: A56=6396 | B56=PQT-4881 | D56=Canavieiro | E56=REALIZADO | F56=REALIZADO | I56=EM ANDAMENTO | P56=2026-02-10T00:00:00 | Q56=2026-02-12T00:00:00 | R56==Q56-P56
+R57: A57=6397 | B57=PQT-5661 | D57=Canavieiro | E57=REALIZADO | F57=REALIZADO | I57=FEITO | P57=2026-02-10T00:00:00 | Q57=2026-02-12T00:00:00 | R57==Q57-P57
+R58: A58=6398 | B58=PQT-4991 | D58=Canavieiro | E58=REALIZADO | F58=REALIZADO | I58=PENDENTE | P58=2026-02-13T00:00:00 | Q58=2026-02-16T00:00:00 | R58==Q58-P58
+R59: A59=6399 | B59=PQT-5771 | D59=Canavieiro | E59=REALIZADO | F59=REALIZADO | I59=PENDENTE | P59=2026-02-13T00:00:00 | Q59=2026-02-16T00:00:00 | R59==Q59-P59
+R60: A60=6400 | B60=PQT-5171 | D60=Canavieiro | E60=REALIZADO | F60=REALIZADO | I60=PENDENTE | P60=2026-02-13T00:00:00 | Q60=2026-02-16T00:00:00 | R60==Q60-P60
+R61: A61=6401 | B61=PQT-5851 | D61=Canavieiro | E61=REALIZADO | F61=REALIZADO | I61=FEITO | P61=2026-02-18T00:00:00 | Q61=2026-02-20T00:00:00 | R61==Q61-P61
+R62: A62=6402 | B62=PQT-4931 | D62=Canavieiro | E62=REALIZADO | F62=REALIZADO | I62=PENDENTE | P62=2026-02-18T00:00:00 | Q62=2026-02-20T00:00:00 | R62==Q62-P62
+R63: A63=6403 | B63=PQT-5731 | D63=Canavieiro | E63=REALIZADO | F63=REALIZADO | I63=EM ANDAMENTO | P63=2026-02-18T00:00:00 | Q63=2026-02-20T00:00:00 | R63==Q63-P63
+R64: A64=6404 | B64=PQT-5061 | D64=Canavieiro | E64=REALIZADO | F64=REALIZADO | I64=PENDENTE | P64=2026-02-21T00:00:00 | Q64=2026-02-24T00:00:00 | R64==Q64-P64
+R65: A65=6405 | B65=PQT-5831 | D65=Canavieiro | E65=REALIZADO | F65=REALIZADO | I65=EM ANDAMENTO | P65=2026-02-21T00:00:00 | Q65=2026-02-24T00:00:00 | R65==Q65-P65
+R66: A66=6406 | B66=PQT-5041 | D66=Canavieiro | E66=REALIZADO | F66=REALIZADO | I66=PENDENTE | P66=2026-02-21T00:00:00 | Q66=2026-02-24T00:00:00 | R66==Q66-P66
+R67: A67=6407 | B67=PQT-5821 | D67=Canavieiro | E67=REALIZADO | F67=REALIZADO | I67=PENDENTE | P67=2026-02-25T00:00:00 | Q67=2026-02-27T00:00:00 | R67==Q67-P67
+R68: A68=6408 | B68=PQT-4961 | D68=Canavieiro | E68=REALIZADO | F68=REALIZADO | I68=EM ANDAMENTO | P68=2026-02-25T00:00:00 | Q68=2026-02-27T00:00:00 | R68==Q68-P68
+R69: A69=6409 | B69=PQT-5801 | D69=Canavieiro | E69=REALIZADO | F69=REALIZADO | I69=EM ANDAMENTO | P69=2026-02-25T00:00:00 | Q69=2026-02-27T00:00:00 | R69==Q69-P69
+R70: A70=6412 | B70=PQT-5031 | D70=Canavieiro | E70=REALIZADO | F70=REALIZADO | I70=PENDENTE | P70=2026-02-28T00:00:00 | Q70=2026-03-03T00:00:00 | R70==Q70-P70
+R71: A71=6413 | B71=PQT-5031 | D71=Canavieiro | E71=REALIZADO | F71=REALIZADO | I71=PENDENTE | P71=2026-02-28T00:00:00 | Q71=2026-03-03T00:00:00 | R71==Q71-P71
+R72: A72=6421 | B72=PQU-2741 | D72=Canavieiro | E72=REALIZADO | F72=REALIZADO | I72=PENDENTE | P72=2026-02-28T00:00:00 | Q72=2026-03-03T00:00:00 | R72==Q72-P72
+R73: A73=6422 | B73=PQU-2811 | D73=Canavieiro | E73=REALIZADO | F73=REALIZADO | I73=PENDENTE | P73=2026-03-04T00:00:00 | Q73=2026-03-06T00:00:00 | R73==Q73-P73
+R74: A74=6423 | B74=PQJ-8042 | D74=Canavieiro | E74=REALIZADO | F74=REALIZADO | I74=PENDENTE | P74=2026-03-04T00:00:00 | Q74=2026-03-06T00:00:00 | R74==Q74-P74
+R75: A75=6424 | B75=PQU-2521 | D75=Canavieiro | E75=REALIZADO | F75=REALIZADO | I75=EM ANDAMENTO | P75=2026-03-04T00:00:00 | Q75=2026-03-06T00:00:00 | R75==Q75-P75
+R76: A76=6425 | B76=PQU-2791 | D76=Canavieiro | E76=REALIZADO | F76=REALIZADO | I76=PENDENTE | P76=2026-03-07T00:00:00 | Q76=2026-03-10T00:00:00 | R76==Q76-P76
+R77: A77=6426 | B77=PQU-2801 | D77=Canavieiro | E77=REALIZADO | F77=REALIZADO | I77=PENDENTE | P77=2026-03-07T00:00:00 | Q77=2026-03-10T00:00:00 | R77==Q77-P77
+R78: A78=6427 | B78=PQU-2691 | D78=Canavieiro | E78=REALIZADO | F78=REALIZADO | I78=EM ANDAMENTO | P78=2026-03-07T00:00:00 | Q78=2026-03-10T00:00:00 | R78==Q78-P78
+R79: A79=6428 | B79=PQU-2821 | D79=Canavieiro | E79=REALIZADO | F79=REALIZADO | I79=PENDENTE | P79=2026-03-11T00:00:00 | Q79=2026-03-13T00:00:00 | R79==Q79-P79
+R80: A80=6429 | B80=PQU-2781 | D80=Canavieiro | E80=REALIZADO | F80=REALIZADO | I80=FEITO | P80=2026-03-11T00:00:00 | Q80=2026-03-13T00:00:00 | R80==Q80-P80
+R81: A81=6430 | B81=PQU-2731 | D81=Canavieiro | E81=REALIZADO | F81=REALIZADO | I81=FEITO | P81=2026-03-11T00:00:00 | Q81=2026-03-13T00:00:00 | R81==Q81-P81
+R82: A82=6431 | B82=PQU-2H61 | D82=Canavieiro | E82=REALIZADO | F82=REALIZADO | I82=PENDENTE | P82=2026-03-14T00:00:00 | Q82=2026-03-17T00:00:00 | R82==Q82-P82
+R83: A83=6432 | B83=PQU-3031 | D83=Canavieiro | E83=REALIZADO | F83=REALIZADO | I83=PENDENTE | P83=2026-03-14T00:00:00 | Q83=2026-03-17T00:00:00 | R83==Q83-P83
+R84: A84=6433 | B84=PQU-3021 | D84=Canavieiro | E84=REALIZADO | F84=REALIZADO | I84=EM ANDAMENTO | P84=2026-03-14T00:00:00 | Q84=2026-03-17T00:00:00 | R84==Q84-P84
+R85: A85=6434 | B85=PQU-2711 | D85=Canavieiro | E85=REALIZADO | F85=REALIZADO | I85=PENDENTE | P85=2026-03-18T00:00:00 | Q85=2026-03-20T00:00:00 | R85==Q85-P85
+R86: A86=9492 | B86=NKI-6386 | D86=Canavieiro | E86=REALIZADO | F86=REALIZADO | G86=Base | I86=FEITO | P86=2026-01-09T00:00:00 | Q86=2026-01-12T00:00:00 | R86==Q86-P86
+R87: A87=9501 | B87=NKI-6F16 | C87=Semi-Reboque (30M) | D87=Canavieiro | E87=REALIZADO | F87=REALIZADO | G87=Base | H87=KIT SOJA | I87=FEITO | P87=2026-01-09T00:00:00 | Q87=2026-01-12T00:00:00 | R87==Q87-P87
+R88: A88=9542 | B88=NWF-7I74 | C88=Reboque (30M) | D88=Canavieiro | E88=REALIZADO | F88=REALIZADO | G88=Em Viagem | H88=KIT SOJA | I88=FEITO | P88=2026-01-13T00:00:00 | Q88=2026-01-15T00:00:00 | R88==Q88-P88 | S88=6187_9542
+R89: A89=9546 | B89=NWF-8644 | C89=Semi-Reboque (30M) | D89=Canavieiro | E89=REALIZADO | F89=REALIZADO | G89=Base | H89=EM ADAMENTO | I89=EM ANDAMENTO | P89=2026-01-13T00:00:00 | Q89=2026-01-15T00:00:00 | R89==Q89-P89
+R90: A90=30014 | B90=OOD3F98 | D90=Canavieiro | E90=REALIZADO | F90=REALIZADO | H90=EM ANDAMENTO - CALDEIRARIA | I90=FEITO | P90=2026-01-16T00:00:00 | Q90=2026-01-19T00:00:00 | R90==Q90-P90
+R91: A91=30015 | B91=OOD4H78 | D91=Canavieiro | E91=REALIZADO | F91=REALIZADO | H91=EM ANDAMENTO - CALDEIRARIA | I91=FEITO | P91=2026-01-16T00:00:00 | Q91=2026-01-19T00:00:00 | R91==Q91-P91
+R92: J92==SUM(J5:J91) | K92=91
+R96: J96=<openpyxl.worksheet.formula.ArrayFormula object at 0x000001EE9EA35CD0> | K96=PASSOU PELA REFORMA
+R97: J97==COUNTIF($I$4:$I$91,"FEITO") | K97=SEM PENDENCIAS APÓS REFORMA
+R98: J98==J96-J97 | K98=COM PENDENCIAS APÓS REFORMA
+R99: J99==COUNTIF($I$4:$I$91,"PENDENTE") | K99=PENDENTE
+R100: J100==COUNTIF($I$4:$I$91,"EM ANDAMENTO") | K100=EM ANDAMENTO
+R102: J102==J96
+R103: J103==J99+J100
+
+### INFORMAÇÕES CARRETAS | A1:P111 | formulas=175 | images=1 | charts=0
+R1: A1=INFORMAÇÕES CARRETAS
+R3: C3=PLACAS | H3=CRLV E SUPORTE | J3=ADESIVO
+R4: E4=LACRE | F4=PINTURA | J4=VEÍCULO LONGO | K4=ANTT | L4=FAIXAS | M4=FAIXAS | N4=ENLONAMENTO | O4=ENLONAMENTO | P4=ENLONAMENTO
+R6: A6=FROTA | B6=GRUPO | C6=PLACA | D6=SITUAÇÃO | E6=LACRE | F6=Nº DIANTEIRO L/E | G6=NÚMEROS | H6=POSSUI? | I6=ANO | J6=SITUAÇÃO | K6=SITUAÇÃO | L6=PARACHOQUE | M6=REFLETIVA | N6=CORDA LONAS | O6=CABO SEGURANÇA | P6=OBSERVAÇÃO
+R7: A7=='REFORMA CARRETAS'!A4 | B7=2 | C7=='REFORMA CARRETAS'!B4 | D7=OK | E7=OK | F7=OK | G7=OK | H7=SIM | I7=2025 | J7=Danificado | K7=OK | L7=Danificado | M7=Danificado | N7=Não | O7=Não
+R8: A8=='REFORMA CARRETAS'!A5 | B8=2 | C8=='REFORMA CARRETAS'!B5 | D8=OK | E8=OK | F8=OK | G8=OK | H8=SIM | I8=2025 | J8=OK | K8=OK | L8=OK | M8=OK | N8=Não | O8=Não
+R9: A9=='REFORMA CARRETAS'!A6 | B9=2 | C9=='REFORMA CARRETAS'!B6 | D9=OK | E9=OK | F9=OK | G9=OK | H9=SIM | I9=2025 | J9=OK | K9=OK | L9=Danificado | M9=Danificado | N9=Não | O9=Não
+R10: A10=='REFORMA CARRETAS'!A7 | B10=1 | C10=='REFORMA CARRETAS'!B7 | D10=OK | E10=OK | F10=OK | G10=OK | H10=SIM | I10=2025 | J10=OK | K10=OK | L10=OK | M10=OK | N10=OK | O10=OK
+R11: A11=='REFORMA CARRETAS'!A8 | B11=1 | C11=='REFORMA CARRETAS'!B8 | D11=SEM LACRE | E11=Quebrado | F11=OK | G11=OK | H11=SIM | I11=2025 | J11=OK | K11=OK | L11=OK | M11=OK | N11=OK | O11=OK
+R12: A12=='REFORMA CARRETAS'!A9 | B12=1 | C12=='REFORMA CARRETAS'!B9 | D12=OK | E12=OK | F12=OK | G12=OK | H12=SIM | I12=2025 | J12=OK | K12=OK | L12=OK | M12=Danificado | N12=OK | O12=OK
+R13: A13=='REFORMA CARRETAS'!A10 | B13=1 | C13=='REFORMA CARRETAS'!B10 | D13=SEM LACRE | E13=Quebrado | F13=OK | G13=OK | H13=SIM | I13=2025 | J13=Danificado | K13=OK | L13=OK | M13=Danificado | N13=OK | O13=OK
+R14: A14=='REFORMA CARRETAS'!A11 | B14=1 | C14=='REFORMA CARRETAS'!B11 | D14=OK | E14=OK | F14=OK | G14=OK | H14=SIM | I14=2025 | J14=OK | K14=OK | L14=OK | M14=OK | N14=OK | O14=OK
+R15: A15=='REFORMA CARRETAS'!A12 | B15=1 | C15=='REFORMA CARRETAS'!B12 | D15=OK | E15=OK | F15=OK | G15=OK | H15=SIM | I15=2025 | J15=OK | K15=OK | L15=OK | M15=OK | N15=OK | O15=OK
+R16: A16=='REFORMA CARRETAS'!A13 | B16=1 | C16=='REFORMA CARRETAS'!B13 | D16=OK | E16=OK | F16=OK | G16=OK | H16=SIM | I16=2025 | J16=Danificado | K16=OK | L16=OK | M16=OK | N16=OK | O16=Danificado
+R17: A17=='REFORMA CARRETAS'!A14 | B17=1 | C17=='REFORMA CARRETAS'!B14 | D17=OK | E17=OK | F17=OK | G17=OK | H17=SIM | I17=2025 | J17=Danificado | K17=OK | L17=OK | M17=OK | N17=OK | O17=OK
+R18: A18=='REFORMA CARRETAS'!A15 | B18=2 | C18=='REFORMA CARRETAS'!B15 | D18=OK | E18=OK | F18=OK | G18=OK | H18=SIM | I18=2025 | J18=OK | K18=OK | L18=OK | M18=OK | N18=OK | O18=OK
+R19: A19=='REFORMA CARRETAS'!A16 | B19=2 | C19=='REFORMA CARRETAS'!B16 | D19=OK | E19=OK | F19=OK | G19=OK | H19=SIM | I19=2025 | J19=OK | K19=OK | L19=OK | M19=OK | N19=OK | O19=OK
+R20: A20=='REFORMA CARRETAS'!A17 | B20=2 | C20=='REFORMA CARRETAS'!B17 | D20=OK | E20=OK | F20=OK | G20=OK | H20=SIM | I20=2025 | J20=OK | K20=OK | L20=OK | M20=OK | N20=Não | O20=Não
+R21: A21=='REFORMA CARRETAS'!A18 | B21=2 | C21=='REFORMA CARRETAS'!B18 | D21=OK | E21=OK | F21=OK | G21=OK | H21=SIM | I21=2025 | J21=OK | K21=OK | L21=OK | M21=OK | N21=Não | O21=Não
+R22: A22=='REFORMA CARRETAS'!A19 | B22=2 | C22=='REFORMA CARRETAS'!B19 | D22=SEM PLACA | E22=SEM PLACA | F22=OK | G22=OK | H22=SIM | I22=2025 | J22=OK | K22=OK | L22=Danificado | M22=Danificado | N22=Não | O22=Não
+R23: A23=='REFORMA CARRETAS'!A20 | B23=2 | C23=='REFORMA CARRETAS'!B20 | D23=OK | E23=OK | F23=OK | G23=OK | H23=SIM | I23=2025 | J23=Danificado | K23=OK | L23=Danificado | M23=Danificado | N23=Não | O23=Não
+R24: A24=='REFORMA CARRETAS'!A21 | B24=2 | C24=='REFORMA CARRETAS'!B21 | D24=OK | E24=OK | F24=OK | G24=OK | H24=SIM | I24=2025 | J24=OK | K24=OK | L24=OK | M24=OK | N24=Não | O24=Não
+R25: A25=='REFORMA CARRETAS'!A22 | B25=2 | C25=='REFORMA CARRETAS'!B22 | D25=OK | E25=OK | F25=OK | G25=OK | H25=SIM | I25=2025 | J25=OK | K25=OK | L25=OK | M25=OK | N25=Não | O25=Não
+R26: A26=='REFORMA CARRETAS'!A23 | B26=2 | C26=='REFORMA CARRETAS'!B23 | D26=OK | E26=OK | F26=OK | G26=OK | H26=SIM | I26=2025 | J26=Danificado | K26=OK | L26=OK | M26=OK | N26=Não | O26=Não
+R27: A27=='REFORMA CARRETAS'!A24 | B27=2 | C27=='REFORMA CARRETAS'!B24 | D27=OK | E27=OK | F27=OK | G27=OK | H27=SIM | I27=2025 | J27=OK | K27=OK | L27=OK | M27=OK | N27=Não | O27=Não
+R28: A28=='REFORMA CARRETAS'!A25 | B28=2 | C28=='REFORMA CARRETAS'!B25 | D28=OK | E28=OK | F28=OK | G28=OK | H28=SIM | I28=2025 | J28=OK | K28=OK | L28=Danificado | M28=Danificado | N28=Não | O28=Não
+R29: A29=='REFORMA CARRETAS'!A26 | B29=2 | C29=='REFORMA CARRETAS'!B26 | D29=OK | E29=OK | F29=OK | G29=OK | H29=SIM | I29=2025 | J29=OK | K29=OK | L29=OK | M29=OK | N29=Não | O29=Não
+R30: A30=='REFORMA CARRETAS'!A27 | B30=2 | C30=='REFORMA CARRETAS'!B27 | D30=OK | E30=OK | F30=OK | G30=OK | H30=SIM | I30=2025 | J30=OK | K30=OK | L30=OK | M30=OK | N30=Não | O30=Não
+R31: A31=='REFORMA CARRETAS'!A28 | B31=2 | C31=='REFORMA CARRETAS'!B28 | D31=ILEGIVEL  | E31=OK | F31=OK | G31=OK | H31=SIM | I31=2025 | J31=OK | K31=OK | L31=OK | M31=OK | N31=Não | O31=Não
+R32: A32=='REFORMA CARRETAS'!A29 | B32=2 | C32=='REFORMA CARRETAS'!B29 | D32=OK | E32=OK | F32=OK | G32=OK | H32=SIM | I32=2025 | J32=OK | K32=OK | L32=OK | M32=OK | N32=Não | O32=Não | P32=Não
+R33: A33=='REFORMA CARRETAS'!A30 | B33=2 | C33=='REFORMA CARRETAS'!B30 | D33=OK | E33=OK | F33=OK | G33=OK | H33=SIM | I33=2025 | J33=OK | K33=OK | L33=OK | M33=OK | N33=Não | O33=Não
+R34: A34=='REFORMA CARRETAS'!A31 | B34=2 | C34=='REFORMA CARRETAS'!B31 | D34=OK | E34=OK | F34=OK | G34=OK | H34=SIM | I34=2025 | J34=Danificado | K34=OK | L34=Danificado | M34=Danificado | N34=Não | O34=Não
+R35: A35=='REFORMA CARRETAS'!A32 | B35=2 | C35=='REFORMA CARRETAS'!B32 | D35=OK | E35=OK | F35=OK | G35=OK | H35=SIM | I35=2025 | J35=OK | K35=OK | L35=OK | M35=OK | N35=Não | O35=Não
+R36: A36=='REFORMA CARRETAS'!A33 | B36=2 | C36=='REFORMA CARRETAS'!B33 | D36=OK | E36=OK | F36=OK | G36=OK | H36=SIM | I36=2025 | J36=OK | K36=OK | L36=OK | M36=OK | N36=Não | O36=Não
+R37: A37=='REFORMA CARRETAS'!A34 | B37=2 | C37=='REFORMA CARRETAS'!B34 | D37=OK | E37=OK | F37=OK | G37=OK | H37=SIM | I37=2025 | J37=Danificado | K37=OK | L37=OK | M37=Danificado | N37=Não | O37=Não
+R38: A38=='REFORMA CARRETAS'!A35 | B38=2 | C38=='REFORMA CARRETAS'!B35 | D38=OK | E38=OK | F38=OK | G38=OK | H38=SIM | I38=2025 | J38=OK | K38=OK | L38=Danificado | M38=Danificado | N38=Não | O38=Não
+R39: A39=='REFORMA CARRETAS'!A36 | B39=2 | C39=='REFORMA CARRETAS'!B36 | D39=OK | E39=OK | F39=OK | G39=OK | H39=SIM | I39=2025 | J39=OK | K39=OK | L39=OK | M39=OK | N39=Não | O39=Não
+R40: A40=='REFORMA CARRETAS'!A37 | B40=2 | C40=='REFORMA CARRETAS'!B37 | D40=SEM PLACA | E40=SEM PLACA | F40=OK | G40=OK | H40=SIM | I40=2025 | J40=Danificado | K40=OK | L40=Danificado | M40=Danificado | N40=Não | O40=Não
+R41: A41=='REFORMA CARRETAS'!A38 | B41=2 | C41=='REFORMA CARRETAS'!B38 | D41=OK | E41=OK | F41=OK | G41=OK | H41=SIM | I41=2025 | J41=OK | K41=OK | L41=Danificado | M41=Danificado | N41=Não | O41=Não
+R42: A42=='REFORMA CARRETAS'!A39 | B42=2 | C42=='REFORMA CARRETAS'!B39 | D42=OK | E42=OK | F42=OK | G42=OK | H42=SIM | I42=2025 | J42=OK | K42=OK | L42=OK | M42=OK | N42=Não | O42=Não | P42=Não
+R43: A43=='REFORMA CARRETAS'!A40 | B43=2 | C43=='REFORMA CARRETAS'!B40 | D43=OK | E43=OK | F43=OK | G43=OK | H43=SIM | I43=2025 | J43=OK | K43=OK | L43=OK | M43=OK | N43=Não | O43=Não | P43=Não
+R44: A44=='REFORMA CARRETAS'!A41 | B44=2 | C44=='REFORMA CARRETAS'!B41 | D44=OK | E44=OK | F44=OK | G44=OK | H44=SIM | I44=2025 | J44=Danificado | K44=OK | L44=Danificado | M44=Danificado | N44=Não | O44=Não
+R45: A45=='REFORMA CARRETAS'!A42 | B45=2 | C45=='REFORMA CARRETAS'!B42 | D45=OK | E45=OK | F45=OK | G45=OK | H45=SIM | I45=2025 | J45=OK | K45=OK | L45=OK | M45=OK | N45=Não | O45=Não | P45=Não
+R46: A46=='REFORMA CARRETAS'!A43 | B46=2 | C46=='REFORMA CARRETAS'!B43 | D46=ILEGIVEL  | E46=OK | F46=OK | G46=OK | H46=SIM | I46=2025 | J46=Danificado | K46=OK | L46=Danificado | M46=Danificado | N46=Não | O46=Não
+R47: A47=='REFORMA CARRETAS'!A44 | B47=2 | C47=='REFORMA CARRETAS'!B44 | D47=OK | E47=OK | F47=OK | G47=OK | H47=SIM | I47=2025 | J47=OK | K47=OK | L47=OK | M47=OK | N47=Não | O47=Não
+R48: A48=='REFORMA CARRETAS'!A45 | B48=2 | C48=='REFORMA CARRETAS'!B45 | D48=OK | E48=OK | F48=OK | G48=OK | H48=SIM | I48=2025 | J48=Danificado | K48=OK | L48=OK | M48=OK | N48=Não | O48=Não
+R49: A49=='REFORMA CARRETAS'!A46 | B49=2 | C49=='REFORMA CARRETAS'!B46 | D49=OK | E49=OK | F49=OK | G49=OK | H49=SIM | I49=2025 | J49=OK | K49=OK | L49=OK | M49=OK | N49=Não | O49=Não
+R50: A50=='REFORMA CARRETAS'!A47 | B50=2 | C50=='REFORMA CARRETAS'!B47 | D50=OK | E50=OK | F50=OK | G50=OK | H50=SIM | I50=2025 | J50=Danificado | K50=OK | L50=Danificado | M50=Danificado | N50=Não | O50=Não
+R51: A51=='REFORMA CARRETAS'!A48 | B51=1 | C51=='REFORMA CARRETAS'!B48 | D51=OK | E51=OK | F51=OK | G51=OK | H51=SIM | I51=2025 | J51=OK | K51=OK | L51=OK | M51=Danificado | N51=OK | O51=Danificado
+R52: A52=='REFORMA CARRETAS'!A49 | B52=1 | C52=='REFORMA CARRETAS'!B49 | D52=OK | E52=OK | F52=OK | G52=OK | H52=SIM | I52=2025 | J52=OK | K52=OK | L52=OK | M52=OK | N52=OK | O52=Danificado
+R53: A53=='REFORMA CARRETAS'!A50 | B53=1 | C53=='REFORMA CARRETAS'!B50 | D53=OK | E53=OK | F53=OK | G53=OK | H53=SIM | I53=2025 | J53=OK | K53=OK | L53=OK | M53=OK | N53=OK | O53=OK
+R54: A54=='REFORMA CARRETAS'!A51 | B54=1 | C54=='REFORMA CARRETAS'!B51 | D54=OK | E54=OK | F54=OK | G54=OK | H54=SIM | I54=2025 | J54=OK | K54=OK | L54=OK | M54=Danificado | N54=OK | O54=OK
+R55: A55=='REFORMA CARRETAS'!A52 | B55=1 | C55=='REFORMA CARRETAS'!B52 | D55=OK | E55=OK | F55=OK | G55=OK | H55=SIM | I55=2025 | J55=OK | K55=OK | L55=OK | M55=OK | N55=OK | O55=OK
+R56: A56=='REFORMA CARRETAS'!A53 | B56=1 | C56=='REFORMA CARRETAS'!B53 | D56=OK | E56=OK | F56=OK | G56=OK | H56=SIM | I56=2025 | J56=Danificado | K56=OK | L56=OK | M56=Danificado | N56=OK | O56=OK
+R57: A57=='REFORMA CARRETAS'!A54 | B57=1 | C57=='REFORMA CARRETAS'!B54 | D57=OK | E57=OK | F57=OK | G57=OK | H57=SIM | I57=2025 | J57=OK | K57=OK | L57=OK | M57=OK | N57=OK | O57=Danificado
+R58: A58=='REFORMA CARRETAS'!A55 | B58=1 | C58=='REFORMA CARRETAS'!B55 | D58=OK | E58=OK | F58=OK | G58=OK | H58=SIM | I58=2025 | J58=OK | K58=OK | L58=OK | M58=OK | N58=OK | O58=OK
+R59: A59=='REFORMA CARRETAS'!A56 | B59=1 | C59=='REFORMA CARRETAS'!B56 | D59=OK | E59=OK | F59=OK | G59=OK | H59=SIM | I59=2025 | J59=OK | K59=OK | L59=OK | M59=OK | N59=OK | O59=Danificado
+R60: A60=='REFORMA CARRETAS'!A57 | B60=1 | C60=='REFORMA CARRETAS'!B57 | D60=OK | E60=OK | F60=OK | G60=OK | H60=SIM | I60=2025 | J60=Danificado | K60=OK | L60=OK | M60=OK | N60=OK | O60=OK
+R61: A61=='REFORMA CARRETAS'!A58 | B61=1 | C61=='REFORMA CARRETAS'!B58 | D61=OK | E61=OK | F61=OK | G61=OK | H61=SIM | I61=2025 | J61=OK | K61=OK | L61=OK | M61=OK | N61=Danificado | O61=Danificado
+R62: A62=='REFORMA CARRETAS'!A59 | B62=1 | C62=='REFORMA CARRETAS'!B59 | D62=OK | E62=OK | F62=OK | G62=OK | H62=SIM | I62=2025 | J62=OK | K62=OK | L62=OK | M62=Danificado | N62=Danificado | O62=Danificado
+R63: A63=='REFORMA CARRETAS'!A60 | B63=1 | C63=='REFORMA CARRETAS'!B60 | D63=OK | E63=OK | F63=OK | G63=OK | H63=SIM | I63=2025 | J63=OK | K63=OK | L63=OK | M63=OK | N63=OK | O63=OK
+R64: A64=='REFORMA CARRETAS'!A61 | B64=1 | C64=='REFORMA CARRETAS'!B61 | D64=OK | E64=OK | F64=OK | G64=OK | H64=SIM | I64=2025 | J64=OK | K64=OK | L64=OK | M64=Danificado | N64=Danificado | O64=Danificado
+R65: A65=='REFORMA CARRETAS'!A62 | B65=1 | C65=='REFORMA CARRETAS'!B62 | D65=OK | E65=OK | F65=OK | G65=OK | H65=SIM | I65=2025 | J65=Danificado | K65=OK | L65=Danificado | M65=Danificado | N65=Danificado | O65=OK
+R66: A66=='REFORMA CARRETAS'!A63 | B66=1 | C66=='REFORMA CARRETAS'!B63 | D66=OK | E66=OK | F66=OK | G66=OK | H66=SIM | I66=2025 | J66=Danificado | K66=OK | L66=OK | M66=OK | N66=OK | O66=Danificado
+R67: A67=='REFORMA CARRETAS'!A64 | B67=1 | C67=='REFORMA CARRETAS'!B64 | D67=OK | E67=OK | F67=OK | G67=OK | H67=SIM | I67=2025 | J67=OK | K67=OK | L67=OK | M67=Danificado | N67=OK | O67=OK
+R68: A68=='REFORMA CARRETAS'!A65 | B68=1 | C68=='REFORMA CARRETAS'!B65 | D68=ILEGIVEL  | E68=OK | F68=OK | G68=OK | H68=SIM | I68=2025 | J68=Danificado | K68=OK | L68=Danificado | M68=Danificado | N68=Danificado | O68=OK
+R69: A69=='REFORMA CARRETAS'!A66 | B69=1 | C69=='REFORMA CARRETAS'!B66 | D69=OK | E69=OK | F69=OK | G69=OK | H69=SIM | I69=2025 | J69=Danificado | K69=OK | L69=Danificado | M69=Danificado | N69=OK | O69=OK
+R70: A70=='REFORMA CARRETAS'!A67 | B70=1 | C70=='REFORMA CARRETAS'!B67 | D70=OK | E70=OK | F70=OK | G70=OK | H70=SIM | I70=2025 | J70=OK | K70=OK | L70=OK | M70=OK | N70=OK | O70=OK
+R71: A71=='REFORMA CARRETAS'!A68 | B71=1 | C71=='REFORMA CARRETAS'!B68 | D71=OK | E71=OK | F71=OK | G71=OK | H71=SIM | I71=2025 | J71=OK | K71=OK | L71=OK | M71=Danificado | N71=Danificado | O71=Danificado
+R72: A72=='REFORMA CARRETAS'!A69 | B72=1 | C72=='REFORMA CARRETAS'!B69 | D72=OK | E72=OK | F72=OK | G72=OK | H72=SIM | I72=2025 | J72=OK | K72=OK | L72=OK | M72=OK | N72=Danificado | O72=Danificado
+R73: A73=='REFORMA CARRETAS'!A70 | B73=1 | C73=='REFORMA CARRETAS'!B70 | D73=OK | E73=OK | F73=OK | G73=OK | H73=SIM | I73=2025 | J73=OK | K73=OK | L73=OK | M73=OK | N73=OK | O73=OK
+R74: A74=='REFORMA CARRETAS'!A71 | B74=1 | C74=PQT-5641 | D74=SEM LACRE | E74=Quebrado | F74=OK | G74=OK | H74=SIM | I74=2025 | J74=OK | K74=OK | L74=OK | M74=OK | N74=OK | O74=OK
+R75: A75=='REFORMA CARRETAS'!A72 | B75=1 | C75=='REFORMA CARRETAS'!B72 | D75=OK | E75=OK | F75=OK | G75=OK | H75=SIM | I75=2025 | J75=OK | K75=OK | L75=OK | M75=OK | N75=OK | O75=OK
+R76: A76=='REFORMA CARRETAS'!A73 | B76=1 | C76=='REFORMA CARRETAS'!B73 | D76=SEM LACRE | E76=Quebrado | F76=OK | G76=OK | H76=SIM | I76=2025 | J76=OK | K76=OK | L76=OK | M76=Danificado | N76=Danificado | O76=Danificado
+R77: A77=='REFORMA CARRETAS'!A74 | B77=1 | C77=='REFORMA CARRETAS'!B74 | D77=OK | E77=OK | F77=OK | G77=OK | H77=SIM | I77=2025 | J77=OK | K77=OK | L77=OK | M77=OK | N77=OK | O77=OK
+R78: A78=='REFORMA CARRETAS'!A75 | B78=1 | C78=='REFORMA CARRETAS'!B75 | D78=OK | E78=OK | F78=OK | G78=OK | H78=SIM | I78=2025 | J78=OK | K78=OK | L78=OK | M78=OK | N78=OK | O78=Danificado
+R79: A79=='REFORMA CARRETAS'!A76 | B79=1 | C79=='REFORMA CARRETAS'!B76 | D79=OK | E79=OK | F79=OK | G79=OK | H79=SIM | I79=2025 | J79=OK | K79=OK | L79=OK | M79=OK | N79=OK | O79=OK
+R80: A80=='REFORMA CARRETAS'!A77 | B80=1 | C80=='REFORMA CARRETAS'!B77 | D80=OK | E80=OK | F80=OK | G80=OK | H80=SIM | I80=2025 | J80=Danificado | K80=OK | L80=OK | M80=Danificado | N80=Danificado | O80=Danificado
+R81: A81=='REFORMA CARRETAS'!A78 | B81=1 | C81=='REFORMA CARRETAS'!B78 | D81=OK | E81=OK | F81=OK | G81=OK | H81=SIM | I81=2025 | J81=OK | K81=OK | L81=OK | M81=OK | N81=Danificado | O81=Danificado
+R82: A82=='REFORMA CARRETAS'!A79 | B82=1 | C82=='REFORMA CARRETAS'!B79 | D82=OK | E82=OK | F82=OK | G82=OK | H82=SIM | I82=2025 | J82=OK | K82=OK | L82=OK | M82=OK | N82=OK | O82=Danificado
+R83: A83=='REFORMA CARRETAS'!A80 | B83=1 | C83=='REFORMA CARRETAS'!B80 | D83=OK | E83=OK | F83=OK | G83=OK | H83=SIM | I83=2025 | J83=OK | K83=OK | L83=OK | M83=OK | N83=Danificado | O83=Danificado
+R84: A84=='REFORMA CARRETAS'!A81 | B84=1 | C84=='REFORMA CARRETAS'!B81 | D84=OK | E84=OK | F84=OK | G84=OK | H84=SIM | I84=2025 | J84=OK | K84=OK | L84=OK | M84=Danificado | N84=OK | O84=OK
+R85: A85=='REFORMA CARRETAS'!A82 | B85=1 | C85=='REFORMA CARRETAS'!B82 | D85=OK | E85=OK | F85=OK | G85=OK | H85=SIM | I85=2025 | J85=OK | K85=OK | L85=OK | M85=OK | N85=OK | O85=OK
+R86: A86=='REFORMA CARRETAS'!A83 | B86=1 | C86=='REFORMA CARRETAS'!B83 | D86=OK | E86=OK | F86=OK | G86=OK | H86=SIM | I86=2025 | J86=Danificado | K86=OK | L86=OK | M86=OK | N86=OK | O86=OK
+R87: A87=='REFORMA CARRETAS'!A84 | B87=1 | C87=='REFORMA CARRETAS'!B84 | D87=OK | E87=OK | F87=OK | G87=OK | H87=SIM | I87=2025 | J87=OK | K87=OK | L87=OK | M87=OK | N87=OK | O87=OK
+R88: A88=='REFORMA CARRETAS'!A85 | B88=1 | C88=='REFORMA CARRETAS'!B85 | D88=OK | E88=OK | F88=OK | G88=OK | H88=SIM | I88=2025 | J88=Danificado | K88=OK | L88=OK | M88=Danificado | N88=OK | O88=OK
+R89: A89=='REFORMA CARRETAS'!A86 | B89=2 | C89=='REFORMA CARRETAS'!B86 | D89=OK | E89=OK | F89=OK | G89=OK | H89=SIM | I89=2025 | J89=OK | K89=OK | L89=OK | M89=OK | N89=OK | O89=OK
+R90: A90=='REFORMA CARRETAS'!A87 | B90=2 | C90=='REFORMA CARRETAS'!B87 | D90=OK | E90=OK | F90=OK | G90=OK | H90=SIM | I90=2025 | J90=Danificado | K90=OK | L90=OK | M90=OK | N90=OK | O90=OK
+R91: A91=='REFORMA CARRETAS'!A88 | B91=2 | C91=='REFORMA CARRETAS'!B88 | D91=OK | E91=OK | F91=OK | G91=OK | H91=SIM | I91=2025 | J91=OK | K91=OK | L91=OK | M91=OK | N91=Não | O91=Não | P91=Não
+R92: A92=='REFORMA CARRETAS'!A89 | B92=2 | C92=='REFORMA CARRETAS'!B89 | D92=OK | E92=OK | F92=OK | G92=OK | H92=SIM | I92=2025 | J92=OK | K92=OK | L92=Danificado | M92=OK | N92=Não | O92=Não
+R93: A93=='REFORMA CARRETAS'!A90 | B93=3 | C93=='REFORMA CARRETAS'!B90 | D93=SEM PLACA | E93=SEM PLACA | F93=OK | G93=OK | H93=SIM | I93=2025 | J93=Danificado | K93=OK | L93=OK | M93=OK | N93=ATA
+R94: A94=='REFORMA CARRETAS'!A91 | B94=3 | C94=='REFORMA CARRETAS'!B91 | D94=OK | E94=OK | F94=OK | G94=OK | H94=SIM | I94=2025 | J94=OK | K94=OK | L94=OK | M94=OK | N94=ATA
+
+### REFORMA COLHEDORAS | A1:L27 | formulas=19 | images=2 | charts=2
+R1: A1=REFORMA COLHEDORAS
+R3: A3=FROTA | B3=LOCAL | C3=PENDENCIAS | I3=REFORMA? | J3=DATA INICIO REFORMA | K3=DATA FINAL REFORMA | L3=DIAS RESTANTES
+R4: A4=6702 | B4=Base | I4=PENDENTE | J4=2025-12-03T00:00:00 | K4=2026-01-16T00:00:00 | L4==K4-J4
+R5: A5=6703 | B5=Base | I5=PENDENTE | J5=2026-01-17T00:00:00 | K5=2026-01-30T00:00:00 | L5==K5-J5
+R6: A6=6704 | B6=Base | I6=PENDENTE | J6=2026-01-17T00:00:00 | K6=2026-01-30T00:00:00 | L6==K6-J6
+R7: A7=6602 | B7=Base | I7=PENDENTE | J7=2025-12-03T00:00:00 | K7=2026-01-16T00:00:00 | L7==K7-J7
+R8: A8=6721 | B8=Base | I8=FEITO | J8=2025-11-03T00:00:00 | K8=2025-11-05T00:00:00 | L8==K8-J8
+R9: A9=6722 | B9=Base | I9=FEITO | J9=2025-11-25T00:00:00 | K9=2026-01-17T00:00:00 | L9==K9-J9
+R10: A10=6988 | B10=Base | I10=FEITO | J10=2025-11-03T00:00:00 | K10=2025-11-07T00:00:00 | L10==K10-J10
+R11: A11=6989 | B11=Base | I11=FEITO | J11=2025-11-18T00:00:00 | K11=2025-12-02T00:00:00 | L11==K11-J11
+R12: A12=6990 | B12=Base | I12=FEITO | J12=2025-11-01T00:00:00 | K12=2025-12-02T00:00:00 | L12==K12-J12
+R13: L13==K13-J13
+R14: L14==K14-J14
+R18: G18=<openpyxl.worksheet.formula.ArrayFormula object at 0x000001EE9ED1B050> | H18=PASSOU PELA REFORMA
+R19: G19==COUNTIF($I$4:$I$12,"FEITO") | H19=SEM PENDENCIAS APÓS REFORMA
+R20: G20==G18-G19 | H20=COM PENDENCIAS APÓS REFORMA
+R21: G21==COUNTIF($I$4:$I$14,"PENDENTE") | H21=PENDENTE
+R22: G22==COUNTIF($I$4:$I$14,"EM ANDAMENTO") | H22=EM ANDAMENTO
+R24: G24==COUNTA(A4:A14) | H24=TOTAL COLHEDORAS
+R25: G25==G19 | H25=SEM PENDENCIAS
+R26: G26==G24-G25 | H26=COM PENDENCIAS/EM ANDAMENTO/PENDENTE
+
+### REFORMA TRATORES | A1:G77 | formulas=8 | images=2 | charts=2
+R1: A1=REFORMA TRATORES
+R3: A3=FROTA | B3=LOCAL | C3=PENDENCIAS | D3=REFORMA? | E3=DATA INICIO REFORMA | F3=DATA FINAL REFORMA | G3=DIAS RESTANTES
+R4: A4=3519 | B4=Base | C4=  | D4=PENDENTE | G4=7
+R5: A5=6019 | B5=Base | C5=  | D5=PENDENTE | G5=7
+R6: A6=6029 | B6=Base | C6=  | D6=PENDENTE | G6=7
+R7: A7=6030 | B7=Base | D7=FEITO | G7=7
+R8: A8=6065 | B8=Base | C8=  | D8=PENDENTE | G8=7
+R9: A9=6066 | B9=Base | C9=  | D9=PENDENTE | G9=7
+R10: A10=6069 | B10=Base | C10=  | D10=FEITO | G10=8
+R11: A11=6071 | B11=Base | C11=  | D11=PENDENTE | G11=8
+R12: A12=6085 | B12=Base | C12=  | D12=PENDENTE | G12=7
+R13: A13=6111 | B13=Base | C13=  | D13=PENDENTE | G13=7
+R14: A14=6112 | B14=Base | C14=  | D14=PENDENTE | G14=7
+R15: A15=6113 | B15=Base | D15=FEITO | G15=7
+R16: A16=6364 | B16=Base | C16=  | D16=PENDENTE | G16=7
+R17: A17=6365 | B17=Base | C17=  | D17=PENDENTE | G17=7
+R18: A18=6367 | B18=Base | D18=FEITO | G18=7
+R19: A19=6374 | B19=Base | C19=  | D19=FEITO | G19=7
+R20: A20=6377 | B20=Base | C20=  | D20=PENDENTE | G20=7
+R21: A21=6378 | B21=Base | C21=  | D21=PENDENTE | G21=7
+R22: A22=6450 | B22=Base | C22=  | D22=PENDENTE | G22=7
+R23: A23=6458 | B23=Base | C23=  | D23=FEITO | G23=7
+R24: A24=6459 | B24=Base | D24=FEITO | G24=7
+R25: A25=6468 | B25=Base | C25=  | D25=PENDENTE | G25=7
+R26: A26=6475 | B26=Base | D26=FEITO | G26=7
+R27: A27=6525 | B27=Base | C27=  | D27=PENDENTE | G27=7
+R28: A28=6526 | B28=Base | D28=FEITO | G28=7
+R29: A29=6527 | B29=Base | C29=  | D29=AG. MANUTENÇÃO | G29=7
+R30: A30=6528 | B30=Base | C30=  | D30=EM ANDAMENTO | G30=5
+R31: A31=6551 | B31=Base | C31=  | D31=PENDENTE | G31=7
+R32: A32=6611 | B32=Base | C32=  | D32=AG. MANUTENÇÃO | G32=7
+R33: A33=6612 | B33=Base | D33=FEITO | G33=8
+R34: A34=6615 | B34=Base | D34=FEITO | G34=5
+R35: A35=6616 | B35=Base | D35=FEITO | G35=7
+R36: A36=6617 | B36=Base | D36=FEITO | G36=7
+R37: A37=6620 | B37=Base | C37=  | D37=PENDENTE | G37=7
+R38: A38=6668 | B38=Base | D38=FEITO | G38=7
+R39: A39=6669 | B39=Base | D39=FEITO | G39=7
+R40: A40=6670 | B40=Base | C40=  | D40=FEITO | G40=8
+R41: A41=6671 | B41=Base | D41=FEITO | G41=7
+R42: A42=6685 | B42=Base | D42=FEITO | G42=7
+R43: A43=6958 | B43=Base | C43=PNEU/PRIMÁRIA/CHECKLIST | D43=FEITO | G43=7
+R44: A44=6959 | B44=Base | C44=  | D44=PENDENTE | G44=7
+R45: A45=6966 | B45=Base | C45=  | D45=FEITO | G45=4
+R46: A46=6967 | B46=Base | D46=FEITO | G46=4
+R47: A47=6968 | B47=Base | D47=FEITO | G47=4
+R48: A48=6969 | B48=Base | D48=FEITO | G48=3
+R49: A49=6984 | B49=Base | C49=  | D49=PENDENTE | G49=4
+R50: A50=8016 | B50=Base | D50=FEITO | G50=7
+R66: D66=<openpyxl.worksheet.formula.ArrayFormula object at 0x000001EE9ED5BB60>
+R67: D67==COUNTIF($D$4:$D$50,"FEITO")
+R68: D68==D66-D67
+R69: D69==COUNTIF($D$4:$D$57,"PENDENTE")
+R70: D70==COUNTIF($D$4:$D$57,"EM ANDAMENTO")
+R72: D72==COUNTA(A4:A57)
+R73: D73==D66
+R74: D74==D72-D73
+
+### REFORMA TRANSBORDOS | A1:L53 | formulas=41 | images=2 | charts=2
+R1: A1=REFORMA TRANSBORDOS
+R3: A3=FROTA | B3=LOCAL | C3=PENDENCIAS | I3=REFORMA? | J3=DATA INICIO REFORMA | K3=DATA FINAL REFORMA | L3=DIAS RESTANTES
+R4: A4=4264 | I4=PENDENTE | J4=2026-03-04T00:00:00 | K4=2026-03-09T00:00:00 | L4==K4-J4
+R5: A5=4439 | I5=PENDENTE | J5=2026-03-04T00:00:00 | K5=2026-03-09T00:00:00 | L5==K5-J5
+R6: A6=6512 | I6=PENDENTE | J6=2026-02-03T00:00:00 | K6=2026-02-07T00:00:00 | L6==K6-J6
+R7: A7=6513 | I7=PENDENTE | J7=2026-02-09T00:00:00 | K7=2026-02-13T00:00:00 | L7==K7-J7
+R8: A8=6514 | I8=PENDENTE | J8=2026-02-09T00:00:00 | K8=2026-02-13T00:00:00 | L8==K8-J8
+R9: A9=6515 | I9=PENDENTE | J9=2026-02-14T00:00:00 | K9=2026-02-19T00:00:00 | L9==K9-J9
+R10: A10=6516 | B10=BASE | C10=AGUARDANDO PRANNCHA PRA VIR DA RIOTEC | I10=EM ANDAMENTO | J10=2026-02-14T00:00:00 | K10=2026-02-19T00:00:00 | L10==K10-J10
+R11: A11=689 | I11=PENDENTE | J11=2026-02-26T00:00:00 | K11=2026-03-03T00:00:00 | L11==K11-J11
+R12: A12=918 | I12=PENDENTE | J12=2026-02-26T00:00:00 | K12=2026-03-03T00:00:00 | L12==K12-J12
+R13: A13=8150 | I13=PENDENTE | J13=2026-02-20T00:00:00 | K13=2026-02-25T00:00:00 | L13==K13-J13
+R14: A14=8151 | C14=EQUIPAMENTO NA RIOTEC | I14=EM ANDAMENTO | J14=2026-02-20T00:00:00 | K14=2026-02-25T00:00:00 | L14==K14-J14
+R15: A15=6675 | I15=EM ANDAMENTO | J15=2026-01-28T00:00:00 | K15=2026-02-02T00:00:00 | L15==K15-J15
+R16: A16=6676 | I16=AG. MANUTENÇÃO | J16=2026-01-28T00:00:00 | K16=2026-02-02T00:00:00 | L16==K16-J16
+R17: A17=6678 | I17=FEITO | J17=2026-02-03T00:00:00 | K17=2026-02-07T00:00:00 | L17==K17-J17
+R18: A18=6951 | I18=PENDENTE | J18=2026-01-22T00:00:00 | K18=2026-01-27T00:00:00 | L18==K18-J18
+R19: A19=3293 | I19=PENDENTE | J19=2025-11-14T00:00:00 | K19=2025-11-21T00:00:00 | L19==K19-J19
+R20: A20=3294 | I20=PENDENTE | J20=2025-11-22T00:00:00 | K20=2025-11-27T00:00:00 | L20==K20-J20
+R21: A21=8057 | I21=PENDENTE | J21=2025-11-22T00:00:00 | K21=2025-11-27T00:00:00 | L21==K21-J21
+R22: A22=8058 | I22=PENDENTE | J22=2025-11-28T00:00:00 | K22=2025-12-03T00:00:00 | L22==K22-J22
+R23: A23=6517 | C23=CHECKLIST | I23=FEITO | J23=2026-01-16T00:00:00 | K23=2026-01-21T00:00:00 | L23==K23-J23
+R24: A24=6518 | I24=PENDENTE | J24=2026-01-22T00:00:00 | K24=2026-01-27T00:00:00 | L24==K24-J24
+R25: A25=6726 | I25=FEITO | J25=2026-01-16T00:00:00 | K25=2026-01-21T00:00:00 | L25==K25-J25
+R26: A26=70032 | I26=FEITO | J26=2025-11-03T00:00:00 | K26=2025-11-08T00:00:00 | L26==K26-J26
+R27: A27=8164 | I27=FEITO | J27=2025-11-14T00:00:00 | K27=2025-11-21T00:00:00 | L27==K27-J27
+R28: A28=60000 | I28=FEITO | J28=2026-01-05T00:00:00 | K28=2026-01-09T00:00:00 | L28==K28-J28
+R29: A29=60001 | I29=FEITO | J29=2026-01-10T00:00:00 | K29=2026-01-15T00:00:00 | L29==K29-J29
+R30: A30=60002 | I30=FEITO | J30=2026-01-10T00:00:00 | K30=2026-01-15T00:00:00 | L30==K30-J30
+R31: A31=6992 | I31=FEITO | J31=2025-11-03T00:00:00 | K31=2025-11-07T00:00:00 | L31==K31-J31
+R32: A32=6993 | I32=FEITO | J32=2025-11-03T00:00:00 | K32=2025-11-07T00:00:00 | L32==K32-J32
+R33: A33=6994 | I33=FEITO | J33=2025-11-08T00:00:00 | K33=2025-11-13T00:00:00 | L33==K33-J33
+R34: A34=176 | I34=PENDENTE | J34=2025-11-08T00:00:00 | K34=2025-11-13T00:00:00 | L34==K34-J34
+R35: A35=562 | I35=PENDENTE | J35=2026-01-05T00:00:00 | K35=2026-01-09T00:00:00 | L35==K35-J35
+R36: J36=2025-11-28T00:00:00 | K36=2025-12-03T00:00:00 | L36==K36-J36
+R41: G41=<openpyxl.worksheet.formula.ArrayFormula object at 0x000001EE9EDABD10> | H41=PASSOU PELA REFORMA
+R42: G42==COUNTIF($I$4:$I$38,"FEITO") | H42=SEM PENDENCIAS APÓS REFORMA
+R43: G43==G41-G42 | H43=COM PENDENCIAS APÓS REFORMA
+R44: G44==COUNTIF($I$4:$I$38,"PENDENTE") | H44=PENDENTE
+R45: G45==COUNTIF($I$4:$I$38,"EM ANDAMENTO") | H45=EM ANDAMENTO
+R47: G47==COUNTA(A4:A38) | H47=TOTAL TRANSBORDOS
+R48: G48==G41 | H48=SEM PENDENCIAS
+R49: G49==G47-G48 | H49=COM PENDENCIAS/EM ANDAMENTO/PENDENTE
+
+### REFORMA VIVENCIAS | A1:K26 | formulas=8 | images=3 | charts=2
+R1: A1=REFORMA VIVENCIAS
+R3: A3=FROTA | B3=LOCAL | C3=PENDENCIAS | I3=REFORMA?
+R4: A4=423 | I4=FEITO | J4=FEITO
+R5: A5=6600 | I5=EM ANDAMENTO | J5=PENDENTE
+R6: A6=6348 | I6=PENDENTE | J6=EM ANDAMENTO
+R7: A7=6684 | I7=PENDENTE
+R13: G13=<openpyxl.worksheet.formula.ArrayFormula object at 0x000001EE9EDE41A0> | H13=PASSOU PELA REFORMA
+R14: G14==COUNTIF($I$4:$I$9,"FEITO") | H14=SEM PENDENCIAS APÓS REFORMA
+R15: G15==G13-G14 | H15=COM PENDENCIAS APÓS REFORMA
+R16: G16==COUNTIF($I$4:$I$9,"PENDENTE") | H16=PENDENTE
+R17: G17==COUNTIF($I$4:$I$9,"EM ANDAMENTO") | H17=EM ANDAMENTO
+R19: G19==COUNTA(A4:A9) | H19=TOTAL VIVENCIAS
+R20: G20==G13 | H20=SEM PENDENCIAS
+R21: G21==G19-G20 | H21=COM PENDENCIAS/EM ANDAMENTO/PENDENTE
+
+### REFORMA CCI | A1:J24 | formulas=8 | images=2 | charts=2
+R1: A1=REFORMA CAMINHÕES COMBATE A INCÊNDIO ( CCI )
+R3: A3=FROTA | B3=LOCAL | C3=PENDENCIAS | D3=REFORMA?
+R4: A4=5406 | B4=OFICINA | D4=PENDENTE | E4=PENDENTE
+R5: A5=6096 | B5=BRAZEP | D5=PENDENTE | E5=FEITO
+R6: A6=6278 | B6=OFICINA | C6=Checklist | D6=FEITO | E6=EM ANDAMENTO
+R7: A7=6445 | B7=OFICINA | C7=Em Andamento, no prazo | D7=EM ANDAMENTO
+R8: A8=6550 | B8=HERBICIDA | C8=OK (RODANDO) | D8=PENDENTE
+R9: A9=6630 | B9=HERBICIDA | C9=OK (RODANDO) | D9=PENDENTE
+R10: A10=6640 | B10=HERBICIDA | C10=OK (RODANDO) | D10=PENDENTE
+R11: A11=6667 | B11=PLANTÃO USINA | C11=Em Andamento, no prazo | D11=EM ANDAMENTO
+R12: A12=6716 | B12=APLICAÇÃO AEREA | C12=OK (RODANDO) | D12=PENDENTE
+R13: A13=6976 | B13=PLANTÃO USINA | C13=OK (RODANDO) | D13=PENDENTE
+R14: E14=<openpyxl.worksheet.formula.ArrayFormula object at 0x000001EE9EDFFA40> | F14=PASSOU PELA REFORMA
+R15: E15==COUNTIF($D$4:$D$13,"FEITO") | F15=SEM PENDENCIAS APÓS REFORMA
+R16: E16==E14-E15 | F16=COM PENDENCIAS APÓS REFORMA
+R17: E17==COUNTIF($D$4:$D$13,"PENDENTE") | F17=PENDENTE
+R18: E18==COUNTIF($D$4:$D$13,"EM ANDAMENTO") | F18=EM ANDAMENTO
+R20: E20==COUNTA(A4:A13) | F20=TOTAL COLHEDORAS
+R21: E21==E14 | F21=SEM PENDENCIAS
+R22: E22==E20-E21 | F22=COM PENDENCIAS/EM ANDAMENTO/PENDENTE
+
+### CURVA "S" | A1:N69 | formulas=14 | images=0 | charts=0
+R1: A1=FROTAS | B1=GRUPO OPERATIVO | C1=FUNÇÃO | D1=PLANEJADO | E1=REALIZADO | F1=EM MANUTENÇÃO | G1=PREVISÃO | H1=CONSIDERAÇÕES | I1=INICIO PLANEJADO | J1=FIM PLANEJADO | K1=DIAS PLANEJADOS | L1=ENTRADA | M1=SAIDA | N1=DIAS TRABALHADOS
+R2: A2=6721 | B2=COLHEDORAS | C2=COLHEDORAS | D2=1 | E2=1 | F2=  | G2=  | H2=  | I2=2025-11-03T00:00:00 | J2=2025-11-17T00:00:00 | K2=14 | L2=  | M2=  | N2= 
+R3: A3=6722 | B3=COLHEDORAS | C3=COLHEDORAS | D3=  | E3=1 | F3=  | G3=  | H3=  | I3=  | J3=  | K3=0 | L3=  | M3=  | N3= 
+R4: A4=6988 | B4=COLHEDORAS | C4=COLHEDORAS | D4=1 | E4=1 | F4=  | G4=  | H4=  | I4=2025-11-03T00:00:00 | J4=2025-11-17T00:00:00 | K4=14 | L4=  | M4=  | N4= 
+R5: A5=6989 | B5=COLHEDORAS | C5=COLHEDORAS | D5=1 | E5=1 | F5=  | G5=  | H5=  | I5=2025-11-18T00:00:00 | J5=2025-12-02T00:00:00 | K5=14 | L5=  | M5=  | N5= 
+R6: A6=6602 | B6=COLHEDORAS | C6=COLHEDORAS | D6=  | E6=  | F6=1 | G6=  | H6=EM ANDAMENTO | I6=  | J6=  | K6=0 | L6=  | M6=  | N6= 
+R7: A7=6990 | B7=COLHEDORAS | C7=COLHEDORAS | D7=1 | E7=  | F7=1 | G7=2026-01-17T00:00:00 | H7=PINTURA E CHECKLIST | I7=2025-11-18T00:00:00 | J7=2025-12-02T00:00:00 | K7=14 | L7=  | M7=  | N7= 
+R8: A8=6113 | B8=TRATORES | C8=Apoio | D8=1 | E8=1 | F8=  | G8=  | H8=  | I8=2025-11-21T00:00:00 | J8=2025-11-28T00:00:00 | K8=0 | L8=  | M8=  | N8= 
+R9: A9=6475 | B9=TRATORES | C9=Apoio | D9=  | E9=  | F9=1 | G9=  | H9=  | I9=  | J9=  | K9=0 | L9=  | M9=  | N9= 
+R10: A10=6069 | B10=TRATORES | C10=Cobridores | D10=  | E10=  | F10=1 | G10=  | H10=  | I10=  | J10=  | K10=0 | L10=  | M10=  | N10= 
+R11: A11=6617 | B11=TRATORES | C11=Distribuidora | D11=1 | E11=1 | F11=  | G11=  | H11=  | I11=2025-12-02T00:00:00 | J11=2025-12-04T00:00:00 | K11=0 | L11=  | M11=  | N11= 
+R12: A12=6668 | B12=TRATORES | C12=Distribuidora | D12=1 | E12=1 | F12=  | G12=  | H12=  | I12=2025-12-02T00:00:00 | J12=2025-12-08T00:00:00 | K12=0 | L12=  | M12=  | N12= 
+R13: A13=6669 | B13=TRATORES | C13=Distribuidora | D13=1 | E13=1 | F13=  | G13=  | H13=  | I13=2025-12-09T00:00:00 | J13=2025-12-15T00:00:00 | K13=0 | L13=  | M13=  | N13= 
+R14: A14=6367 | B14=TRATORES | C14=Guincho Traseiro | D14=1 | E14=1 | F14=  | G14=  | H14=  | I14=2025-12-20T00:00:00 | J14=2025-12-30T00:00:00 | K14=0 | L14=  | M14=  | N14= 
+R15: A15=6030 | B15=TRATORES | C15=Guincho Traseiro | D15=1 | E15=  | F15=  | G15=  | H15=  | I15=2025-12-11T00:00:00 | J15=2025-12-19T00:00:00 | K15=0 | L15=  | M15=  | N15= 
+R16: A16=6671 | B16=TRATORES | C16=Trator Plantadeira | D16=1 | E16=1 | F16=  | G16=  | H16=  | I16=2025-12-08T00:00:00 | J16=2025-12-15T00:00:00 | K16=0 | L16=  | M16=  | N16= 
+R17: A17=6685 | B17=TRATORES | C17=Trator Plantadeira | D17=1 | E17=1 | F17=  | G17=  | H17=  | I17=2025-12-09T00:00:00 | J17=2025-12-15T00:00:00 | K17=0 | L17=  | M17=  | N17= 
+R18: A18=6958 | B18=TRATORES | C18=Trator Plantadeira | D18=  | E18=  | F18=  | G18=  | H18=pneu/primario /checklist | I18=  | J18=  | K18=0 | L18=  | M18=  | N18= 
+R19: A19=6967 | B19=TRATORES | C19=Trator Tortao  | D19=1 | E19=1 | F19=  | G19=  | H19=  | I19=2025-11-22T00:00:00 | J19=2025-12-01T00:00:00 | K19=0 | L19=  | M19=  | N19= 
+R20: A20=6968 | B20=TRATORES | C20=Trator Tortao  | D20=1 | E20=1 | F20=  | G20=  | H20=  | I20=2025-12-05T00:00:00 | J20=2025-12-12T00:00:00 | K20=0 | L20=  | M20=  | N20= 
+R21: A21=6612 | B21=TRATORES | C21=Trator Tortao  | D21=1 | E21=  | F21=  | G21=  | H21=Ag-peças do cubo | I21=05/0126 | J21=2026-01-13T00:00:00 | K21=0 | L21=  | M21=  | N21= 
+R22: A22=6611 | B22=TRATORES | C22=Trator Transbordo | D22=1 | E22=  | F22=  | G22=  | H22=  | I22=2025-12-11T00:00:00 | J22=2025-12-15T00:00:00 | K22=0 | L22=  | M22=  | N22= 
+R23: A23=6969 | B23=TRATORES | C23=Trator Transbordo | D23=1 | E23=1 | F23=  | G23=  | H23=  | I23=2025-12-03T00:00:00 | J23=2025-12-10T00:00:00 | K23=0 | L23=  | M23=  | N23= 
+R24: A24=6526 | B24=TRATORES | C24=Trator Transbordo | D24=1 | E24=1 | F24=  | G24=  | H24=  | I24=2025-11-11T00:00:00 | J24=2025-11-19T00:00:00 | K24=0 | L24=  | M24=  | N24= 
+R25: A25=6527 | B25=TRATORES | C25=Trator Transbordo | D25=1 | E25=  | F25=  | G25=  | H25=  | I25=2026-01-05T00:00:00 | J25=2026-01-13T00:00:00 | K25=0 | L25=  | M25=  | N25= 
+R26: A26=6615 | B26=TRATORES | C26=Trator Transbordo | D26=1 | E26=1 | I26=2025-11-11T00:00:00 | J26=2025-12-06T00:00:00
+R27: A27=6616 | B27=TRATORES | C27=Trator Transbordo | D27=1 | E27=1 | I27=2025-12-01T00:00:00 | J27=2025-12-06T00:00:00
+R28: A28=6458 | B28=TRATORES | C28=Trator Transbordo | D28=1 | I28=2026-01-05T00:00:00 | J28=2025-01-13T00:00:00
+R29: A29=6459 | B29=TRATORES | C29=Trator Transbordo | D29=1 | E29=1 | I29=2025-12-02T00:00:00 | J29=2025-12-08T00:00:00
+R30: A30=6528 | B30=TRATORES | C30=Trator Transbordo
+R31: A31=6516 | B31=TRANSBORDOS | C31=TRANSBORDOS | D31=1 | F31=1 | G31=2026-01-17T00:00:00 | H31=AG PRANCHA PARA VIR DA RIOTEC | I31=2025-11-03T00:00:00 | J31=2025-11-07T00:00:00 | K31==J31-I31 | L31=2025-11-03T00:00:00
+R32: A32=6517 | B32=TRANSBORDOS | C32=TRANSBORDOS | D32=1 | F32=1 | G32=2026-01-13T00:00:00 | H32=CHECKLIST | I32=2025-11-22T00:00:00 | J32=2025-11-27T00:00:00 | K32==J32-I32 | L32=2025-11-25T00:00:00
+R33: A33=6726 | B33=TRANSBORDOS | C33=TRANSBORDOS | D33=1 | E33=1 | I33=2025-11-14T00:00:00 | J33=2025-11-21T00:00:00 | K33==J33-I33 | L33=2025-11-18T00:00:00 | M33=2025-11-28T00:00:00 | N33=9
+R34: A34=70032 | B34=TRANSBORDOS | C34=TRANSBORDOS | D34=1 | E34=1 | I34=2025-11-03T00:00:00 | J34=2025-11-07T00:00:00 | K34==J34-I34 | L34=2025-11-03T00:00:00 | M34=2025-11-13T00:00:00 | N34=10
+R35: A35=8164 | B35=TRANSBORDOS | C35=TRANSBORDOS | D35=1 | E35=1 | I35=2025-11-08T00:00:00 | J35=2025-11-13T00:00:00 | K35==J35-I35 | L35=2025-11-08T00:00:00 | M35=2025-11-17T00:00:00 | N35=7
+R36: A36=60000 | B36=TRANSBORDOS | C36=TRANSBORDOS | D36=1 | E36=1 | I36=2025-11-28T00:00:00 | J36=2025-12-03T00:00:00 | K36==J36-I36 | L36=2025-11-28T00:00:00 | M36=2025-12-03T00:00:00 | N36=5
+R37: A37=60001 | B37=TRANSBORDOS | C37=TRANSBORDOS | D37=1 | E37=1 | I37=2025-12-03T00:00:00 | J37=2025-12-07T00:00:00 | K37==J37-I37 | L37=2025-12-05T00:00:00 | M37=2026-01-05T00:00:00 | N37=23
+R38: A38=60002 | B38=TRANSBORDOS | C38=TRANSBORDOS | D38=1 | E38=1 | I38=2025-12-08T00:00:00 | J38=2025-12-13T00:00:00 | K38==J38-I38 | L38=2025-12-06T00:00:00 | M38=2026-01-05T00:00:00 | N38=22
+R39: A39=6992 | B39=TRANSBORDOS | C39=TRANSBORDOS | D39=1 | E39=1 | I39=2025-11-08T00:00:00 | J39=2025-11-13T00:00:00 | K39==J39-I39 | L39=2025-11-11T00:00:00 | M39=2025-11-19T00:00:00 | N39=7
+R40: A40=6993 | B40=TRANSBORDOS | C40=TRANSBORDOS | D40=1 | E40=1 | I40=2025-11-03T00:00:00 | J40=2025-11-07T00:00:00 | K40==J40-I40 | L40=2025-11-06T00:00:00 | M40=2025-11-12T00:00:00 | N40=6
+R41: A41=6994 | B41=TRANSBORDOS | C41=TRANSBORDOS | D41=1 | E41=1 | I41=2025-11-14T00:00:00 | J41=2025-11-21T00:00:00 | K41==J41-I41 | L41=2025-11-19T00:00:00 | M41=2025-11-24T00:00:00 | N41=4
+R42: A42=8151 | B42=TRANSBORDOS | C42=TRANSBORDOS | D42=1 | F42=1 | G42=2026-01-17T00:00:00 | H42=EQUIPAMENTO NA RIOTEC | I42=2025-11-28T00:00:00 | J42=2025-12-03T00:00:00 | K42==J42-I42 | L42=2025-11-28T00:00:00
+R43: A43=6675 | B43=TRANSBORDOS | C43=TRANSBORDOS | D43=1 | F43=1 | G43=2026-01-17T00:00:00 | H43=EM ANDAMENTO | I43=2026-01-07T00:00:00 | J43=2026-01-12T00:00:00 | K43==J43-I43 | L43=2026-01-05T00:00:00
+R44: A44=6676 | B44=TRANSBORDOS | C44=TRANSBORDOS | D44=1 | G44=2026-01-14T00:00:00 | H44=EM ANDAMENTO | I44=2026-01-05T00:00:00 | J44=2026-01-09T00:00:00 | K44==J44-I44 | L44=2026-01-06T00:00:00
+R45: B45=CAVALO MEC
+R46: B46=CAVALO MEC
+R47: B47=CAVALO MEC
+R48: B48=CAVALO MEC
+R49: B49=CAVALO MEC
+R50: B50=CAVALO MEC
+R51: B51=CAVALO MEC
+R52: B52=CAVALO MEC
+R53: B53=CAVALO MEC
+R54: B54=CAVALO MEC
+R55: B55=CAVALO MEC
+R56: B56=CAVALO MEC
+R57: B57=CAVALO MEC
+R58: B58=CAVALO MEC
+R59: B59=CAVALO MEC
+R60: B60=CAVALO MEC
+R61: B61=CAVALO MEC
+R62: B62=CAVALO MEC
+R63: B63=CAVALO MEC
+R64: B64=CAVALO MEC
+R65: B65=CAVALO MEC
+R66: B66=CAVALO MEC
+R67: B67=CAVALO MEC
+R68: B68=CAVALO MEC
+R69: B69=CAVALO MEC
+
+### MANUTENÇÃO DE ESTRADAS | A1:A1 | formulas=0 | images=0 | charts=0
