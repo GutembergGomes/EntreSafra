@@ -18,6 +18,8 @@ const KEYS = {
   deleted: "entressafra-v1-deleted",
   teams: "entressafra-v1-teams",
   installations: "entressafra-v1-axiagro-installations",
+  deletedInstallations: "entressafra-v1-deleted-axiagro-installations",
+  installationsClearedAt: "entressafra-v1-axiagro-installations-cleared-at",
   purchaseOrders: "entressafra-v1-axiagro-purchase-orders",
   gpsEquipment: "entressafra-v1-gps-equipments",
   radioStock: "entressafra-v1-radio-stock",
@@ -76,7 +78,7 @@ function authMessage(error) {
 function readLocal() {
   const payload = {};
   Object.entries(KEYS).forEach(([field,key]) => {
-    if (field === "auditClearedAt") {
+    if (field === "auditClearedAt" || field === "installationsClearedAt") {
       payload[field] = localStorage.getItem(key) || "";
       return;
     }
@@ -90,7 +92,7 @@ function applyRemote(data) {
   applyingRemote = true;
   Object.entries(KEYS).forEach(([field,key]) => {
     if (data[field] === undefined) return;
-    if (field === "auditClearedAt") localStorage.setItem(key, String(data[field] || ""));
+    if (field === "auditClearedAt" || field === "installationsClearedAt") localStorage.setItem(key, String(data[field] || ""));
     else localStorage.setItem(key, JSON.stringify(data[field]));
   });
   localStorage.setItem(CLOUD_REVISION, String(data.revision || 0));
@@ -137,6 +139,16 @@ function mergeWorkspace(remote = {}, local = {}) {
   const deleted = [...new Set([...(remote.deleted || []), ...(local.deleted || [])])];
   const deletedTeams = [...new Set([...(remote.deletedTeams || []), ...(local.deletedTeams || [])])];
   const deletedRadioStock = [...new Set([...(remote.deletedRadioStock || []), ...(local.deletedRadioStock || [])])];
+  const remoteInstClearedMs = Date.parse(remote.installationsClearedAt || "") || 0;
+  const localInstClearedMs = Date.parse(local.installationsClearedAt || "") || 0;
+  const instClearedMs = Math.max(remoteInstClearedMs, localInstClearedMs);
+  const installationsClearedAt = instClearedMs ? new Date(instClearedMs).toISOString() : "";
+  const instClearedChanged = localInstClearedMs !== remoteInstClearedMs;
+  const deletedInstallations = instClearedChanged
+    ? (localInstClearedMs >= remoteInstClearedMs ? [...new Set(local.deletedInstallations || [])] : [...new Set(remote.deletedInstallations || [])])
+    : [...new Set([...(remote.deletedInstallations || []), ...(local.deletedInstallations || [])])];
+  const deletedInstSet = new Set(deletedInstallations);
+  const keepInstallation = entry => entry?.id && !deletedInstSet.has(String(entry.id)) && (!instClearedMs || (Date.parse(entry.updatedAt || entry.createdAt || "") || 0) > instClearedMs);
   const remoteClearedMs = Date.parse(remote.auditClearedAt || "") || 0;
   const localClearedMs = Date.parse(local.auditClearedAt || "") || 0;
   const auditClearedMs = Math.max(remoteClearedMs, localClearedMs);
@@ -153,10 +165,12 @@ function mergeWorkspace(remote = {}, local = {}) {
     deleted,
     deletedTeams,
     deletedRadioStock,
+    deletedInstallations,
+    installationsClearedAt,
     deletedAudit,
     auditClearedAt,
     teams: mergeById(remote.teams, local.teams, new Set(deletedTeams)),
-    installations: mergeById(remote.installations, local.installations),
+    installations: mergeById((remote.installations || []).filter(keepInstallation), (local.installations || []).filter(keepInstallation)),
     purchaseOrders: mergeById(remote.purchaseOrders, local.purchaseOrders),
     gpsEquipment: mergeById(remote.gpsEquipment, local.gpsEquipment),
     radioStock: mergeById(remote.radioStock, local.radioStock, new Set(deletedRadioStock)),

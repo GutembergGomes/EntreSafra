@@ -57,6 +57,8 @@ const AUDIT_KEY = "entressafra-v1-audit";
 const TEAMS_KEY = "entressafra-v1-teams";
 const DELETED_TEAMS_KEY = "entressafra-v1-deleted-teams";
 const AXIAGRO_INSTALLATIONS_KEY = "entressafra-v1-axiagro-installations";
+const DELETED_AXIAGRO_INSTALLATIONS_KEY = "entressafra-v1-deleted-axiagro-installations";
+const AXIAGRO_INSTALLATIONS_CLEARED_AT_KEY = "entressafra-v1-axiagro-installations-cleared-at";
 const AXIAGRO_STOCK_MIGRATION_KEY = "entressafra-v1-axiagro-stock-migrated";
 const AXIAGRO_PHONE_SEED_KEY = "entressafra-v1-axiagro-phone-seeded";
 const GPS_EQUIPMENT_KEY = "entressafra-v1-gps-equipments";
@@ -937,7 +939,7 @@ function renderAxiagroInstallations(stock) {
   const stockById = new Map(stock.map(item=>[item.id,item]));
   if(selected){
     const items=(selected.items||[]).map(entry=>({...entry,stock:stockById.get(entry.stockId)})).filter(entry=>entry.stock);
-    return `<div class="installation-detail"><div class="team-detail-head"><button class="secondary-button" data-installation-back>← Todos os equipamentos</button><div><span class="eyebrow">Kit AXIAGRO instalado</span><h2>Frota ${escapeHtml(selected.fleet)}</h2><p>${escapeHtml(selected.description||'Equipamento')} · Frente ${escapeHtml(selected.front||'—')} · ${escapeHtml(selected.location||'Local não informado')}</p></div><button class="secondary-button" data-installation-edit="${selected.id}">Editar equipamento</button></div><div class="installation-summary"><article><span>Itens instalados</span><strong>${items.reduce((sum,item)=>sum+Number(item.quantity),0)}</strong></article><article><span>Tipos de componente</span><strong>${items.length}</strong></article><article><span>Identificados</span><strong>${items.filter(item=>item.mac||item.seal).length}</strong><small>com MAC ou lacre registrado</small></article></div><div class="team-add"><div><h3>Instalar componente</h3><p>Celulares recebem MAC e cabos USB recebem número de lacre.</p></div><button class="primary-button" data-install-item="${selected.id}">＋ Instalar componente</button></div><div class="team-members"><div class="panel-header"><div><h3>Componentes instalados</h3><p>Inventário identificado e vinculado a esta frota</p></div></div>${items.length?`<div class="table-wrap"><table><thead><tr><th>Componente</th><th>Identificação</th><th>Situação</th><th>Qtd.</th><th>Instalado em</th><th></th></tr></thead><tbody>${items.map(item=>`<tr><td><strong>${escapeHtml(item.stock.equipamento)}</strong><small class="table-subline">${escapeHtml(item.stock.modelo||'')}</small></td><td>${item.mac?`<span class="asset-identifier"><small>MAC</small>${escapeHtml(item.mac)}</span>`:item.seal?`<span class="asset-identifier"><small>Lacre</small>${escapeHtml(item.seal)}</span>`:'—'}</td><td>${badge(item.status||'OK')}</td><td>${item.quantity}</td><td>${new Date(item.installedAt).toLocaleDateString('pt-BR')}</td><td><button class="row-action remove-member" data-remove-install-item="${selected.id}|${item.entryId||item.stockId}" title="Retirar componente">×</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="empty-state"><strong>Nenhum componente instalado</strong>Instale um item do estoque para montar o kit deste equipamento.</div>`}</div></div>`;
+    return `<div class="installation-detail"><div class="team-detail-head"><button class="secondary-button" data-installation-back>← Todos os equipamentos</button><div><span class="eyebrow">Kit AXIAGRO instalado</span><h2>Frota ${escapeHtml(selected.fleet)}</h2><p>${escapeHtml(selected.description||'Equipamento')} · Frente ${escapeHtml(selected.front||'—')} · ${escapeHtml(selected.location||'Local não informado')}</p></div><div class="radio-inline-actions"><button class="secondary-button" data-installation-edit="${selected.id}">Editar equipamento</button><button class="danger-button" data-installation-delete="${selected.id}">Excluir frota</button></div></div><div class="installation-summary"><article><span>Itens instalados</span><strong>${items.reduce((sum,item)=>sum+Number(item.quantity),0)}</strong></article><article><span>Tipos de componente</span><strong>${items.length}</strong></article><article><span>Identificados</span><strong>${items.filter(item=>item.mac||item.seal).length}</strong><small>com MAC ou lacre registrado</small></article></div><div class="team-add"><div><h3>Instalar componente</h3><p>Celulares recebem MAC e cabos USB recebem número de lacre.</p></div><button class="primary-button" data-install-item="${selected.id}">＋ Instalar componente</button></div><div class="team-members"><div class="panel-header"><div><h3>Componentes instalados</h3><p>Inventário identificado e vinculado a esta frota</p></div></div>${items.length?`<div class="table-wrap"><table><thead><tr><th>Componente</th><th>Identificação</th><th>Situação</th><th>Qtd.</th><th>Instalado em</th><th></th></tr></thead><tbody>${items.map(item=>`<tr><td><strong>${escapeHtml(item.stock.equipamento)}</strong><small class="table-subline">${escapeHtml(item.stock.modelo||'')}</small></td><td>${item.mac?`<span class="asset-identifier"><small>MAC</small>${escapeHtml(item.mac)}</span>`:item.seal?`<span class="asset-identifier"><small>Lacre</small>${escapeHtml(item.seal)}</span>`:'—'}</td><td>${badge(item.status||'OK')}</td><td>${item.quantity}</td><td>${new Date(item.installedAt).toLocaleDateString('pt-BR')}</td><td><button class="row-action remove-member" data-remove-install-item="${selected.id}|${item.entryId||item.stockId}" title="Retirar componente">×</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="empty-state"><strong>Nenhum componente instalado</strong>Instale um item do estoque para montar o kit deste equipamento.</div>`}</div></div>`;
   }
   const totalInstalled=installations.reduce((sum,item)=>sum+(item.items||[]).reduce((s,entry)=>s+Number(entry.quantity),0),0);
   const installedTypes=new Set(installations.flatMap(item=>(item.items||[]).map(entry=>entry.stockId))).size;
@@ -950,7 +952,7 @@ function renderAxiagroInstallations(stock) {
     (state.axiagroFront==="Todas"||String(item.front||"Não definida")===state.axiagroFront)&&
     (!query||slug(`${item.fleet} ${item.front} ${item.description} ${item.location} ${item.operationalStatus} ${(item.items||[]).map(entry=>`${stockById.get(entry.stockId)?.equipamento||""} ${entry.mac||""} ${entry.seal||""}`).join(" ")}`).includes(query))
   );
-  return `<div class="installations-overview"><div class="installation-overview-head"><div><span class="eyebrow">Patrimônio instalado</span><h2>Frotas e equipamentos AXIAGRO</h2><p>Consulte a situação e a localização de cada frota, veja os componentes instalados e acompanhe o estoque em tempo real.</p></div><button class="primary-button" data-installation-new>＋ Cadastrar frota</button></div><div class="installation-summary"><article class="installation-kpi"><span class="installation-kpi-icon">▣</span><div><small>Frotas cadastradas</small><strong>${installations.length}</strong><span>equipamentos monitorados</span></div></article><article class="installation-kpi"><span class="installation-kpi-icon green">⌁</span><div><small>Componentes instalados</small><strong>${totalInstalled}</strong><span>${installedTypes} tipos de componente em uso</span></div></article><article class="installation-kpi"><span class="installation-kpi-icon blue">▦</span><div><small>Unidades disponíveis</small><strong>${availableUnits}</strong><span>${stock.length} itens no catálogo</span></div></article><article class="installation-kpi ${damagedUnits||lowStockTypes?"attention":""}"><span class="installation-kpi-icon amber">!</span><div><small>Itens para reposição</small><strong>${damagedUnits}</strong><span>danificados · ${lowStockTypes} tipos com estoque baixo</span></div></article></div><section class="installation-fleet-panel"><div class="installation-fleet-heading"><div><span class="eyebrow">VISÃO DA OPERAÇÃO</span><h3>Equipamentos por frota</h3><p>Filtre por frente ou pesquise identificação, local e componente.</p></div><span class="badge">${visible.length} de ${installations.length} frotas</span></div><div class="installation-toolbar"><label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar frota, local, MAC ou lacre"></label><div class="document-filters">${["Todas",...fronts].map(front=>`<button class="filter-chip ${state.axiagroFront===front?'active':''}" data-axiagro-front="${escapeHtml(front)}">${front==="Todas"?"Todas":`Frente ${escapeHtml(front)}`}</button>`).join("")}</div></div>${visible.length?`<div class="installation-grid">${visible.map(item=>{const entries=item.items||[];const count=entries.reduce((sum,entry)=>sum+Number(entry.quantity),0);const componentNames=[...new Set(entries.map(entry=>stockById.get(entry.stockId)?.equipamento).filter(Boolean))];const status=item.operationalStatus||"Em operação";const statusClass=slug(status).includes("manutenc")?"pending":slug(status).includes("indispon")?"danger":"done";return `<button class="installation-card" data-installation-open="${escapeHtml(item.id)}"><span class="installation-card-icon">${escapeHtml(String(item.fleet).slice(-2))}</span><span class="installation-card-main"><span class="installation-card-eyebrow">AXIAGRO · FRENTE ${escapeHtml(item.front||"—")}</span><strong>Frota ${escapeHtml(item.fleet)}</strong><small>${escapeHtml(item.description||"Equipamento não informado")}</small><span class="installation-card-status ${statusClass}">${badge(status)}<span>⌖ ${escapeHtml(item.location||"Local não informado")}</span></span><span class="installation-component-list">${componentNames.length?componentNames.slice(0,3).map(name=>`<i>${escapeHtml(name)}</i>`).join(""):`<i class="empty-component">Nenhum componente instalado</i>`}${componentNames.length>3?`<i>+${componentNames.length-3}</i>`:""}</span></span><span class="installation-card-count ${count?"has-items":""}"><strong>${count}</strong><small>peças</small></span><span class="installation-card-arrow">›</span></button>`}).join("")}</div>`:`<div class="empty-state"><strong>${installations.length?"Nenhuma frota encontrada":"Nenhum equipamento cadastrado"}</strong>${installations.length?"Altere a busca ou selecione outra frente.":"Cadastre a frota para começar a acompanhar os componentes AXIAGRO."}</div>`}</section></div>`;
+  return `<div class="installations-overview"><div class="installation-overview-head"><div><span class="eyebrow">Patrimônio instalado</span><h2>Frotas e equipamentos AXIAGRO</h2><p>Consulte a situação e a localização de cada frota, veja os componentes instalados e acompanhe o estoque em tempo real.</p></div><div class="radio-inline-actions">${installations.length?`<button class="danger-button" data-installation-clear-all>Limpar frotas</button>`:""}<button class="primary-button" data-installation-new>＋ Cadastrar frota</button></div></div><div class="installation-summary"><article class="installation-kpi"><span class="installation-kpi-icon">▣</span><div><small>Frotas cadastradas</small><strong>${installations.length}</strong><span>equipamentos monitorados</span></div></article><article class="installation-kpi"><span class="installation-kpi-icon green">⌁</span><div><small>Componentes instalados</small><strong>${totalInstalled}</strong><span>${installedTypes} tipos de componente em uso</span></div></article><article class="installation-kpi"><span class="installation-kpi-icon blue">▦</span><div><small>Unidades disponíveis</small><strong>${availableUnits}</strong><span>${stock.length} itens no catálogo</span></div></article><article class="installation-kpi ${damagedUnits||lowStockTypes?"attention":""}"><span class="installation-kpi-icon amber">!</span><div><small>Itens para reposição</small><strong>${damagedUnits}</strong><span>danificados · ${lowStockTypes} tipos com estoque baixo</span></div></article></div><section class="installation-fleet-panel"><div class="installation-fleet-heading"><div><span class="eyebrow">VISÃO DA OPERAÇÃO</span><h3>Equipamentos por frota</h3><p>Filtre por frente ou pesquise identificação, local e componente.</p></div><span class="badge">${visible.length} de ${installations.length} frotas</span></div><div class="installation-toolbar"><label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar frota, local, MAC ou lacre"></label><div class="document-filters">${["Todas",...fronts].map(front=>`<button class="filter-chip ${state.axiagroFront===front?'active':''}" data-axiagro-front="${escapeHtml(front)}">${front==="Todas"?"Todas":`Frente ${escapeHtml(front)}`}</button>`).join("")}</div></div>${visible.length?`<div class="installation-grid">${visible.map(item=>{const entries=item.items||[];const count=entries.reduce((sum,entry)=>sum+Number(entry.quantity),0);const componentNames=[...new Set(entries.map(entry=>stockById.get(entry.stockId)?.equipamento).filter(Boolean))];const status=item.operationalStatus||"Em operação";const statusClass=slug(status).includes("manutenc")?"pending":slug(status).includes("indispon")?"danger":"done";return `<div class="installation-card-wrap"><button class="installation-card" data-installation-open="${escapeHtml(item.id)}"><span class="installation-card-icon">${escapeHtml(String(item.fleet).slice(-2))}</span><span class="installation-card-main"><span class="installation-card-eyebrow">AXIAGRO · FRENTE ${escapeHtml(item.front||"—")}</span><strong>Frota ${escapeHtml(item.fleet)}</strong><small>${escapeHtml(item.description||"Equipamento não informado")}</small><span class="installation-card-status ${statusClass}">${badge(status)}<span>⌖ ${escapeHtml(item.location||"Local não informado")}</span></span><span class="installation-component-list">${componentNames.length?componentNames.slice(0,3).map(name=>`<i>${escapeHtml(name)}</i>`).join(""):`<i class="empty-component">Nenhum componente instalado</i>`}${componentNames.length>3?`<i>+${componentNames.length-3}</i>`:""}</span></span><span class="installation-card-count ${count?"has-items":""}"><strong>${count}</strong><small>peças</small></span><span class="installation-card-arrow">›</span></button><button type="button" class="installation-card-delete" data-installation-delete="${escapeHtml(item.id)}" title="Excluir frota do AXIAGRO" aria-label="Excluir frota ${escapeHtml(item.fleet)}">×</button></div>`}).join("")}</div>`:`<div class="empty-state"><strong>${installations.length?"Nenhuma frota encontrada":"Nenhum equipamento cadastrado"}</strong>${installations.length?"Altere a busca ou selecione outra frente.":"Cadastre a frota para começar a acompanhar os componentes AXIAGRO."}</div>`}</section></div>`;
 }
 
 const AXIAGRO_ORDER_STAGES=["Solicitado","Aprovado","Pedido realizado","Em trânsito","Recebido","Cancelado"];
@@ -1266,45 +1268,114 @@ function renderChecklistBreakdown(route, rows) {
   return `<div class="progress-checklist"><div class="progress-checklist-head"><strong>Andamento por etapa e itens preenchidos</strong><span>${fields.length} ${fields.length === 1 ? "item monitorado" : "itens monitorados"}</span></div><div class="progress-checklist-grid">${cards}</div></div>`;
 }
 
+function renderStockBreakdown(route, rows) {
+  if (!rows.length) return "";
+  if (route === "axiagro" && state.axiagroTab === "estoque") {
+    const installations = stored(AXIAGRO_INSTALLATIONS_KEY, []);
+    const installedByStock = new Map();
+    const damagedByStock = new Map();
+    installations.forEach(inst => {
+      (inst.items || []).forEach(e => installedByStock.set(e.stockId, (installedByStock.get(e.stockId) || 0) + (Number(e.quantity) || 0)));
+      (inst.returns || []).filter(e => slug(e.status) === "danificado").forEach(e => damagedByStock.set(e.stockId, (damagedByStock.get(e.stockId) || 0) + (Number(e.quantity) || 0)));
+    });
+    const maxQty = Math.max(1, ...rows.map(r => {
+      const q = Number(r.quantidade);
+      return (Number.isFinite(q) ? q : 0) + (installedByStock.get(r.id) || 0) + (damagedByStock.get(r.id) || 0);
+    }));
+    const cards = rows.map(row => {
+      const hasNum = !isBlank(row.quantidade) && String(row.quantidade).trim() !== "-" && Number.isFinite(Number(row.quantidade));
+      const avail = hasNum ? Number(row.quantidade) : 0;
+      const inst = installedByStock.get(row.id) || 0;
+      const dmg = damagedByStock.get(row.id) || 0;
+      const availPct = Math.round((avail / maxQty) * 100);
+      const instPct = Math.round((inst / maxQty) * 100);
+      const dmgPct = Math.round((dmg / maxQty) * 100);
+      const meta = hasNum
+        ? [`<b>${avail}</b> disp.`, ...(inst ? [`${inst} inst.`] : []), ...(dmg ? [`${dmg} danif.`] : [])]
+        : ["<b>—</b> sem contagem"];
+      return `<article class="progress-checklist-card"><div class="progress-checklist-top"><span>${escapeHtml(row.equipamento || "Item")}</span><strong>${hasNum ? `${avail} un.` : "—"}</strong></div><div class="progress-stacked-bar"><i class="done" style="width:${availPct}%"></i><i class="progress" style="width:${instPct}%"></i><i class="pending" style="width:${dmgPct}%"></i></div><div class="progress-checklist-meta">${meta.join(" · ")}</div></article>`;
+    }).join("");
+    return `<div class="progress-checklist"><div class="progress-checklist-head"><strong>Saldo real por item do estoque AXIAGRO</strong><span>${rows.length} itens no catálogo</span></div><div class="progress-checklist-grid">${cards}</div></div>`;
+  }
+  if (route === "radios" && state.radioTab === "estoque") {
+    const installations = stored(RADIO_INSTALLATIONS_KEY, []).filter(e => e.situacao === "Instalado");
+    const installedByStock = new Map();
+    installations.forEach(e => installedByStock.set(e.stockId, (installedByStock.get(e.stockId) || 0) + (Number(e.quantidade) || 0)));
+    const maxQty = Math.max(1, ...rows.map(r => (Number(r.quantidade) || 0) + (installedByStock.get(r.id) || 0) + (Number(r.emManutencao) || 0) + (Number(r.quebradoAguardando) || 0)));
+    const cards = rows.map(row => {
+      const avail = Number(row.quantidade) || 0;
+      const inst = installedByStock.get(row.id) || 0;
+      const maint = Number(row.emManutencao) || 0;
+      const broken = Number(row.quebradoAguardando) || 0;
+      const availPct = Math.round((avail / maxQty) * 100);
+      const instPct = Math.round(((inst + maint) / maxQty) * 100);
+      const brokenPct = Math.round((broken / maxQty) * 100);
+      const meta = [`<b>${avail}</b> disp.`, ...(inst ? [`${inst} inst.`] : []), ...(maint ? [`${maint} manut.`] : []), ...(broken ? [`${broken} quebr.`] : [])];
+      return `<article class="progress-checklist-card"><div class="progress-checklist-top"><span>${escapeHtml(row.item || "Item")}</span><strong>${avail} un.</strong></div><div class="progress-stacked-bar"><i class="done" style="width:${availPct}%"></i><i class="progress" style="width:${instPct}%"></i><i class="pending" style="width:${brokenPct}%"></i></div><div class="progress-checklist-meta">${meta.join(" · ")}</div></article>`;
+    }).join("");
+    return `<div class="progress-checklist"><div class="progress-checklist-head"><strong>Saldo real por item do estoque de rádios</strong><span>${rows.length} itens cadastrados</span></div><div class="progress-checklist-grid">${cards}</div></div>`;
+  }
+  return "";
+}
+
 function renderProgressInsights(route){
   let rows=[]; let title="Progresso do módulo"; let bucketFor;
+  let labels = { done: "Concluído / instalado", progress: "Em andamento", pending: "Atenção necessária", unknown: "Sem informação", centerSub: "andamento", badgeSuffix: "concluído / instalado", summarySuffix: "registros concluídos ou instalados" };
   const source=state.data.modules[route]||[];
   if(route==="gpsMonitoramento"){
     rows=stored(GPS_EQUIPMENT_KEY,[]); title="Instalação e situação dos equipamentos GPS";
     bucketFor=row=>({"Instalado":"done","Em manutenção":"progress","Em estoque":"pending","Retirado":"pending"}[row.situacaoGps]||"unknown");
+    labels = { done: "Instalados", progress: "Em manutenção", pending: "Em estoque / retirados", unknown: "Sem informação", centerSub: "instalados", badgeSuffix: "instalados", summarySuffix: "equipamentos GPS instalados" };
   }else if(route==="tacografos"){
     rows=state.data.modules.caminhoesInfo||[]; title="Aferição e vencimentos da frota";
     bucketFor=row=>({"Vencidos":"pending","90 dias":"progress","Válidos":"done","Revisar":"unknown"}[truckDocumentStatus(row).key]||"unknown");
+    labels = { done: "Válidos", progress: "Vencem em até 90 dias", pending: "Vencidos", unknown: "Sem aferição / revisar", centerSub: "válidos", badgeSuffix: "válidos", summarySuffix: "veículos com tacógrafo válido" };
   }else if(route==="caminhoesInfo"){
     rows=source; title="Completude da documentação";
     bucketFor=row=>documentCompleteness(row)>=90?"done":"pending";
+    labels = { done: "Documentação completa (≥ 90%)", progress: "Em revisão", pending: "Documentação incompleta", unknown: "Sem informação", centerSub: "completos", badgeSuffix: "completos", summarySuffix: "caminhões com documentação completa" };
   }else if(route==="funcionarios"){
     rows=source; title="Situação da equipe";
-    bucketFor=row=>slug(row.situacao)==="ativo"?"done":isBlank(row.situacao)?"unknown":"pending";
+    bucketFor=row=>slug(row.situacao)==="ativo"?"done":/ferias|afast/i.test(slug(row.situacao))?"progress":isBlank(row.situacao)?"unknown":"pending";
+    labels = { done: "Ativos", progress: "Férias / afastados", pending: "Inativos", unknown: "Sem informação", centerSub: "ativos", badgeSuffix: "ativos", summarySuffix: "funcionários ativos" };
   }else if(route==="radios"){
     if(state.radioTab==="estoque"){
       rows=stored(RADIO_STOCK_KEY,[]); title="Disponibilidade do estoque de rádios";
-      bucketFor=row=>{const q=Number(row.quantidade)||0;const min=Number(row.minimo??2);return q>min?"done":q>0?"progress":"pending";};
+      bucketFor=row=>{
+        if(isBlank(row.quantidade)||String(row.quantidade).trim()==="-"||!Number.isFinite(Number(row.quantidade)))return "unknown";
+        const q=Number(row.quantidade);const min=Number(row.minimo??2);
+        return q>min?"done":q>0?"progress":"pending";
+      };
+      labels = { done: "Estoque regular", progress: "Estoque baixo", pending: "Sem estoque (0 un.)", unknown: "Sem contagem informada", centerSub: "regular", badgeSuffix: "com estoque regular", summarySuffix: "itens com estoque regular" };
     }else if(state.radioTab==="instalacoes"){
       rows=stored(RADIO_INSTALLATIONS_KEY,[]); title="Instalações feitas a partir do estoque";
       bucketFor=row=>{const s=slug(row.returnStatus||row.situacao);return row.situacao==="Instalado"?"done":s.includes("quebr")||s.includes("aprov")||s.includes("danific")?"pending":"progress";};
+      labels = { done: "Instalados ativos", progress: "Devolvidos / em manutenção", pending: "Quebrados / aguard. aprovação", unknown: "Sem informação", centerSub: "ativos", badgeSuffix: "instalados ativos", summarySuffix: "itens ativos instalados nas frotas" };
     }else{
       rows=source; title="Cobertura de rádios na frota";
       bucketFor=row=>slug(row.possuiRadio)==="sim"?"done":isBlank(row.possuiRadio)?"unknown":"pending";
+      labels = { done: "Com rádio (Sim)", progress: "Em andamento", pending: "Pendentes (Não)", unknown: "Sem informação", centerSub: "com rádio", badgeSuffix: "com rádio", summarySuffix: "frotas com rádio instalado" };
     }
   }else if(route==="axiagro"){
     if(state.axiagroTab==="estoque"){
-      rows=state.data.modules.axiagroEstoque||[]; title="Disponibilidade do estoque AXIAGRO";
-      bucketFor=row=>Number(row.quantidade)>2?"done":Number(row.quantidade)>0?"progress":"pending";
+      rows=state.data.modules.axiagroEstoque||[]; title="Disponibilidade real do estoque AXIAGRO";
+      bucketFor=row=>{
+        if(isBlank(row.quantidade)||String(row.quantidade).trim()==="-"||!Number.isFinite(Number(row.quantidade)))return "unknown";
+        const q=Number(row.quantidade);
+        return q>2?"done":q>0?"progress":"pending";
+      };
+      labels = { done: "Estoque regular (> 2 un.)", progress: "Estoque baixo (1–2 un.)", pending: "Sem estoque (0 un.)", unknown: "Sem contagem informada (-)", centerSub: "regular", badgeSuffix: "com estoque regular", summarySuffix: "tipos com estoque regular (> 2 un.)" };
     }else if(state.axiagroTab==="pedidos"){
       rows=stored(AXIAGRO_PURCHASE_ORDERS_KEY,[]); title="Andamento dos pedidos AXIAGRO";
       bucketFor=row=>row.status==="Recebido"?"done":row.status==="Cancelado"?"unknown":["Pedido realizado","Em trânsito"].includes(row.status)?"progress":"pending";
+      labels = { done: "Recebidos", progress: "Pedido realizado / em trânsito", pending: "Solicitados / aprovados", unknown: "Cancelados", centerSub: "recebidos", badgeSuffix: "recebidos", summarySuffix: "pedidos recebidos no estoque" };
     }else if(state.axiagroTab==="controle"){
       rows=state.data.modules.axiagroControle||[]; title="Condição dos equipamentos AXIAGRO";
       bucketFor=row=>/danific|reforma|pendente|nao encontrado|não encontrado/i.test(`${row.statusAparelho} ${row.statusSuporte} ${row.statusCelular}`)?"pending":!isBlank(row.mac)?"done":"unknown";
     }else{
-      rows=stored(AXIAGRO_INSTALLATIONS_KEY,[]); title="Kits AXIAGRO instalados";
-      bucketFor=row=>(row.items||[]).length?"done":"unknown";
+      rows=stored(AXIAGRO_INSTALLATIONS_KEY,[]); title="Frotas e kits AXIAGRO instalados";
+      bucketFor=row=>(row.items||[]).length?"done":"pending";
+      labels = { done: "Frotas com componentes", progress: "Em andamento", pending: "Frotas sem componentes", unknown: "Sem informação", centerSub: "com kit", badgeSuffix: "com componentes", summarySuffix: "frotas com componentes instalados" };
     }
   }else if(route==="carretasInfo"){
     rows=source; title="Conformidade dos documentos de carretas";
@@ -1327,9 +1398,9 @@ function renderProgressInsights(route){
   const counts={done:0,progress:0,pending:0,unknown:0}; rows.forEach(row=>counts[bucketFor(row)]++);
   const total=rows.length; const pct=key=>total?Math.round(counts[key]/total*100):0;
   const donePct=pct("done"), progressPct=pct("progress"), pendingPct=pct("pending");
-  const legend=[{key:"done",label:"Concluído / instalado",count:counts.done},{key:"progress",label:"Em andamento",count:counts.progress},{key:"pending",label:"Atenção necessária",count:counts.pending},{key:"unknown",label:"Sem informação",count:counts.unknown}];
-  const checklistHtml = renderChecklistBreakdown(route, rows);
-  return `<section class="progress-insights panel"><div class="panel-header"><div><span class="eyebrow">VISÃO DO MÓDULO</span><h3>${escapeHtml(title)}</h3><p>${total?`${total} registros considerados · atualizado a partir dos dados atuais`:"Cadastre registros para começar a acompanhar o andamento."}</p></div><span class="badge ${total&&donePct>=70?"done":""}">${donePct}% concluído / instalado</span></div><div class="progress-insights-content"><div class="progress-donut-wrap"><div class="progress-donut" style="--done:${donePct}%;--progress:${donePct+progressPct}%;--pending:${donePct+progressPct+pendingPct}%"><div><strong>${donePct}%</strong><small>andamento</small></div></div><span>${counts.done} de ${total} registros concluídos ou instalados</span></div><div class="progress-chart-list">${legend.map(item=>`<div class="progress-chart-row"><div><span class="progress-chart-dot ${item.key}"></span><span>${item.label}</span><strong>${item.count}</strong></div><div class="progress-chart-track"><i class="${item.key}" style="width:${pct(item.key)}%"></i></div></div>`).join("")}</div></div>${checklistHtml}</section>`;
+  const legend=[{key:"done",label:labels.done,count:counts.done},{key:"progress",label:labels.progress,count:counts.progress},{key:"pending",label:labels.pending,count:counts.pending},{key:"unknown",label:labels.unknown,count:counts.unknown}];
+  const breakdownHtml = renderChecklistBreakdown(route, rows) || renderStockBreakdown(route, rows);
+  return `<section class="progress-insights panel"><div class="panel-header"><div><span class="eyebrow">VISÃO DO MÓDULO</span><h3>${escapeHtml(title)}</h3><p>${total?`${total} registros considerados · atualizado a partir dos dados atuais`:"Nenhum registro cadastrado ainda nesta visão."}</p></div><span class="badge ${total&&donePct>=70?"done":""}">${donePct}% ${escapeHtml(labels.badgeSuffix)}</span></div><div class="progress-insights-content"><div class="progress-donut-wrap"><div class="progress-donut" style="--done:${donePct}%;--progress:${donePct+progressPct}%;--pending:${donePct+progressPct+pendingPct}%"><div><strong>${donePct}%</strong><small>${escapeHtml(labels.centerSub)}</small></div></div><span>${counts.done} de ${total} ${escapeHtml(labels.summarySuffix)}</span></div><div class="progress-chart-list">${legend.map(item=>`<div class="progress-chart-row"><div><span class="progress-chart-dot ${item.key}"></span><span>${escapeHtml(item.label)}</span><strong>${item.count}</strong></div><div class="progress-chart-track"><i class="${item.key}" style="width:${pct(item.key)}%"></i></div></div>`).join("")}</div></div>${breakdownHtml}</section>`;
 }
 
 function bindViewEvents() {
@@ -1389,6 +1460,8 @@ function bindViewEvents() {
   $$('[data-installation-open]').forEach(button=>button.addEventListener("click",()=>{state.selectedAxiagroInstallation=button.dataset.installationOpen;render();}));
   $("[data-installation-back]")?.addEventListener("click",()=>{state.selectedAxiagroInstallation=null;render();});
   $("[data-installation-edit]")?.addEventListener("click",event=>openInstallationDialog(event.currentTarget.dataset.installationEdit));
+  $$('[data-installation-delete]').forEach(button=>button.addEventListener("click",event=>{event.stopPropagation();deleteInstallation(button.dataset.installationDelete);}));
+  $("[data-installation-clear-all]")?.addEventListener("click",()=>clearAllAxiagroInstallations());
   $("[data-install-item]")?.addEventListener("click",event=>installAxiagroItem(event.currentTarget.dataset.installItem));
   $$('[data-remove-install-item]').forEach(button=>button.addEventListener("click",event=>{const [installationId,entryId]=event.currentTarget.dataset.removeInstallItem.split("|");openAxiagroReturnDialog(installationId,entryId);}));
   $$('[data-employee-view]').forEach(button => button.addEventListener("click", () => { state.employeeView = button.dataset.employeeView; state.page = 1; render(); }));
@@ -1418,15 +1491,55 @@ function openInstallationDialog(installationId=null){
   const installation=stored(AXIAGRO_INSTALLATIONS_KEY,[]).find(item=>item.id===installationId)||{};
   const fleetInput=$("#installationFleet"); const fleetOptions=$("#installation-fleet-options") || document.createElement("datalist"); fleetOptions.id="installation-fleet-options"; fleetOptions.innerHTML=(state.data.modules.frotasBusca||[]).map(item=>`<option value="${escapeHtml(item.frota)}">${escapeHtml(`${item.equipamento} · ${item.placa||item.chassi||'sem identificação'}`)}</option>`).join(""); if(!fleetOptions.parentElement) document.body.appendChild(fleetOptions); fleetInput?.setAttribute("list","installation-fleet-options");
   $("#installationFleet").value=installation.fleet||""; $("#installationFront").value=installation.front||""; $("#installationDescription").value=installation.description||""; $("#installationLocation").value=installation.location||""; $("#installationStatus").value=installation.operationalStatus||"Em operação";
-  $("#installationForm").dataset.installationId=installationId||""; $("#installationDialog").showModal();
+  $("#installationForm").dataset.installationId=installationId||"";
+  if($("#installationDialogTitle")) $("#installationDialogTitle").textContent=installationId?"Editar equipamento":"Cadastrar equipamento";
+  if($("#saveInstallationButton")) $("#saveInstallationButton").textContent=installationId?"Salvar alterações":"Cadastrar equipamento";
+  $("#deleteInstallationButton")?.classList.toggle("hidden",!installationId);
+  $("#installationDialog").showModal();
 }
 
 function saveInstallation(event){
   event.preventDefault(); const values=Object.fromEntries(new FormData(event.currentTarget).entries()); const id=event.currentTarget.dataset.installationId; const installations=stored(AXIAGRO_INSTALLATIONS_KEY,[]);
   if (state.data.modules.frotasBusca?.length && !state.data.modules.frotasBusca.some(item => String(item.frota).trim() === String(values.fleet).trim())) return toast("Selecione uma frota existente na Busca Frota.");
   if(id){const item=installations.find(entry=>entry.id===id);if(item)Object.assign(item,values,{updatedAt:new Date().toISOString()});}
-  else {const item={id:`installation-${Date.now()}`,...values,items:[],createdAt:new Date().toISOString()};installations.push(item);state.selectedAxiagroInstallation=item.id;}
+  else {const item={id:`installation-${Date.now()}`,...values,items:[],createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};installations.push(item);state.selectedAxiagroInstallation=item.id;}
   save(AXIAGRO_INSTALLATIONS_KEY,installations); audit(id?"Edição":"Inclusão","axiagroControle",{id:id||state.selectedAxiagroInstallation,frota:values.fleet},"Equipamento AXIAGRO"); $("#installationDialog").close(); toast("Equipamento AXIAGRO salvo."); render();
+}
+
+function deleteInstallation(installationId){
+  const installations=stored(AXIAGRO_INSTALLATIONS_KEY,[]);
+  const target=installations.find(item=>item.id===installationId);
+  if(!target) return;
+  const installedQty=(target.items||[]).reduce((sum,entry)=>sum+(Number(entry.quantity)||0),0);
+  const extra=installedQty?`\n\nOs ${installedQty} componente(s) instalado(s) serão devolvidos automaticamente ao estoque disponível.`:"";
+  if(!confirm(`Excluir a frota ${target.fleet} do AXIAGRO?${extra}`)) return;
+  (target.items||[]).forEach(entry=>changeAxiagroStock(entry.stockId,Number(entry.quantity)||0));
+  const deleted=stored(DELETED_AXIAGRO_INSTALLATIONS_KEY,[]);
+  if(!deleted.includes(installationId)) deleted.push(installationId);
+  save(DELETED_AXIAGRO_INSTALLATIONS_KEY,deleted);
+  save(AXIAGRO_INSTALLATIONS_KEY,installations.filter(item=>item.id!==installationId));
+  if(state.selectedAxiagroInstallation===installationId) state.selectedAxiagroInstallation=null;
+  if($("#installationDialog")?.open) $("#installationDialog").close();
+  audit("Exclusão","axiagroControle",{id:installationId,frota:target.fleet},installedQty?`Frota removida do AXIAGRO (${installedQty} componente(s) devolvido(s) ao estoque)`:"Frota removida do AXIAGRO");
+  toast(installedQty?`Frota ${target.fleet} excluída e ${installedQty} componente(s) devolvido(s) ao estoque.`:`Frota ${target.fleet} excluída do AXIAGRO.`);
+  render();
+}
+
+async function clearAllAxiagroInstallations(){
+  const installations=stored(AXIAGRO_INSTALLATIONS_KEY,[]);
+  if(!installations.length) return;
+  const totalItems=installations.reduce((sum,item)=>sum+(item.items||[]).reduce((s,e)=>s+(Number(e.quantity)||0),0),0);
+  const extra=totalItems?`\n\nOs ${totalItems} componente(s) instalado(s) voltarão automaticamente ao estoque disponível.`:"";
+  if(!confirm(`Excluir todas as ${installations.length} frotas cadastradas no AXIAGRO?${extra}`)) return;
+  installations.forEach(item=>(item.items||[]).forEach(entry=>changeAxiagroStock(entry.stockId,Number(entry.quantity)||0)));
+  localStorage.setItem(AXIAGRO_INSTALLATIONS_CLEARED_AT_KEY,new Date().toISOString());
+  localStorage.setItem(AXIAGRO_INSTALLATIONS_KEY,"[]");
+  localStorage.setItem(DELETED_AXIAGRO_INSTALLATIONS_KEY,"[]");
+  state.selectedAxiagroInstallation=null;
+  audit("Exclusão","axiagroControle",{id:"axiagro-clear-all",frota:"AXIAGRO"},`${installations.length} frota(s) removida(s) do AXIAGRO`);
+  await Promise.race([window.FirebaseSync?.pushNow?.()||Promise.resolve(false),new Promise(r=>setTimeout(()=>r(false),5000))]);
+  toast("Todas as frotas cadastradas no AXIAGRO foram excluídas.");
+  render();
 }
 
 function openPurchaseOrderDialog(orderId=null,stockId=null){
@@ -2306,6 +2419,7 @@ function bindGlobalEvents() {
   $("#recordForm").addEventListener("submit", persistForm);
   $("#teamForm").addEventListener("submit", saveTeam);
   $("#installationForm").addEventListener("submit", saveInstallation);
+  $("#deleteInstallationButton")?.addEventListener("click", () => deleteInstallation($("#installationForm").dataset.installationId));
   $("#purchaseOrderForm").addEventListener("submit", savePurchaseOrder);
   $("#gpsEquipmentForm").addEventListener("submit", saveGpsEquipment);
   $("#tacographForm").addEventListener("submit", saveTacograph);
