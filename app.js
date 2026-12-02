@@ -93,9 +93,21 @@ function applyLocalChanges() {
   const patches = stored(PATCH_KEY, {});
   const additions = stored(NEW_KEY, {});
   const deleted = new Set(stored(DELETE_KEY, []));
+  const dateFields = ["previsaoEntrega", "inicio", "fim", "dias"];
   Object.entries(state.data.modules).forEach(([module, rows]) => {
+    const isMaint = MAINTENANCE_MODULES.includes(module);
     state.data.modules[module] = rows
-      .map(row => ({ ...row, ...(patches[row.id] || {}) }))
+      .map(row => {
+        const patch = patches[row.id] || {};
+        const merged = { ...row, ...patch };
+        if (isMaint && normalizeStatus(merged) !== "Concluído") {
+          dateFields.forEach(field => {
+            const hasExplicitPatchDate = Object.prototype.hasOwnProperty.call(patch, field) && !isBlank(patch[field]);
+            if (!hasExplicitPatchDate && field in merged) merged[field] = "";
+          });
+        }
+        return merged;
+      })
       .filter(row => !deleted.has(row.id));
     if (additions[module]) state.data.modules[module].push(...additions[module].filter(row => !deleted.has(row.id)));
   });
@@ -153,11 +165,11 @@ function curvaSRows() {
   const today = new Date(); today.setHours(12, 0, 0, 0);
   return allMaintenance().map(row => {
     const fleetKey = String(row.frota || "").trim();
-    const legacy = fleetKey ? legacyByFleet.get(fleetKey) : null;
-    const previsaoEntrega = row.previsaoEntrega || legacy?.previsao || legacy?.fimPlanejado || "";
-    const inicio = row.inicio || legacy?.inicioPlanejado || legacy?.entrada || "";
-    const fim = row.fim || legacy?.saida || "";
     const statusNorm = normalizeStatus(row);
+    const legacy = statusNorm === "Concluído" && fleetKey ? legacyByFleet.get(fleetKey) : null;
+    const previsaoEntrega = row.previsaoEntrega || (legacy ? (legacy.previsao || legacy.fimPlanejado || "") : "");
+    const inicio = row.inicio || (legacy ? (legacy.inicioPlanejado || legacy.entrada || "") : "");
+    const fim = row.fim || (legacy ? (legacy.saida || "") : "");
     const forecastDate = parseDate(previsaoEntrega || fim);
     const isLate = Boolean(forecastDate && statusNorm !== "Concluído" && forecastDate < today);
     const isSoon = Boolean(forecastDate && statusNorm !== "Concluído" && !isLate && Math.ceil((forecastDate - today) / 86400000) <= 7);
