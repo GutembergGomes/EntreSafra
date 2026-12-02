@@ -207,6 +207,23 @@ function queue() {
   timer = setTimeout(() => pushNow(), 700);
 }
 
+function recordIncomingNotifications(remoteAudit = []) {
+  const knownIds = new Set((readLocal().audit || []).map(entry => String(entry.id)));
+  const currentUserId = window.FirebaseSync?.user?.uid || "";
+  const currentClientId = clientId();
+  const incoming = (remoteAudit || []).filter(entry =>
+    entry?.id &&
+    !knownIds.has(String(entry.id)) &&
+    ((entry.userId && currentUserId && entry.userId !== currentUserId) || (entry.clientId && entry.clientId !== currentClientId))
+  );
+  if (!incoming.length) return [];
+  let pending = [];
+  try { pending = JSON.parse(localStorage.getItem(PENDING_NOTIFICATIONS) || "[]"); } catch {}
+  const ids = new Set(pending.map(entry => String(entry.id)));
+  localStorage.setItem(PENDING_NOTIFICATIONS, JSON.stringify([...incoming.filter(entry => !ids.has(String(entry.id))), ...pending].slice(0, 20)));
+  return incoming;
+}
+
 async function startFirestore(app, user) {
   try {
     const db = getFirestore(app);
@@ -219,6 +236,7 @@ async function startFirestore(app, user) {
       const localRevision = Number(localStorage.getItem(CLOUD_REVISION) ?? -1);
       const local = readLocal();
       if ((remote.revision || 0) > localRevision) {
+        if (localRevision >= 0) recordIncomingNotifications(remote.audit);
         if (hasLocalData(local)) {
           applyRemote({ ...mergeWorkspace(remote, local), revision: remote.revision || 0 });
           pendingSync = true;
@@ -242,9 +260,7 @@ async function startFirestore(app, user) {
           localStorage.setItem(CLOUD_REVISION, String(remote.revision || 0));
           return;
         }
-        const knownIds=new Set((readLocal().audit||[]).map(entry=>String(entry.id))); const currentUserId=window.FirebaseSync?.user?.uid;
-        const incoming=(remote.audit||[]).filter(entry=>!knownIds.has(String(entry.id))&&entry.userId&&entry.userId!==currentUserId);
-        if(incoming.length){let pending=[];try{pending=JSON.parse(localStorage.getItem(PENDING_NOTIFICATIONS)||"[]")}catch{};const ids=new Set(pending.map(entry=>String(entry.id)));localStorage.setItem(PENDING_NOTIFICATIONS,JSON.stringify([...incoming.filter(entry=>!ids.has(String(entry.id))),...pending].slice(0,20)));}
+        recordIncomingNotifications(remote.audit);
         applyRemote(remote);
         setStatus("Dados atualizados pela nuvem", "online");
         setTimeout(() => location.reload(), 400);
@@ -265,6 +281,7 @@ async function startFirestore(app, user) {
 }
 
 async function start() {
+  clientId();
   const app = initializeApp(firebaseConfig);
   auth = getAuth(app);
   import("https://www.gstatic.com/firebasejs/11.10.0/firebase-analytics.js")
