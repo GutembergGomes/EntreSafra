@@ -49,7 +49,7 @@ const LABELS = {
   ,tipoEquipamento: "Equipamento GPS", identificadorGps: "Identificação GPS", localTrabalho: "Local de trabalho", situacaoGps: "Situação", dataInstalacao: "Data da instalação"
 };
 
-const state = { data: null, route: "dashboard", query: "", status: "Todos", company: "Todas", page: 1, pageSize: 25, sortBy: "", sortDir: "asc", selected: null, rawSheet: null, viewMode: "table", documentFilter: "Todos", documentView: "cards", axiagroTab: "instalacoes", axiagroFilter: "Todos", axiagroFront: "Todas", selectedAxiagroInstallation: null, employeeLocation: "Todos", employeeView: "locations", selectedTeam: null, teamQuery: "", teamStatus: "Todas", gpsTypeFilter: "Todos", purchaseOrderFilter: "Todos" };
+const state = { data: null, route: "dashboard", query: "", status: "Todos", company: "Todas", page: 1, pageSize: 25, sortBy: "", sortDir: "asc", selected: null, rawSheet: null, viewMode: "table", documentFilter: "Todos", documentView: "cards", axiagroTab: "instalacoes", axiagroFilter: "Todos", axiagroFront: "Todas", selectedAxiagroInstallation: null, employeeLocation: "Todos", employeeView: "locations", selectedTeam: null, teamQuery: "", teamStatus: "Todas", gpsTypeFilter: "Todos", purchaseOrderFilter: "Todos", radioTab: "controle", radioFilter: "Todos" };
 const PATCH_KEY = "entressafra-v1-patches";
 const NEW_KEY = "entressafra-v1-new";
 const DELETE_KEY = "entressafra-v1-deleted";
@@ -61,6 +61,9 @@ const AXIAGRO_STOCK_MIGRATION_KEY = "entressafra-v1-axiagro-stock-migrated";
 const AXIAGRO_PHONE_SEED_KEY = "entressafra-v1-axiagro-phone-seeded";
 const GPS_EQUIPMENT_KEY = "entressafra-v1-gps-equipments";
 const AXIAGRO_PURCHASE_ORDERS_KEY = "entressafra-v1-axiagro-purchase-orders";
+const RADIO_STOCK_KEY = "entressafra-v1-radio-stock";
+const DELETED_RADIO_STOCK_KEY = "entressafra-v1-deleted-radio-stock";
+const RADIO_INSTALLATIONS_KEY = "entressafra-v1-radio-installations";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -129,7 +132,7 @@ function navigate(route) {
   state.page = 1; state.status = "Todos"; state.rawSheet = null; state.sortBy = ""; state.sortDir = "asc";
   if (previousRoute !== state.route) {
     state.documentFilter = "Todos";
-    if (["caminhoesInfo","tacografos","gpsMonitoramento","axiagro"].includes(previousRoute) || ["caminhoesInfo","tacografos","gpsMonitoramento","axiagro"].includes(state.route)) state.query = "";
+    if (["caminhoesInfo","tacografos","gpsMonitoramento","axiagro","radios"].includes(previousRoute) || ["caminhoesInfo","tacografos","gpsMonitoramento","axiagro","radios"].includes(state.route)) state.query = "";
   }
   location.hash = state.route;
   nav(); render();
@@ -548,6 +551,108 @@ function renderAxiagro() {
     </section>`;
 }
 
+function isRadioMainItem(item) {
+  return ["veicular", "portatil"].includes(slug(item?.tipo)) || /\br[aá]dio\b/i.test(String(item?.item || item?.itemName || ""));
+}
+
+function renderRadios() {
+  const fleets = state.data.modules.radios || [];
+  const stock = stored(RADIO_STOCK_KEY, []);
+  const installations = stored(RADIO_INSTALLATIONS_KEY, []);
+  const activeInstallations = installations.filter(entry => entry.situacao === "Instalado");
+  const returnedInstallations = installations.filter(entry => entry.situacao !== "Instalado");
+  const installedByStock = new Map();
+  const damagedByStock = new Map();
+  const activeByFleet = new Map();
+  installations.forEach(entry => {
+    const qty = Number(entry.quantidade) || 0;
+    if (entry.situacao === "Instalado") {
+      installedByStock.set(entry.stockId, (installedByStock.get(entry.stockId) || 0) + qty);
+      const fleetKey = String(entry.frota || "").trim();
+      if (fleetKey) activeByFleet.set(fleetKey, (activeByFleet.get(fleetKey) || 0) + qty);
+    } else if (slug(entry.returnStatus || entry.situacao) === "danificado") {
+      damagedByStock.set(entry.stockId, (damagedByStock.get(entry.stockId) || 0) + qty);
+    }
+  });
+  const withRadio = fleets.filter(row => slug(row.possuiRadio) === "sim").length;
+  const availableUnits = stock.reduce((sum, item) => sum + (Number(item.quantidade) || 0), 0);
+  const installedUnits = activeInstallations.reduce((sum, entry) => sum + (Number(entry.quantidade) || 0), 0);
+  const lowStockCount = stock.filter(item => (Number(item.quantidade) || 0) <= (Number(item.minimo) ?? 2)).length;
+  const damagedUnits = [...damagedByStock.values()].reduce((sum, value) => sum + value, 0);
+  const query = slug(state.query);
+  const isStock = state.radioTab === "estoque";
+  const isInstallations = state.radioTab === "instalacoes";
+
+  let tabBody = "";
+  if (isStock) {
+    let stockRows = stock.filter(item => !query || slug(`${item.item} ${item.tipo} ${item.modelo} ${item.observacao}`).includes(query));
+    if (state.radioFilter === "Disponível") stockRows = stockRows.filter(item => (Number(item.quantidade) || 0) > (Number(item.minimo) ?? 2));
+    if (state.radioFilter === "Estoque baixo") stockRows = stockRows.filter(item => { const q = Number(item.quantidade) || 0; const min = Number(item.minimo) ?? 2; return q > 0 && q <= min; });
+    if (state.radioFilter === "Sem estoque") stockRows = stockRows.filter(item => (Number(item.quantidade) || 0) === 0);
+    tabBody = `<div class="toolbar"><label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar item, tipo ou modelo..."></label><div class="axiagro-filters">${["Todos", "Disponível", "Estoque baixo", "Sem estoque"].map(value => `<button class="filter-chip ${state.radioFilter === value ? "active" : ""}" data-radio-filter="${escapeHtml(value)}">${escapeHtml(value)}</button>`).join("")}</div><div class="spacer"></div><button class="primary-button" data-radio-stock-new>＋ Cadastrar item</button></div>
+      <div class="table-wrap"><table><thead><tr><th>Item</th><th>Tipo</th><th>Modelo</th><th>Disponível</th><th>Instalado</th><th>Danificado</th><th>Ações</th></tr></thead><tbody>
+        ${stockRows.length ? stockRows.map(item => {
+          const available = Number(item.quantidade) || 0;
+          const min = Number(item.minimo ?? 2);
+          const installed = installedByStock.get(item.id) || 0;
+          const damaged = damagedByStock.get(item.id) || 0;
+          const stockBadge = available === 0 ? `<span class="badge danger">Sem estoque</span>` : available <= min ? `<span class="badge pending">${available} disponível</span>` : `<span class="badge done">${available} disponível</span>`;
+          return `<tr><td><strong>${escapeHtml(item.item)}</strong>${item.observacao ? `<small class="table-subline">${escapeHtml(item.observacao)}</small>` : ""}</td><td>${escapeHtml(item.tipo || "—")}</td><td>${escapeHtml(item.modelo || "—")}</td><td>${stockBadge}</td><td><span class="badge">${installed} instalado${installed === 1 ? "" : "s"}</span></td><td>${damaged ? `<span class="badge danger">${damaged} danificado${damaged === 1 ? "" : "s"}</span>` : `<span class="badge done">0</span>`}</td><td><div class="radio-inline-actions"><button class="stock-quick-btn" data-radio-stock-add="${escapeHtml(item.id)}" title="Dar entrada de +1 unidade no estoque">＋1</button><button class="stock-quick-btn primary" data-radio-install-stock="${escapeHtml(item.id)}" ${available <= 0 ? "disabled title=\"Sem saldo disponível no estoque\"" : "title=\"Tirar do estoque e instalar em uma frota\""}>Instalar</button><button class="row-action" data-radio-stock-edit="${escapeHtml(item.id)}" title="Editar item do estoque">✎</button></div></td></tr>`;
+        }).join("") : `<tr><td colspan="7"><div class="empty-state"><strong>${stock.length ? "Nenhum item encontrado" : "Estoque de rádios ainda vazio"}</strong>${stock.length ? "Ajuste a busca ou o filtro selecionado." : "Cadastre seus rádios e acessórios no estoque para dar baixa automática ao instalar nas frotas."}${!stock.length ? `<div class="radio-empty-actions"><button class="primary-button" data-radio-stock-new>＋ Cadastrar primeiro item</button><button class="secondary-button" data-radio-stock-seed>＋ Carregar itens padrão (zerados)</button></div>` : ""}</div></td></tr>`}
+      </tbody></table></div><div class="table-footer"><span>${stockRows.length} itens exibidos</span><span>${lowStockCount} com estoque baixo ou zerado</span></div>`;
+  } else if (isInstallations) {
+    let rows = installations.filter(entry => !query || slug(`${entry.frota} ${entry.descricao} ${entry.setor} ${entry.itemName} ${entry.modelo} ${entry.identificador} ${entry.observacao} ${entry.returnNotes}`).includes(query))
+      .sort((a, b) => (Date.parse(b.updatedAt || b.installedAt || "") || 0) - (Date.parse(a.updatedAt || a.installedAt || "") || 0));
+    if (state.radioFilter === "Instalado") rows = rows.filter(entry => entry.situacao === "Instalado");
+    if (state.radioFilter === "Retirado (OK)") rows = rows.filter(entry => entry.situacao === "Retirado" && slug(entry.returnStatus) === "ok");
+    if (state.radioFilter === "Danificado") rows = rows.filter(entry => slug(entry.returnStatus || entry.situacao) === "danificado");
+    tabBody = `<div class="toolbar"><label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar frota, item, identificador ou setor..."></label><div class="axiagro-filters">${["Todos", "Instalado", "Retirado (OK)", "Danificado"].map(value => `<button class="filter-chip ${state.radioFilter === value ? "active" : ""}" data-radio-filter="${escapeHtml(value)}">${escapeHtml(value)}</button>`).join("")}</div><div class="spacer"></div><button class="primary-button" data-radio-install>＋ Instalar do estoque</button></div>
+      <div class="table-wrap"><table><thead><tr><th>Frota</th><th>Item do estoque</th><th>Identificador</th><th>Setor</th><th>Qtd.</th><th>Situação</th><th>Data</th><th>Ação</th></tr></thead><tbody>
+        ${rows.length ? rows.map(entry => {
+          const isInstalled = entry.situacao === "Instalado";
+          const dateLabel = isInstalled ? (entry.installedAt ? new Date(entry.installedAt).toLocaleDateString("pt-BR") : "—") : (entry.returnedAt ? `Ret. ${new Date(entry.returnedAt).toLocaleDateString("pt-BR")}` : "—");
+          const statusBadge = isInstalled ? `<span class="badge done">Instalado</span>` : slug(entry.returnStatus || entry.situacao) === "danificado" ? `<span class="badge danger">Danificado</span>` : `<span class="badge">Devolvido OK</span>`;
+          return `<tr><td><strong>${escapeHtml(entry.frota || "—")}</strong>${entry.descricao ? `<small class="table-subline">${escapeHtml(entry.descricao)}</small>` : ""}</td><td><strong>${escapeHtml(entry.itemName || "Item de rádio")}</strong>${entry.modelo || entry.tipo ? `<small class="table-subline">${escapeHtml([entry.tipo, entry.modelo].filter(Boolean).join(" · "))}</small>` : ""}</td><td>${entry.identificador ? `<span class="asset-identifier"><small>ID</small>${escapeHtml(entry.identificador)}</span>` : "—"}</td><td>${escapeHtml(entry.setor || "—")}</td><td>${escapeHtml(entry.quantidade || 1)}</td><td>${statusBadge}${entry.returnNotes ? `<small class="table-subline">${escapeHtml(entry.returnNotes)}</small>` : ""}</td><td>${escapeHtml(dateLabel)}</td><td>${isInstalled ? `<button class="stock-quick-btn danger" data-radio-return="${escapeHtml(entry.id)}">Retirar / Devolver</button>` : `<span class="badge">${slug(entry.returnStatus) === "ok" ? "Voltou ao estoque" : "Para reposição"}</span>`}</td></tr>`;
+        }).join("") : `<tr><td colspan="8"><div class="empty-state"><strong>${installations.length ? "Nenhuma movimentação encontrada" : "Nenhuma instalação feita a partir do estoque"}</strong>${installations.length ? "Altere a busca ou o filtro." : "Cadastre itens no Estoque de rádios e clique em Instalar do estoque para dar baixa automática."}</div></td></tr>`}
+      </tbody></table></div><div class="table-footer"><span>${rows.length} movimentações exibidas</span><span>${activeInstallations.length} instalações ativas</span></div>`;
+  } else {
+    let rows = fleets.filter(row => !query || slug(Object.values(row).join(" ")).includes(query));
+    if (state.radioFilter === "Com rádio") rows = rows.filter(row => slug(row.possuiRadio) === "sim");
+    if (state.radioFilter === "Sem rádio") rows = rows.filter(row => slug(row.possuiRadio) !== "sim");
+    if (state.radioFilter === "Veicular") rows = rows.filter(row => slug(row.tipo).includes("veicular"));
+    if (state.radioFilter === "Portátil") rows = rows.filter(row => slug(row.tipo).includes("portatil"));
+    const pageSize = Number(state.pageSize) || 25;
+    const pages = Math.max(1, Math.ceil(rows.length / pageSize));
+    if (state.page > pages) state.page = pages;
+    const visible = rows.slice((state.page - 1) * pageSize, state.page * pageSize);
+    tabBody = `<div class="toolbar"><label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar frota, identificador, setor ou descrição..."></label><div class="axiagro-filters">${["Todos", "Com rádio", "Sem rádio", "Veicular", "Portátil"].map(value => `<button class="filter-chip ${state.radioFilter === value ? "active" : ""}" data-radio-filter="${escapeHtml(value)}">${escapeHtml(value)}</button>`).join("")}</div><div class="spacer"></div><button class="secondary-button" data-radio-record-new>＋ Novo registro</button><button class="primary-button" data-radio-install>＋ Instalar do estoque</button></div>
+      <div class="table-wrap"><table><thead><tr><th>Frota</th><th>Identificador</th><th>Descrição</th><th>Setor</th><th>Possui rádio</th><th>Carregador</th><th>Tipo</th><th>Estoque</th><th>Ações</th></tr></thead><tbody>
+        ${visible.length ? visible.map(row => {
+          const fleetKey = String(row.frota || "").trim();
+          const stockCount = activeByFleet.get(fleetKey) || 0;
+          return `<tr data-open="radios|${escapeHtml(row.id)}"><td><strong>${escapeHtml(row.frota || "—")}</strong></td><td>${escapeHtml(row.identificador || "—")}</td><td>${escapeHtml(row.descricao || "—")}</td><td>${escapeHtml(row.setor || "—")}</td><td>${badge(row.possuiRadio || "Não")}</td><td>${escapeHtml(row.carregador || "—")}</td><td>${escapeHtml(row.tipo || "—")}</td><td>${stockCount ? `<span class="badge done">${stockCount} item${stockCount === 1 ? "" : "s"}</span>` : `<span class="badge">—</span>`}</td><td><div class="radio-inline-actions"><button class="stock-quick-btn primary" data-radio-install-fleet="${escapeHtml(row.id)}" title="Retirar item do estoque e instalar nesta frota">Instalar</button><button class="row-action" data-edit="radios|${escapeHtml(row.id)}" aria-label="Editar">•••</button></div></td></tr>`;
+        }).join("") : `<tr><td colspan="9"><div class="empty-state"><strong>Nenhum registro encontrado</strong>Ajuste sua busca ou o filtro.</div></td></tr>`}
+      </tbody></table></div>
+      <div class="table-footer"><span>Exibindo ${rows.length ? (state.page - 1) * pageSize + 1 : 0}–${Math.min(state.page * pageSize, rows.length)} de ${rows.length}</span><div class="pagination"><select data-page-size>${[25, 50, 100].map(size => `<option value="${size}" ${pageSize === size ? "selected" : ""}>${size}/pág</option>`).join("")}</select><button data-page="${state.page - 1}" ${state.page <= 1 ? "disabled" : ""}>‹</button><span class="badge">${state.page} / ${pages}</span><button data-page="${state.page + 1}" ${state.page >= pages ? "disabled" : ""}>›</button></div></div>`;
+  }
+
+  return `${pageHeading("Controle de rádios", "Gerencie o estoque de itens de rádio, dê baixa automática ao instalar nas frotas e acompanhe devoluções.")}
+    <div class="metrics">
+      <article class="metric"><span class="label">Frotas com rádio</span><strong>${withRadio}</strong><small>de ${fleets.length} registros monitorados</small></article>
+      <article class="metric"><span class="label">Disponível no estoque</span><strong>${availableUnits}</strong><small>${stock.length} tipo${stock.length === 1 ? "" : "s"} cadastrado${stock.length === 1 ? "" : "s"}</small></article>
+      <article class="metric"><span class="label">Instalados do estoque</span><strong>${installedUnits}</strong><small>${activeInstallations.length} instalação${activeInstallations.length === 1 ? "" : "ões"} ativa${activeInstallations.length === 1 ? "" : "s"}</small></article>
+      <article class="metric ${lowStockCount || damagedUnits ? "danger" : ""}"><span class="label">Estoque baixo / danificados</span><strong>${lowStockCount}</strong><small>${damagedUnits} danificado${damagedUnits === 1 ? "" : "s"} nas devoluções</small></article>
+    </div>
+    <section class="panel axiagro-panel">
+      <div class="subnav axiagro-subnav">
+        <button class="${!isStock && !isInstallations ? "active" : ""}" data-radio-tab="controle"><span>⌁</span><div><strong>Frotas e rádios</strong><small>${withRadio} de ${fleets.length} com rádio</small></div></button>
+        <button class="${isStock ? "active" : ""}" data-radio-tab="estoque"><span>▦</span><div><strong>Estoque de rádios</strong><small>${availableUnits} disponíveis em ${stock.length} itens</small></div></button>
+        <button class="${isInstallations ? "active" : ""}" data-radio-tab="instalacoes"><span>⌘</span><div><strong>Instalações do estoque</strong><small>${activeInstallations.length} ativas · ${returnedInstallations.length} retiradas</small></div></button>
+      </div>
+      ${tabBody}
+    </section>`;
+}
+
 function renderTeams(source) {
   const teams = stored(TEAMS_KEY, []);
   const employeeById = new Map(source.map(employee => [employee.id, employee]));
@@ -616,8 +721,8 @@ function renderRaw() {
 
 function render() {
   $("#breadcrumb").textContent = MODULES[state.route].label;
-  $("#newRecordButton").classList.toggle("hidden", ["dashboard", "analytics", "deadlines", "quality", "search", "axiagro", "tacografos", "gpsMonitoramento", "frotasBusca", "activity", "raw"].includes(state.route));
-  const special = { dashboard: renderDashboard, analytics: renderAnalytics, deadlines: renderDeadlines, quality: renderQuality, search: renderGlobalSearch, caminhoesInfo: renderTruckDocuments, tacografos: renderTacographs, gpsMonitoramento: renderGpsMonitoring, axiagro: renderAxiagro, funcionarios: renderEmployees, activity: renderActivity, raw: renderRaw };
+  $("#newRecordButton").classList.toggle("hidden", ["dashboard", "analytics", "deadlines", "quality", "search", "axiagro", "radios", "tacografos", "gpsMonitoramento", "frotasBusca", "activity", "raw"].includes(state.route));
+  const special = { dashboard: renderDashboard, analytics: renderAnalytics, deadlines: renderDeadlines, quality: renderQuality, search: renderGlobalSearch, caminhoesInfo: renderTruckDocuments, tacografos: renderTacographs, gpsMonitoramento: renderGpsMonitoring, radios: renderRadios, axiagro: renderAxiagro, funcionarios: renderEmployees, activity: renderActivity, raw: renderRaw };
   $("#app").innerHTML = special[state.route] ? special[state.route]() : renderModule(state.route);
   if(!["dashboard","analytics","deadlines","quality","search","activity","raw"].includes(state.route)){
     const anchor=$("#app .metrics, #app .module-summary, #app .page-heading");
@@ -642,6 +747,17 @@ function renderProgressInsights(route){
   }else if(route==="funcionarios"){
     rows=source; title="Situação da equipe";
     bucketFor=row=>slug(row.situacao)==="ativo"?"done":isBlank(row.situacao)?"unknown":"pending";
+  }else if(route==="radios"){
+    if(state.radioTab==="estoque"){
+      rows=stored(RADIO_STOCK_KEY,[]); title="Disponibilidade do estoque de rádios";
+      bucketFor=row=>{const q=Number(row.quantidade)||0;const min=Number(row.minimo??2);return q>min?"done":q>0?"progress":"pending";};
+    }else if(state.radioTab==="instalacoes"){
+      rows=stored(RADIO_INSTALLATIONS_KEY,[]); title="Instalações feitas a partir do estoque";
+      bucketFor=row=>row.situacao==="Instalado"?"done":slug(row.returnStatus||row.situacao)==="danificado"?"pending":"progress";
+    }else{
+      rows=source; title="Cobertura de rádios na frota";
+      bucketFor=row=>slug(row.possuiRadio)==="sim"?"done":isBlank(row.possuiRadio)?"unknown":"pending";
+    }
   }else if(route==="axiagro"){
     if(state.axiagroTab==="estoque"){
       rows=state.data.modules.axiagroEstoque||[]; title="Disponibilidade do estoque AXIAGRO";
@@ -684,7 +800,7 @@ function renderProgressInsights(route){
 function bindViewEvents() {
   $$('[data-route]', $("#app")).forEach(button => button.addEventListener("click", () => navigate(button.dataset.route)));
   $$('[data-open]').forEach(element => element.addEventListener("click", event => {
-    if (event.target.closest("[data-edit], [data-team-remove]")) return;
+    if (event.target.closest("[data-edit], [data-team-remove], [data-radio-install-fleet]")) return;
     const [module, id] = element.dataset.open.split("|"); openDetails(module, id);
   }));
   $$('[data-edit]').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); const [module, id] = button.dataset.edit.split("|"); openForm(module, id); }));
@@ -709,6 +825,17 @@ function bindViewEvents() {
   $$('[data-sort]').forEach(button => button.addEventListener("click", () => { const column=button.dataset.sort; state.sortDir=state.sortBy===column&&state.sortDir==='asc'?'desc':'asc'; state.sortBy=column; state.page=1; render(); }));
   $("[data-page-size]")?.addEventListener("change", event => { state.pageSize=Number(event.target.value); state.page=1; render(); });
   $$('[data-axiagro-tab]').forEach(button => button.addEventListener("click", () => { state.axiagroTab = button.dataset.axiagroTab; state.axiagroFilter="Todos"; state.purchaseOrderFilter="Todos"; state.query = ""; render(); }));
+  $$('[data-radio-tab]').forEach(button => button.addEventListener("click", () => { state.radioTab = button.dataset.radioTab; state.radioFilter = "Todos"; state.query = ""; state.page = 1; render(); }));
+  $$('[data-radio-filter]').forEach(button => button.addEventListener("click", () => { state.radioFilter = button.dataset.radioFilter; state.page = 1; render(); }));
+  $$('[data-radio-stock-new]').forEach(button => button.addEventListener("click", () => openRadioStockDialog()));
+  $$('[data-radio-stock-edit]').forEach(button => button.addEventListener("click", () => openRadioStockDialog(button.dataset.radioStockEdit)));
+  $$('[data-radio-stock-add]').forEach(button => button.addEventListener("click", () => adjustRadioStock(button.dataset.radioStockAdd, 1, "Entrada rápida no estoque")));
+  $$('[data-radio-stock-seed]').forEach(button => button.addEventListener("click", () => seedDefaultRadioStock()));
+  $$('[data-radio-record-new]').forEach(button => button.addEventListener("click", () => openForm("radios")));
+  $$('[data-radio-install]').forEach(button => button.addEventListener("click", () => openRadioInstallDialog()));
+  $$('[data-radio-install-stock]').forEach(button => button.addEventListener("click", () => openRadioInstallDialog({ stockId: button.dataset.radioInstallStock })));
+  $$('[data-radio-install-fleet]').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); const row = findRecord("radios", button.dataset.radioInstallFleet); openRadioInstallDialog({ frota: String(row?.frota || ""), descricao: row?.descricao || "", setor: row?.setor || "" }); }));
+  $$('[data-radio-return]').forEach(button => button.addEventListener("click", () => openRadioReturnDialog(button.dataset.radioReturn)));
   $$('[data-axiagro-filter]').forEach(button => button.addEventListener("click", () => { state.axiagroFilter=button.dataset.axiagroFilter; render(); }));
   $$('[data-axiagro-front]').forEach(button => button.addEventListener("click", () => { state.axiagroFront=button.getAttribute("data-axiagro-front") || "Todas"; state.selectedAxiagroInstallation=null; render(); }));
   $("[data-axiagro-new]")?.addEventListener("click", event => openForm(event.currentTarget.dataset.axiagroNew));
@@ -891,6 +1018,321 @@ function removeAxiagroItem(event){
   audit("Movimentação","axiagroEstoque",stock||{id:entry.stockId},`${entry.quantity} retirado da frota ${installation.fleet} · ${values.status}`); $("#axiagroReturnDialog").close(); toast(returnedOk?"Item OK devolvido ao estoque disponível.":"Item danificado separado. Estoque marcado para fazer pedido."); render();
 }
 
+function openRadioStockDialog(stockId = null) {
+  const stock = stored(RADIO_STOCK_KEY, []);
+  const item = stock.find(entry => entry.id === stockId) || {};
+  const form = $("#radioStockForm");
+  form.reset();
+  form.dataset.stockId = stockId || "";
+  $("#radioStockItem").value = item.item || "";
+  $("#radioStockType").value = item.tipo || "Veicular";
+  $("#radioStockModel").value = item.modelo || "";
+  $("#radioStockQuantity").value = item.quantidade ?? 0;
+  $("#radioStockMin").value = item.minimo ?? 2;
+  $("#radioStockNotes").value = item.observacao || "";
+  $("#radioStockDialogTitle").textContent = stockId ? "Editar item do estoque de rádios" : "Cadastrar item no estoque";
+  $("#deleteRadioStockButton").classList.toggle("hidden", !stockId);
+  $("#radioStockDialog").showModal();
+}
+
+function saveRadioStock(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const id = form.dataset.stockId || "";
+  const values = Object.fromEntries(new FormData(form).entries());
+  const itemName = String(values.item || "").trim();
+  if (!itemName) return toast("Informe o nome do item de rádio.");
+  const quantidade = Math.max(0, Math.floor(Number(values.quantidade) || 0));
+  const minimo = Math.max(0, Math.floor(Number(values.minimo) || 0));
+  const stock = stored(RADIO_STOCK_KEY, []);
+  const now = new Date().toISOString();
+  if (id) {
+    const existing = stock.find(entry => entry.id === id);
+    if (!existing) return toast("Item do estoque não encontrado.");
+    const prevQty = Number(existing.quantidade) || 0;
+    Object.assign(existing, { item: itemName, tipo: values.tipo || "Veicular", modelo: String(values.modelo || "").trim(), quantidade, minimo, observacao: String(values.observacao || "").trim(), updatedAt: now });
+    audit("Edição", "radios", { id: existing.id, equipamento: existing.item }, `Estoque atualizado: ${prevQty} → ${quantidade} unidade(s)`, prevQty !== quantidade ? [{ field: "quantidade", before: String(prevQty), after: String(quantidade) }] : []);
+  } else {
+    const created = { id: `radio-stock-${crypto.randomUUID()}`, item: itemName, tipo: values.tipo || "Veicular", modelo: String(values.modelo || "").trim(), quantidade, minimo, observacao: String(values.observacao || "").trim(), createdAt: now, updatedAt: now };
+    stock.push(created);
+    audit("Inclusão", "radios", { id: created.id, equipamento: created.item }, `Item cadastrado no estoque de rádios (${quantidade} unidade(s))`, [{ field: "quantidade", before: "0", after: String(quantidade) }]);
+  }
+  save(RADIO_STOCK_KEY, stock);
+  $("#radioStockDialog").close();
+  toast(id ? "Item do estoque atualizado." : "Item cadastrado no estoque de rádios.");
+  render();
+}
+
+function deleteRadioStock() {
+  const id = $("#radioStockForm").dataset.stockId || "";
+  if (!id) return;
+  const stock = stored(RADIO_STOCK_KEY, []);
+  const item = stock.find(entry => entry.id === id);
+  if (!item) return;
+  if (!confirm(`Excluir "${item.item}" do estoque de rádios? O histórico de instalações já registradas será mantido.`)) return;
+  const deleted = stored(DELETED_RADIO_STOCK_KEY, []);
+  if (!deleted.includes(id)) deleted.push(id);
+  save(DELETED_RADIO_STOCK_KEY, deleted);
+  save(RADIO_STOCK_KEY, stock.filter(entry => entry.id !== id));
+  audit("Exclusão", "radios", { id, equipamento: item.item }, "Item removido do estoque de rádios");
+  $("#radioStockDialog").close();
+  toast("Item removido do estoque de rádios.");
+  render();
+}
+
+function adjustRadioStock(stockId, delta, reason = "") {
+  const stock = stored(RADIO_STOCK_KEY, []);
+  const item = stock.find(entry => entry.id === stockId);
+  if (!item) return false;
+  const prev = Number(item.quantidade) || 0;
+  const next = Math.max(0, prev + delta);
+  item.quantidade = next;
+  item.updatedAt = new Date().toISOString();
+  save(RADIO_STOCK_KEY, stock);
+  if (reason) {
+    audit("Movimentação", "radios", { id: item.id, equipamento: item.item }, `${reason}: ${prev} → ${next} unidade(s)`, [{ field: "quantidade", before: String(prev), after: String(next) }]);
+    toast(`${item.item}: estoque atualizado para ${next}.`);
+    render();
+  }
+  return true;
+}
+
+function seedDefaultRadioStock() {
+  const stock = stored(RADIO_STOCK_KEY, []);
+  const now = new Date().toISOString();
+  const defaults = [
+    { item: "Rádio Veicular", tipo: "Veicular", modelo: "", quantidade: 0, minimo: 2, observacao: "Rádio fixo para caminhões e máquinas" },
+    { item: "Rádio Portátil", tipo: "Portátil", modelo: "", quantidade: 0, minimo: 2, observacao: "HT portátil operacional" },
+    { item: "Antena Veicular", tipo: "Acessório", modelo: "", quantidade: 0, minimo: 2, observacao: "Antena externa para rádio veicular" },
+    { item: "Microfone PTT", tipo: "Acessório", modelo: "", quantidade: 0, minimo: 2, observacao: "Microfone de mão (PTT)" },
+    { item: "Carregador", tipo: "Acessório", modelo: "", quantidade: 0, minimo: 2, observacao: "Base ou fonte carregadora" },
+    { item: "Bateria", tipo: "Acessório", modelo: "", quantidade: 0, minimo: 2, observacao: "Bateria para rádio portátil" }
+  ];
+  let added = 0;
+  defaults.forEach(entry => {
+    if (!stock.some(existing => slug(existing.item) === slug(entry.item))) {
+      stock.push({ id: `radio-stock-${crypto.randomUUID()}`, ...entry, createdAt: now, updatedAt: now });
+      added += 1;
+    }
+  });
+  if (!added) return toast("Os itens padrão já estão cadastrados.");
+  save(RADIO_STOCK_KEY, stock);
+  audit("Inclusão", "radios", { id: "radio-stock-seed", equipamento: "Catálogo padrão de rádios" }, `${added} itens padrão adicionados ao estoque (edite as quantidades)`);
+  toast(`${added} itens padrão adicionados ao estoque. Informe as quantidades disponíveis.`);
+  render();
+}
+
+function updateRadioInstallStockLimit() {
+  const stockId = $("#radioInstallStock")?.value;
+  const item = stored(RADIO_STOCK_KEY, []).find(entry => entry.id === stockId);
+  const qtyInput = $("#radioInstallQuantity");
+  if (!qtyInput) return;
+  const available = Number(item?.quantidade) || 0;
+  if (available > 0) {
+    qtyInput.max = String(available);
+    if (Number(qtyInput.value) > available) qtyInput.value = String(available);
+  } else {
+    qtyInput.removeAttribute("max");
+  }
+}
+
+function autofillRadioFleetDetails() {
+  const fleetValue = String($("#radioInstallFleet")?.value || "").trim();
+  if (!fleetValue) return;
+  const existing = (state.data.modules.radios || []).find(row => String(row.frota || "").trim() === fleetValue);
+  const fleetInfo = (state.data.modules.frotasBusca || []).find(item => String(item.frota || "").trim() === fleetValue);
+  const descInput = $("#radioInstallDescription");
+  const sectorInput = $("#radioInstallSector");
+  if (descInput && !descInput.value.trim()) descInput.value = existing?.descricao || fleetInfo?.equipamento || "";
+  if (sectorInput && !sectorInput.value.trim()) sectorInput.value = existing?.setor || fleetInfo?.departamento || "";
+}
+
+function openRadioInstallDialog({ stockId = "", frota = "", descricao = "", setor = "" } = {}) {
+  const stock = stored(RADIO_STOCK_KEY, []);
+  if (!stock.length) {
+    state.radioTab = "estoque";
+    render();
+    toast("Cadastre primeiro os itens no Estoque de rádios antes de instalar.", 4000);
+    openRadioStockDialog();
+    return;
+  }
+  const hasAvailable = stock.some(item => (Number(item.quantidade) || 0) > 0);
+  if (!hasAvailable) {
+    state.radioTab = "estoque";
+    render();
+    toast("Não há saldo disponível no Estoque de rádios. Adicione quantidade antes de instalar.", 4500);
+    return;
+  }
+  const form = $("#radioInstallForm");
+  form.reset();
+  const select = $("#radioInstallStock");
+  select.innerHTML = `<option value="">Selecione um item do estoque</option>${stock.map(item => {
+    const qty = Number(item.quantidade) || 0;
+    return `<option value="${escapeHtml(item.id)}" ${qty <= 0 ? "disabled" : ""}>${escapeHtml(item.item)}${item.modelo ? ` · ${escapeHtml(item.modelo)}` : ""} (${escapeHtml(item.tipo || "Item")}) · disponível: ${qty}</option>`;
+  }).join("")}`;
+  const fleetList = $("#radioFleetOptions");
+  const seenFleets = new Set();
+  const fleetOptions = [];
+  (state.data.modules.radios || []).forEach(row => {
+    const f = String(row.frota || "").trim();
+    if (f && !seenFleets.has(f)) { seenFleets.add(f); fleetOptions.push(`<option value="${escapeHtml(f)}">${escapeHtml(`${row.descricao || "Equipamento"} · ${row.setor || ""}`)}</option>`); }
+  });
+  (state.data.modules.frotasBusca || []).forEach(item => {
+    const f = String(item.frota || "").trim();
+    if (f && !seenFleets.has(f)) { seenFleets.add(f); fleetOptions.push(`<option value="${escapeHtml(f)}">${escapeHtml(`${item.equipamento || "Equipamento"} · ${item.placa || item.chassi || ""}`)}</option>`); }
+  });
+  fleetList.innerHTML = fleetOptions.join("");
+  const sectors = [...new Set((state.data.modules.radios || []).map(row => String(row.setor || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  $("#radioSectorOptions").innerHTML = sectors.map(s => `<option value="${escapeHtml(s)}"></option>`).join("");
+  if (stockId) select.value = stockId;
+  else {
+    const firstAvailable = stock.find(item => (Number(item.quantidade) || 0) > 0);
+    if (firstAvailable) select.value = firstAvailable.id;
+  }
+  $("#radioInstallQuantity").value = "1";
+  $("#radioInstallFleet").value = frota || "";
+  $("#radioInstallDescription").value = descricao || "";
+  $("#radioInstallSector").value = setor || "";
+  if (frota) autofillRadioFleetDetails();
+  updateRadioInstallStockLimit();
+  $("#radioInstallDialog").showModal();
+}
+
+function saveRadioInstall(event) {
+  event.preventDefault();
+  const values = Object.fromEntries(new FormData(event.currentTarget).entries());
+  const stockList = stored(RADIO_STOCK_KEY, []);
+  const stockItem = stockList.find(entry => entry.id === values.stockId);
+  const quantity = Math.floor(Number(values.quantidade) || 0);
+  const frota = String(values.frota || "").trim();
+  if (!stockItem) return toast("Selecione um item do estoque de rádios.");
+  if (quantity < 1 || Number(stockItem.quantidade) < quantity) return toast("Quantidade indisponível no estoque de rádios.");
+  if (!frota) return toast("Informe a frota ou equipamento.");
+
+  const now = new Date().toISOString();
+  const remaining = Number(stockItem.quantidade) - quantity;
+  stockItem.quantidade = remaining;
+  stockItem.updatedAt = now;
+  save(RADIO_STOCK_KEY, stockList);
+
+  const identificador = String(values.identificador || "").trim();
+  const descricao = String(values.descricao || "").trim();
+  const setor = String(values.setor || "").trim();
+  const carregador = values.carregador || "-";
+  const observacao = String(values.observacao || "").trim();
+
+  const installations = stored(RADIO_INSTALLATIONS_KEY, []);
+  const entry = {
+    id: `radio-inst-${crypto.randomUUID()}`,
+    frota,
+    descricao,
+    setor,
+    stockId: stockItem.id,
+    itemName: stockItem.item,
+    tipo: stockItem.tipo || "Veicular",
+    modelo: stockItem.modelo || "",
+    identificador,
+    carregador,
+    quantidade: quantity,
+    situacao: "Instalado",
+    observacao,
+    installedAt: now,
+    updatedAt: now
+  };
+  installations.unshift(entry);
+  save(RADIO_INSTALLATIONS_KEY, installations);
+
+  if (isRadioMainItem(stockItem)) {
+    const fleetRows = state.data.modules.radios || [];
+    const existingFleet = fleetRows.find(row => String(row.frota || "").trim() === frota);
+    const radioType = slug(stockItem.tipo) === "portatil" ? "Portatil" : (stockItem.tipo || "Veicular");
+    if (existingFleet) {
+      const patchValues = {
+        possuiRadio: "Sim",
+        ...(identificador ? { identificador } : {}),
+        ...(descricao ? { descricao } : {}),
+        ...(setor ? { setor } : {}),
+        ...(carregador && carregador !== "-" ? { carregador } : {}),
+        tipo: radioType
+      };
+      const patches = stored(PATCH_KEY, {});
+      patches[existingFleet.id] = { ...(patches[existingFleet.id] || {}), ...patchValues };
+      save(PATCH_KEY, patches);
+      Object.assign(existingFleet, patchValues);
+    } else {
+      const additions = stored(NEW_KEY, {});
+      const record = {
+        id: `radios-novo-${Date.now()}`,
+        frota,
+        identificador: identificador || "-",
+        descricao,
+        setor,
+        possuiRadio: "Sim",
+        carregador,
+        tipo: radioType,
+        _sourceRow: "Estoque"
+      };
+      (additions.radios ||= []).push(record);
+      save(NEW_KEY, additions);
+      fleetRows.push(record);
+    }
+  }
+
+  audit("Movimentação", "radios", { id: entry.id, frota }, `${quantity}x ${stockItem.item} retirado do estoque e instalado na frota ${frota}${identificador ? ` · ID ${identificador}` : ""} (estoque restante: ${remaining})`);
+  $("#radioInstallDialog").close();
+  toast(`${stockItem.item} instalado na frota ${frota}. Estoque restante: ${remaining}.`, 4000);
+  render();
+}
+
+function openRadioReturnDialog(installId) {
+  const entry = stored(RADIO_INSTALLATIONS_KEY, []).find(item => item.id === installId);
+  if (!entry || entry.situacao !== "Instalado") return;
+  $("#radioReturnDescription").textContent = `${entry.quantidade || 1}x ${entry.itemName}${entry.identificador ? ` · ID ${entry.identificador}` : ""} · Frota ${entry.frota}`;
+  const form = $("#radioReturnForm");
+  form.reset();
+  form.dataset.installId = installId;
+  $("#radioReturnDialog").showModal();
+}
+
+function confirmRadioReturn(event) {
+  event.preventDefault();
+  const installId = event.currentTarget.dataset.installId || "";
+  const values = Object.fromEntries(new FormData(event.currentTarget).entries());
+  const installations = stored(RADIO_INSTALLATIONS_KEY, []);
+  const entry = installations.find(item => item.id === installId);
+  if (!entry || entry.situacao !== "Instalado") return;
+
+  const returnedOk = slug(values.status) === "ok";
+  const now = new Date().toISOString();
+  entry.situacao = returnedOk ? "Retirado" : "Danificado";
+  entry.returnStatus = values.status || "OK";
+  entry.returnNotes = String(values.notes || "").trim();
+  entry.returnedAt = now;
+  entry.updatedAt = now;
+  save(RADIO_INSTALLATIONS_KEY, installations);
+
+  if (returnedOk) adjustRadioStock(entry.stockId, Number(entry.quantidade) || 1);
+
+  if (isRadioMainItem(entry)) {
+    const stillHasActiveRadio = installations.some(other => other.id !== entry.id && other.situacao === "Instalado" && String(other.frota || "").trim() === String(entry.frota || "").trim() && isRadioMainItem(other));
+    if (!stillHasActiveRadio) {
+      const fleetRow = (state.data.modules.radios || []).find(row => String(row.frota || "").trim() === String(entry.frota || "").trim());
+      if (fleetRow) {
+        const patches = stored(PATCH_KEY, {});
+        const patchValues = { possuiRadio: "Não", identificador: "Retirado" };
+        patches[fleetRow.id] = { ...(patches[fleetRow.id] || {}), ...patchValues };
+        save(PATCH_KEY, patches);
+        Object.assign(fleetRow, patchValues);
+      }
+    }
+  }
+
+  audit("Movimentação", "radios", { id: entry.id, frota: entry.frota }, `${entry.quantidade || 1}x ${entry.itemName} retirado da frota ${entry.frota} · ${entry.returnStatus}${returnedOk ? " (devolvido ao estoque)" : " (separado como danificado)"}`);
+  $("#radioReturnDialog").close();
+  toast(returnedOk ? "Item devolvido ao estoque disponível." : "Item retirado e marcado como danificado.");
+  render();
+}
+
 function openTeamDialog(teamId = null) {
   const team = stored(TEAMS_KEY, []).find(item => item.id === teamId) || {};
   state.selectedTeam = teamId || state.selectedTeam;
@@ -1044,6 +1486,22 @@ function deleteSelected() {
 
 function csvValue(value) { return `"${String(value ?? "").replace(/"/g, '""')}"`; }
 function exportCsv(module) {
+  if (module === "radios" && state.radioTab === "estoque") {
+    const columns = ["item", "tipo", "modelo", "quantidade", "minimo", "observacao"];
+    const labels = { item: "Item", tipo: "Tipo", modelo: "Modelo", quantidade: "Disponível", minimo: "Estoque mínimo", observacao: "Observação" };
+    const rows = stored(RADIO_STOCK_KEY, []);
+    const csv = "\ufeff" + [columns.map(column => csvValue(labels[column])).join(";"), ...rows.map(row => columns.map(column => csvValue(row[column])).join(";"))].join("\r\n");
+    download(new Blob([csv], { type: "text/csv;charset=utf-8" }), `estoque-radios-${new Date().toISOString().slice(0, 10)}.csv`);
+    return;
+  }
+  if (module === "radios" && state.radioTab === "instalacoes") {
+    const columns = ["frota", "descricao", "setor", "itemName", "tipo", "modelo", "identificador", "quantidade", "situacao", "installedAt", "returnedAt", "returnStatus", "observacao"];
+    const labels = { frota: "Frota", descricao: "Descrição", setor: "Setor", itemName: "Item", tipo: "Tipo", modelo: "Modelo", identificador: "Identificador", quantidade: "Quantidade", situacao: "Situação", installedAt: "Instalado em", returnedAt: "Retirado em", returnStatus: "Situação devolução", observacao: "Observação" };
+    const rows = stored(RADIO_INSTALLATIONS_KEY, []);
+    const csv = "\ufeff" + [columns.map(column => csvValue(labels[column])).join(";"), ...rows.map(row => columns.map(column => csvValue(row[column])).join(";"))].join("\r\n");
+    download(new Blob([csv], { type: "text/csv;charset=utf-8" }), `instalacoes-radios-${new Date().toISOString().slice(0, 10)}.csv`);
+    return;
+  }
   if (module === "axiagro" && state.axiagroTab === "pedidos") {
     const columns=["requestNumber","equipmentName","model","quantity","requester","requestedAt","supplier","orderNumber","expectedDate","status","notes"];
     const rows=stored(AXIAGRO_PURCHASE_ORDERS_KEY,[]);
@@ -1062,7 +1520,7 @@ let pendingBackupImport = null;
 function isPlainObject(value) { return Boolean(value) && typeof value === "object" && !Array.isArray(value); }
 function normalizeBackupPayload(raw) {
   if (!isPlainObject(raw)) return null;
-  const recognized = ["patches", "additions", "deleted", "deletedTeams", "teams", "axiagroInstallations", "installations", "axiagroPurchaseOrders", "purchaseOrders", "gpsEquipment", "audit"];
+  const recognized = ["patches", "additions", "deleted", "deletedTeams", "deletedRadioStock", "teams", "axiagroInstallations", "installations", "axiagroPurchaseOrders", "purchaseOrders", "gpsEquipment", "radioStock", "radioInstallations", "audit"];
   if (!recognized.some(key => key in raw)) return null;
   const patches = isPlainObject(raw.patches) ? raw.patches : {};
   const additions = {};
@@ -1081,10 +1539,13 @@ function normalizeBackupPayload(raw) {
     additions,
     deleted: asIds(raw.deleted),
     deletedTeams: asIds(raw.deletedTeams),
+    deletedRadioStock: asIds(raw.deletedRadioStock),
     teams: asObjects(raw.teams),
     axiagroInstallations: asObjects(raw.axiagroInstallations ?? raw.installations),
     axiagroPurchaseOrders: asObjects(raw.axiagroPurchaseOrders ?? raw.purchaseOrders),
     gpsEquipment: asObjects(raw.gpsEquipment),
+    radioStock: asObjects(raw.radioStock),
+    radioInstallations: asObjects(raw.radioInstallations),
     audit: asObjects(raw.audit)
   };
 }
@@ -1111,7 +1572,7 @@ function mergeBackupById(current = [], incoming = [], deleted = new Set(), stamp
   return [...result.values()];
 }
 function backup() {
-  const payload = { version: 5, generatedAt: new Date().toISOString(), source: state.data.meta, patches: stored(PATCH_KEY, {}), additions: stored(NEW_KEY, {}), deleted: stored(DELETE_KEY, []), deletedTeams: stored(DELETED_TEAMS_KEY, []), teams: stored(TEAMS_KEY, []), axiagroInstallations: stored(AXIAGRO_INSTALLATIONS_KEY, []), axiagroPurchaseOrders: stored(AXIAGRO_PURCHASE_ORDERS_KEY, []), gpsEquipment: stored(GPS_EQUIPMENT_KEY, []), audit: stored(AUDIT_KEY, []) };
+  const payload = { version: 6, generatedAt: new Date().toISOString(), source: state.data.meta, patches: stored(PATCH_KEY, {}), additions: stored(NEW_KEY, {}), deleted: stored(DELETE_KEY, []), deletedTeams: stored(DELETED_TEAMS_KEY, []), deletedRadioStock: stored(DELETED_RADIO_STOCK_KEY, []), teams: stored(TEAMS_KEY, []), axiagroInstallations: stored(AXIAGRO_INSTALLATIONS_KEY, []), axiagroPurchaseOrders: stored(AXIAGRO_PURCHASE_ORDERS_KEY, []), gpsEquipment: stored(GPS_EQUIPMENT_KEY, []), radioStock: stored(RADIO_STOCK_KEY, []), radioInstallations: stored(RADIO_INSTALLATIONS_KEY, []), audit: stored(AUDIT_KEY, []) };
   download(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }), `backup-entressafra-${new Date().toISOString().slice(0, 10)}.json`); toast("Backup dos dados gerado.");
 }
 function openBackupImport() {
@@ -1139,7 +1600,8 @@ async function handleBackupFile(event) {
       ["Instalações AXIAGRO", data.axiagroInstallations.length],
       ["Pedidos AXIAGRO", data.axiagroPurchaseOrders.length],
       ["Equipamentos GPS", data.gpsEquipment.length],
-      ["Exclusões registradas", data.deleted.length + data.deletedTeams.length],
+      ["Estoque / inst. rádios", `${data.radioStock.length} / ${data.radioInstallations.length}`],
+      ["Exclusões registradas", data.deleted.length + data.deletedTeams.length + data.deletedRadioStock.length],
       ["Eventos no histórico", data.audit.length]
     ].map(([label, count]) => `<div class="backup-stat"><span>${label}</span><strong>${count}</strong></div>`).join("");
     const mergeRadio = $("#importBackupForm input[name='importMode'][value='merge']");
@@ -1164,24 +1626,30 @@ async function confirmBackupImport(event) {
     const { fileName, data } = pendingBackupImport;
     const now = new Date().toISOString();
     const stampedIncomingPatches = stampImportedPatches(data.patches, now);
-    let nextPatches, nextAdditions, nextDeleted, nextDeletedTeams, nextTeams, nextInstallations, nextPurchaseOrders, nextGps, nextAudit;
+    let nextPatches, nextAdditions, nextDeleted, nextDeletedTeams, nextDeletedRadioStock, nextTeams, nextInstallations, nextPurchaseOrders, nextGps, nextRadioStock, nextRadioInstallations, nextAudit;
     if (mode === "replace") {
       nextDeleted = [...data.deleted];
       nextDeletedTeams = [...data.deletedTeams];
+      nextDeletedRadioStock = [...data.deletedRadioStock];
       const deletedSet = new Set(nextDeleted);
       const deletedTeamsSet = new Set(nextDeletedTeams);
+      const deletedRadioStockSet = new Set(nextDeletedRadioStock);
       nextPatches = stampedIncomingPatches;
       nextAdditions = Object.fromEntries(Object.entries(data.additions).map(([module, rows]) => [module, rows.filter(item => !deletedSet.has(item.id)).map(item => ({ ...item, updatedAt: now }))]));
       nextTeams = data.teams.filter(item => !deletedTeamsSet.has(item.id)).map(item => ({ ...item, updatedAt: now }));
       nextInstallations = data.axiagroInstallations.map(item => ({ ...item, updatedAt: now }));
       nextPurchaseOrders = data.axiagroPurchaseOrders.map(item => ({ ...item, updatedAt: now }));
       nextGps = data.gpsEquipment.map(item => ({ ...item, updatedAt: now }));
+      nextRadioStock = data.radioStock.filter(item => !deletedRadioStockSet.has(item.id)).map(item => ({ ...item, updatedAt: now }));
+      nextRadioInstallations = data.radioInstallations.map(item => ({ ...item, updatedAt: now }));
       nextAudit = [...data.audit];
     } else {
       nextDeleted = [...new Set([...stored(DELETE_KEY, []), ...data.deleted])];
       nextDeletedTeams = [...new Set([...stored(DELETED_TEAMS_KEY, []), ...data.deletedTeams])];
+      nextDeletedRadioStock = [...new Set([...stored(DELETED_RADIO_STOCK_KEY, []), ...data.deletedRadioStock])];
       const deletedSet = new Set(nextDeleted);
       const deletedTeamsSet = new Set(nextDeletedTeams);
+      const deletedRadioStockSet = new Set(nextDeletedRadioStock);
       const currentPatches = stored(PATCH_KEY, {});
       nextPatches = { ...currentPatches };
       Object.entries(stampedIncomingPatches).forEach(([id, patch]) => {
@@ -1195,6 +1663,8 @@ async function confirmBackupImport(event) {
       nextInstallations = mergeBackupById(stored(AXIAGRO_INSTALLATIONS_KEY, []), data.axiagroInstallations, new Set(), now);
       nextPurchaseOrders = mergeBackupById(stored(AXIAGRO_PURCHASE_ORDERS_KEY, []), data.axiagroPurchaseOrders, new Set(), now);
       nextGps = mergeBackupById(stored(GPS_EQUIPMENT_KEY, []), data.gpsEquipment, new Set(), now);
+      nextRadioStock = mergeBackupById(stored(RADIO_STOCK_KEY, []), data.radioStock, deletedRadioStockSet, now);
+      nextRadioInstallations = mergeBackupById(stored(RADIO_INSTALLATIONS_KEY, []), data.radioInstallations, new Set(), now);
       nextAudit = mergeBackupById(stored(AUDIT_KEY, []), data.audit);
     }
     const user = window.FirebaseSync?.user;
@@ -1205,10 +1675,13 @@ async function confirmBackupImport(event) {
     localStorage.setItem(NEW_KEY, JSON.stringify(nextAdditions));
     localStorage.setItem(DELETE_KEY, JSON.stringify(nextDeleted));
     localStorage.setItem(DELETED_TEAMS_KEY, JSON.stringify(nextDeletedTeams));
+    localStorage.setItem(DELETED_RADIO_STOCK_KEY, JSON.stringify(nextDeletedRadioStock));
     localStorage.setItem(TEAMS_KEY, JSON.stringify(nextTeams));
     localStorage.setItem(AXIAGRO_INSTALLATIONS_KEY, JSON.stringify(nextInstallations));
     localStorage.setItem(AXIAGRO_PURCHASE_ORDERS_KEY, JSON.stringify(nextPurchaseOrders));
     localStorage.setItem(GPS_EQUIPMENT_KEY, JSON.stringify(nextGps));
+    localStorage.setItem(RADIO_STOCK_KEY, JSON.stringify(nextRadioStock));
+    localStorage.setItem(RADIO_INSTALLATIONS_KEY, JSON.stringify(nextRadioInstallations));
     localStorage.setItem(AUDIT_KEY, JSON.stringify(nextAudit));
 
     const synced = await Promise.race([
@@ -1259,6 +1732,13 @@ function bindGlobalEvents() {
   $("#axiagroItemForm").addEventListener("submit", saveAxiagroItem);
   $("#axiagroItemStock").addEventListener("change", updateAxiagroIdentificationFields);
   $("#axiagroReturnForm").addEventListener("submit", removeAxiagroItem);
+  $("#radioStockForm").addEventListener("submit", saveRadioStock);
+  $("#deleteRadioStockButton").addEventListener("click", deleteRadioStock);
+  $("#radioInstallForm").addEventListener("submit", saveRadioInstall);
+  $("#radioInstallStock").addEventListener("change", updateRadioInstallStockLimit);
+  $("#radioInstallFleet").addEventListener("change", autofillRadioFleetDetails);
+  $("#radioInstallFleet").addEventListener("blur", autofillRadioFleetDetails);
+  $("#radioReturnForm").addEventListener("submit", confirmRadioReturn);
   $("#deleteButton").addEventListener("click", deleteSelected);
   $$('[data-close-detail]').forEach(button => button.addEventListener("click", () => $("#detailDialog").close()));
   $("#editFromDetail").addEventListener("click", () => { const selected = { ...state.selected }; $("#detailDialog").close(); openForm(selected.module, selected.id); });

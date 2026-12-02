@@ -20,6 +20,9 @@ const KEYS = {
   installations: "entressafra-v1-axiagro-installations",
   purchaseOrders: "entressafra-v1-axiagro-purchase-orders",
   gpsEquipment: "entressafra-v1-gps-equipments",
+  radioStock: "entressafra-v1-radio-stock",
+  deletedRadioStock: "entressafra-v1-deleted-radio-stock",
+  radioInstallations: "entressafra-v1-radio-installations",
   audit: "entressafra-v1-audit",
   deletedTeams: "entressafra-v1-deleted-teams"
 };
@@ -120,15 +123,19 @@ function mergeById(remote = [], local = [], deleted = new Set()) {
 function mergeWorkspace(remote = {}, local = {}) {
   const deleted = [...new Set([...(remote.deleted || []), ...(local.deleted || [])])];
   const deletedTeams = [...new Set([...(remote.deletedTeams || []), ...(local.deletedTeams || [])])];
+  const deletedRadioStock = [...new Set([...(remote.deletedRadioStock || []), ...(local.deletedRadioStock || [])])];
   return {
     patches: mergeMap(remote.patches, local.patches),
     additions: Object.fromEntries([...new Set([...Object.keys(remote.additions || {}), ...Object.keys(local.additions || {})])].map(module => [module, mergeById(remote.additions?.[module], local.additions?.[module], new Set(deleted))])),
     deleted,
     deletedTeams,
+    deletedRadioStock,
     teams: mergeById(remote.teams, local.teams, new Set(deletedTeams)),
     installations: mergeById(remote.installations, local.installations),
     purchaseOrders: mergeById(remote.purchaseOrders, local.purchaseOrders),
     gpsEquipment: mergeById(remote.gpsEquipment, local.gpsEquipment),
+    radioStock: mergeById(remote.radioStock, local.radioStock, new Set(deletedRadioStock)),
+    radioInstallations: mergeById(remote.radioInstallations, local.radioInstallations),
     audit: mergeById(remote.audit, local.audit).sort((a,b) => (Date.parse(b.at || b.createdAt || "") || 0) - (Date.parse(a.at || a.createdAt || "") || 0)).slice(0,300)
   };
 }
@@ -139,10 +146,13 @@ function hasLocalData(local) {
     Object.values(local.additions || {}).some(rows => Array.isArray(rows) && rows.length) ||
     (local.deleted || []).length ||
     (local.deletedTeams || []).length ||
+    (local.deletedRadioStock || []).length ||
     (local.teams || []).length ||
     (local.installations || []).length ||
     (local.purchaseOrders || []).length ||
     (local.gpsEquipment || []).length ||
+    (local.radioStock || []).length ||
+    (local.radioInstallations || []).length ||
     (local.audit || []).length
   );
 }

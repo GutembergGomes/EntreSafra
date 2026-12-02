@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261202-1">
+  <link rel="stylesheet" href="styles.css?v=20261202-2">
 </head>
 <body>
   <div class="app-shell">
@@ -181,6 +181,49 @@
     </form>
   </dialog>
 
+  <dialog id="radioStockDialog" class="dialog">
+    <form method="dialog" id="radioStockForm">
+      <div class="dialog-header"><div><span class="eyebrow">CONTROLES · ESTOQUE DE RÁDIOS</span><h2 id="radioStockDialogTitle">Cadastrar item no estoque</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
+      <div class="dialog-body"><div class="form-grid">
+        <div class="form-field wide"><label for="radioStockItem">Item</label><input id="radioStockItem" name="item" list="radioStockSuggestions" required placeholder="Ex.: Rádio Veicular, Rádio Portátil, Antena, Microfone PTT"><datalist id="radioStockSuggestions"><option value="Rádio Veicular"></option><option value="Rádio Portátil"></option><option value="Antena Veicular"></option><option value="Microfone PTT"></option><option value="Carregador"></option><option value="Bateria"></option><option value="Suporte de Rádio"></option><option value="Cabo de Alimentação"></option></datalist></div>
+        <div class="form-field"><label for="radioStockType">Tipo</label><select id="radioStockType" name="tipo" required><option value="Veicular">Veicular</option><option value="Portátil">Portátil</option><option value="Acessório">Acessório</option></select></div>
+        <div class="form-field"><label for="radioStockModel">Modelo</label><input id="radioStockModel" name="modelo" placeholder="Ex.: Motorola DEM400, EP450"></div>
+        <div class="form-field"><label for="radioStockQuantity">Quantidade em estoque</label><input id="radioStockQuantity" name="quantidade" type="number" min="0" step="1" value="0" required></div>
+        <div class="form-field"><label for="radioStockMin">Estoque mínimo (alerta)</label><input id="radioStockMin" name="minimo" type="number" min="0" step="1" value="2" required></div>
+        <div class="form-field wide"><label for="radioStockNotes">Observação</label><textarea id="radioStockNotes" name="observacao" placeholder="Detalhes do item, faixa de frequência ou observações"></textarea></div>
+      </div></div>
+      <div class="dialog-footer"><button type="button" class="danger-button hidden" id="deleteRadioStockButton">Excluir</button><div class="spacer"></div><button value="cancel" class="secondary-button">Cancelar</button><button type="submit" value="default" class="primary-button">Salvar item</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="radioInstallDialog" class="dialog">
+    <form method="dialog" id="radioInstallForm">
+      <div class="dialog-header"><div><span class="eyebrow">CONTROLES · INSTALAÇÃO DE RÁDIO</span><h2>Instalar item do estoque</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
+      <div class="dialog-body"><div class="form-grid">
+        <div class="form-field wide"><label for="radioInstallStock">Item do estoque</label><select id="radioInstallStock" name="stockId" required></select></div>
+        <div class="form-field"><label for="radioInstallQuantity">Quantidade</label><input id="radioInstallQuantity" name="quantidade" type="number" min="1" step="1" value="1" required></div>
+        <div class="form-field"><label for="radioInstallFleet">Frota / equipamento</label><input id="radioInstallFleet" name="frota" list="radioFleetOptions" required placeholder="Ex.: 4786 ou Portátil CCT"><datalist id="radioFleetOptions"></datalist></div>
+        <div class="form-field"><label for="radioInstallDescription">Descrição</label><input id="radioInstallDescription" name="descricao" placeholder="Ex.: Caminhão Canavieiro, Colhedora"></div>
+        <div class="form-field"><label for="radioInstallSector">Setor</label><input id="radioInstallSector" name="setor" list="radioSectorOptions" placeholder="Ex.: CANA, Colheita, Oficina"><datalist id="radioSectorOptions"></datalist></div>
+        <div class="form-field"><label for="radioInstallIdentifier">Identificador / Nº de série</label><input id="radioInstallIdentifier" name="identificador" placeholder="Ex.: 103TKYJ318"></div>
+        <div class="form-field"><label for="radioInstallCharger">Carregador</label><select id="radioInstallCharger" name="carregador"><option value="-">Não se aplica (-)</option><option value="Sim">Sim</option><option value="Não">Não</option></select></div>
+        <div class="form-field wide"><label for="radioInstallNotes">Observação</label><textarea id="radioInstallNotes" name="observacao" placeholder="Informações da instalação ou local de entrega"></textarea></div>
+      </div><div class="return-guidance">Ao confirmar, a quantidade informada será <strong>descontada automaticamente do estoque</strong> e vinculada à frota selecionada.</div></div>
+      <div class="dialog-footer"><div class="spacer"></div><button value="cancel" class="secondary-button">Cancelar</button><button type="submit" value="default" class="primary-button">Confirmar instalação</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="radioReturnDialog" class="dialog axiagro-item-dialog">
+    <form method="dialog" id="radioReturnForm">
+      <div class="dialog-header"><div><span class="eyebrow">CONTROLES · RETIRADA DE RÁDIO</span><h2>Retirar item instalado</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
+      <div class="dialog-body"><p class="auth-intro" id="radioReturnDescription"></p><div class="form-grid">
+        <div class="form-field wide"><label for="radioReturnStatus">Situação na devolução</label><select id="radioReturnStatus" name="status" required><option value="OK">OK</option><option value="Danificado">Danificado</option></select></div>
+        <div class="form-field wide"><label for="radioReturnNotes">Observação</label><textarea id="radioReturnNotes" name="notes" placeholder="Descreva o motivo da retirada ou defeito encontrado"></textarea></div>
+      </div><div class="return-guidance"><strong>OK</strong> volta automaticamente para o estoque disponível. <strong>Danificado</strong> fica separado como item para manutenção/reposição.</div></div>
+      <div class="dialog-footer"><div class="spacer"></div><button value="cancel" class="secondary-button">Cancelar</button><button type="submit" value="default" class="primary-button">Confirmar retirada</button></div>
+    </form>
+  </dialog>
+
   <dialog id="importBackupDialog" class="dialog import-backup-dialog">
     <form method="dialog" id="importBackupForm">
       <div class="dialog-header"><div><span class="eyebrow">BACKUP DOS DADOS</span><h2>Importar backup</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
@@ -204,8 +247,8 @@
   </dialog>
 
   <script>window.firebaseSyncReady = new Promise(resolve => window.__resolveFirebaseSync = resolve); window.firebaseAuthReady = new Promise(resolve => window.__resolveFirebaseAuth = resolve);</script>
-  <script type="module" src="firebase-sync.js?v=20261202-1"></script>
+  <script type="module" src="firebase-sync.js?v=20261202-2"></script>
   <script src="data.js?v=20261005-2" defer></script>
-  <script src="app.js?v=20261202-1" defer></script>
+  <script src="app.js?v=20261202-2" defer></script>
 </body>
 </html>
