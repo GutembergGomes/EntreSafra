@@ -1,0 +1,31 @@
+name: Sincronizar Previsoes Power BI (Cambui)
+
+on:
+  schedule:
+    - cron: "0 10 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Puxar previsoes do Power BI (CAMBUI)
+        run: node sync_powerbi_curvas.mjs
+      - name: Commit se houver alteracoes
+        run: |
+          if git diff --quiet previsoes_powerbi.json; then
+            echo "Nenhuma alteracao nas previsoes."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add previsoes_powerbi.json
+            git commit -m "Atualiza previsoes Power BI Cambui (Curva S)"
+            git push
+          fi

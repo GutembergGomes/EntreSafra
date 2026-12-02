@@ -49,7 +49,7 @@ const LABELS = {
   ,tipoEquipamento: "Equipamento GPS", identificadorGps: "Identificação GPS", localTrabalho: "Local de trabalho", situacaoGps: "Situação", dataInstalacao: "Data da instalação", quebradoAguardando: "Quebrado / aguardando aprovação"
 };
 
-const state = { data: null, route: "dashboard", query: "", status: "Todos", company: "Todas", page: 1, pageSize: 25, sortBy: "", sortDir: "asc", selected: null, rawSheet: null, viewMode: "table", documentFilter: "Todos", documentView: "cards", axiagroTab: "instalacoes", axiagroFilter: "Todos", axiagroFront: "Todas", selectedAxiagroInstallation: null, employeeLocation: "Todos", employeeView: "locations", selectedTeam: null, teamQuery: "", teamStatus: "Todas", gpsTypeFilter: "Todos", purchaseOrderFilter: "Todos", radioTab: "controle", radioFilter: "Todos", notificationTab: "others", activityUser: "Todos", activityModule: "Todos", activityAction: "Todas", curvaSModule: "Todos", curvaSFilter: "Todos" };
+const state = { data: null, route: "dashboard", query: "", status: "Todos", company: "Todas", page: 1, pageSize: 25, sortBy: "", sortDir: "asc", selected: null, rawSheet: null, viewMode: "table", documentFilter: "Todos", documentView: "cards", axiagroTab: "instalacoes", axiagroFilter: "Todos", axiagroFront: "Todas", selectedAxiagroInstallation: null, employeeLocation: "Todos", employeeView: "locations", selectedTeam: null, teamQuery: "", teamStatus: "Todas", gpsTypeFilter: "Todos", purchaseOrderFilter: "Todos", radioTab: "controle", radioFilter: "Todos", notificationTab: "others", activityUser: "Todos", activityModule: "Todos", activityAction: "Todas", curvaSTab: "programacao", curvaSModule: "Todos", curvaSActivity: "Todas", curvaSFilter: "Todos", powerBiForecasts: null };
 const PATCH_KEY = "entressafra-v1-patches";
 const NEW_KEY = "entressafra-v1-new";
 const DELETE_KEY = "entressafra-v1-deleted";
@@ -157,9 +157,17 @@ function navigate(route) {
   $("#sidebar").classList.remove("open");
 }
 
+const POWERBI_EMBED_URL = "https://app.powerbi.com/view?r=eyJrIjoiNzUwNWYwNDYtNDczMi00MzgzLWFhY2ItYTE2MjljYTczNjRiIiwidCI6ImNmZTkyYjYxLTU1ZGEtNGMwYy04ODRmLWU4YWM2M2M4YTdiMiJ9";
 const MAINTENANCE_MODULES = ["plantio", "caminhoesReforma", "carretasReforma", "colhedoras", "tratores", "transbordos", "vivencias", "cci"];
 function allMaintenance() {
   return MAINTENANCE_MODULES.flatMap(module => (state.data.modules[module] || []).map(row => ({ ...row, _module: module })));
+}
+
+function powerBiActivityBadge(atividade) {
+  if (!atividade) return `<span class="badge">—</span>`;
+  const norm = slug(atividade);
+  const cls = norm.includes("soja") ? "soja" : norm.includes("plantio") ? "plantio" : "safra";
+  return `<span class="badge-activity ${cls}">${escapeHtml(atividade)}</span>`;
 }
 
 function curvaSRows() {
@@ -168,14 +176,19 @@ function curvaSRows() {
     const key = String(item.frota || "").trim();
     if (key && !legacyByFleet.has(key)) legacyByFleet.set(key, item);
   });
+  const pbiByFleet = state.powerBiForecasts?.byFleet || {};
   const today = new Date(); today.setHours(12, 0, 0, 0);
   return allMaintenance().map(row => {
     const fleetKey = String(row.frota || "").trim();
     const statusNorm = normalizeStatus(row);
     const legacy = statusNorm === "Concluído" && fleetKey ? legacyByFleet.get(fleetKey) : null;
-    const previsaoEntrega = row.previsaoEntrega || (legacy ? (legacy.previsao || legacy.fimPlanejado || "") : "");
-    const inicio = row.inicio || (legacy ? (legacy.inicioPlanejado || legacy.entrada || "") : "");
-    const fim = row.fim || (legacy ? (legacy.saida || "") : "");
+    const pbiEntry = fleetKey ? pbiByFleet[fleetKey] : null;
+    const pbiPrimary = pbiEntry?.lista?.[0] || null;
+    const atividade = row.atividadePowerBi || pbiPrimary?.atividade || "";
+    const previsaoEntrega = row.previsaoEntrega || pbiPrimary?.previsaoEntrega || (legacy ? (legacy.previsao || legacy.fimPlanejado || "") : "");
+    const inicio = row.inicio || pbiPrimary?.inicioPlan || (legacy ? (legacy.inicioPlanejado || legacy.entrada || "") : "");
+    const fim = row.fim || pbiPrimary?.fimPlan || (legacy ? (legacy.saida || "") : "");
+    const diasPlan = row.dias || pbiPrimary?.diasPlan || "";
     const forecastDate = parseDate(previsaoEntrega || fim);
     const isLate = Boolean(forecastDate && statusNorm !== "Concluído" && forecastDate < today);
     const isSoon = Boolean(forecastDate && statusNorm !== "Concluído" && !isLate && Math.ceil((forecastDate - today) / 86400000) <= 7);
@@ -185,18 +198,66 @@ function curvaSRows() {
       moduleLabel: MODULES[row._module]?.label || row._module,
       frota: row.frota || "",
       identificacao: row.placa || row.equipamento || row.funcao || "",
+      atividade,
+      pbiLinked: Boolean(pbiPrimary),
+      pbiHasNewerForecast: Boolean(pbiPrimary && !row.previsaoEntrega && pbiPrimary.previsaoEntrega),
       status: row.status || "",
       statusNorm,
       previsaoEntrega,
       inicio,
       fim,
+      diasPlan,
       localizacao: row.localizacao || row.frente || "",
-      pendencias: row.pendencias || legacy?.consideracoes || "",
+      pendencias: row.pendencias || pbiPrimary?.consideracoes || legacy?.consideracoes || "",
       hasForecast: Boolean(forecastDate),
       isLate,
       isSoon
     };
   });
+}
+
+async function applyPowerBiForecastsToSystem() {
+  const pbiByFleet = state.powerBiForecasts?.byFleet || {};
+  if (!Object.keys(pbiByFleet).length) return toast("Base de previsões do Power BI (Cambuí) não carregada.");
+  const rows = curvaSRows().filter(r => r.pbiLinked && r.previsaoEntrega);
+  const toApply = rows.filter(r => {
+    const rec = findRecord(r.module, r.id);
+    if (!rec) return false;
+    return !rec.previsaoEntrega || !rec.inicio || !rec.fim || !rec.atividadePowerBi;
+  });
+  if (!toApply.length) return toast("Todas as frotas de Cambuí já estão com as previsões do Power BI aplicadas.");
+  if (!confirm(`Aplicar as previsões do Power BI (Cambuí · Safra, Plantio e Soja) em ${toApply.length} frota(s) do sistema?\n\nAs datas que você já preencheu manualmente serão mantidas.`)) return;
+
+  const patches = stored(PATCH_KEY, {});
+  const additions = stored(NEW_KEY, {});
+  let additionsChanged = false;
+  let updatedCount = 0;
+
+  toApply.forEach(row => {
+    const rec = findRecord(row.module, row.id);
+    const pbi = pbiByFleet[String(row.frota || "").trim()]?.lista?.[0];
+    if (!rec || !pbi) return;
+    const nextValues = {};
+    if (!rec.previsaoEntrega && pbi.previsaoEntrega) nextValues.previsaoEntrega = pbi.previsaoEntrega;
+    if (!rec.inicio && pbi.inicioPlan) nextValues.inicio = pbi.inicioPlan;
+    if (!rec.fim && pbi.fimPlan) nextValues.fim = pbi.fimPlan;
+    if (!rec.dias && pbi.diasPlan) nextValues.dias = String(pbi.diasPlan);
+    if (pbi.atividade && rec.atividadePowerBi !== pbi.atividade) nextValues.atividadePowerBi = pbi.atividade;
+    if (!Object.keys(nextValues).length) return;
+
+    patches[row.id] = { ...(patches[row.id] || {}), ...nextValues };
+    Object.assign(rec, nextValues);
+    const added = (additions[row.module] || []).find(item => item.id === row.id);
+    if (added) { Object.assign(added, nextValues, { updatedAt: new Date().toISOString() }); additionsChanged = true; }
+    updatedCount += 1;
+  });
+
+  if (!updatedCount) return toast("Nenhuma atualização pendente.");
+  save(PATCH_KEY, patches);
+  if (additionsChanged) save(NEW_KEY, additions);
+  audit("Atualização", "curvaS", { id: "powerbi-cambui-sync", frota: "Power BI · CAMBUÍ" }, `${updatedCount} frota(s) atualizadas com previsões do Power BI (Safra, Plantio e Soja)`);
+  toast(`${updatedCount} frota(s) atualizadas com as previsões do Power BI (Cambuí) e sincronizadas com o Firebase.`, 4500);
+  render();
 }
 
 function renderSCurveSvg(rows) {
@@ -260,22 +321,33 @@ function renderSCurveSvg(rows) {
 
 function renderCurvaS() {
   const all = curvaSRows();
+  const pbiMeta = state.powerBiForecasts;
+  const pbiMatched = all.filter(r => r.pbiLinked).length;
+  const pbiPendingSave = all.filter(r => r.pbiHasNewerForecast).length;
   const withForecast = all.filter(r => r.hasForecast).length;
   const withoutForecast = all.length - withForecast;
   const doneCount = all.filter(r => r.statusNorm === "Concluído").length;
   const lateCount = all.filter(r => r.isLate).length;
   const donePct = all.length ? Math.round((doneCount / all.length) * 100) : 0;
+  const isPowerBiTab = state.curvaSTab === "powerbi";
+
+  const activityCounts = { "1. SOJA": 0, "2. PLANTIO": 0, "SAFRA": 0 };
+  all.forEach(r => { if (r.atividade in activityCounts) activityCounts[r.atividade]++; });
 
   const query = slug(state.query);
-  const filtered = all.filter(row => {
+  const activityScoped = all.filter(row => {
     if (state.curvaSModule !== "Todos" && row.module !== state.curvaSModule) return false;
+    if (state.curvaSActivity !== "Todas" && row.atividade !== state.curvaSActivity) return false;
+    return true;
+  });
+  const filtered = activityScoped.filter(row => {
     if (state.curvaSFilter === "Sem previsão" && row.hasForecast) return false;
     if (state.curvaSFilter === "Com previsão" && !row.hasForecast) return false;
     if (state.curvaSFilter === "Atrasadas" && !row.isLate) return false;
     if (state.curvaSFilter === "Em andamento" && row.statusNorm !== "Em andamento") return false;
     if (state.curvaSFilter === "Concluídas" && row.statusNorm !== "Concluído") return false;
     if (!query) return true;
-    return slug(`${row.frota} ${row.identificacao} ${row.moduleLabel} ${row.status} ${row.localizacao} ${row.pendencias}`).includes(query);
+    return slug(`${row.frota} ${row.identificacao} ${row.moduleLabel} ${row.atividade} ${row.status} ${row.localizacao} ${row.pendencias}`).includes(query);
   });
 
   const pageSize = Number(state.pageSize) || 25;
@@ -285,40 +357,49 @@ function renderCurvaS() {
 
   const moduleCounts = new Map();
   all.forEach(r => moduleCounts.set(r.module, (moduleCounts.get(r.module) || 0) + 1));
+  const pbiSyncedLabel = pbiMeta?.syncedAt ? new Date(pbiMeta.syncedAt).toLocaleString("pt-BR") : "não sincronizado";
 
-  return `${pageHeading(MODULES.curvaS.title, MODULES.curvaS.description)}
-    <div class="metrics">
-      <article class="metric"><span class="label">Frotas monitoradas</span><strong>${all.length}</strong><small>integradas das ${MAINTENANCE_MODULES.length} páginas de reformas</small></article>
-      <article class="metric"><span class="label">Com previsão definida</span><strong>${withForecast}</strong><small>${withoutForecast} ainda sem data de previsão</small></article>
-      <article class="metric"><span class="label">Concluídas (Realizado)</span><strong>${doneCount}</strong><small>${donePct}% do cronograma geral</small></article>
-      <article class="metric ${lateCount ? "danger" : ""}"><span class="label">Previsões atrasadas</span><strong>${lateCount}</strong><small>com data vencida e não concluídas</small></article>
-    </div>
-    <section class="panel" style="margin-bottom:18px">
+  const tabBody = isPowerBiTab
+    ? `<div class="pbi-banner"><div><strong>Painel Power BI · Vale do Verdão Entressafra 2026/2027 (Unidade CAMBUÍ)</strong><small>Última extração de previsões: ${escapeHtml(pbiSyncedLabel)} · ${pbiMatched} frotas vinculadas ao sistema (Safra: ${activityCounts["SAFRA"]} · Plantio: ${activityCounts["2. PLANTIO"]} · Soja: ${activityCounts["1. SOJA"]})</small></div><div class="radio-inline-actions">${pbiMatched ? `<button type="button" class="secondary-button" data-curvas-apply-pbi>↻ Gravar previsões nas páginas</button>` : ""}<a class="primary-button" href="${POWERBI_EMBED_URL}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Abrir em nova aba ↗</a></div></div><div class="pbi-embed-wrap"><iframe class="pbi-embed-frame" src="${POWERBI_EMBED_URL}" title="Power BI Entressafra 2026/2027" allowfullscreen="true"></iframe></div>`
+    : `${pbiMeta ? `<div class="pbi-banner"><div><strong>Previsões Power BI · Unidade CAMBUÍ integradas</strong><small>Atualizado em ${escapeHtml(pbiSyncedLabel)} · ${pbiMatched} frotas encontradas (Safra: ${activityCounts["SAFRA"]} · Plantio: ${activityCounts["2. PLANTIO"]} · Soja: ${activityCounts["1. SOJA"]})${pbiPendingSave ? ` · ${pbiPendingSave} prontas para gravar nas páginas acima` : ""}</small></div><button type="button" class="primary-button" data-curvas-apply-pbi>↻ Gravar previsões do Power BI nas frotas</button></div>` : ""}
       <div class="panel-header">
-        <div><h3>Curva S · Planejado (Previsão) × Realizado</h3><p>Atualizada automaticamente conforme você preenche previsões ou conclui reformas aqui ou nas páginas acima.</p></div>
-        <span class="badge">${withForecast} de ${all.length} programadas</span>
+        <div><h3>Curva S · Planejado (Previsão) × Realizado${state.curvaSActivity !== "Todas" ? ` · ${escapeHtml(state.curvaSActivity)}` : ""}</h3><p>Atualizada automaticamente com as previsões de Cambuí (Safra, Plantio e Soja) e edições feitas nas páginas acima.</p></div>
+        <span class="badge">${activityScoped.filter(r => r.hasForecast).length} de ${activityScoped.length} programadas</span>
       </div>
-      ${renderSCurveSvg(state.curvaSModule === "Todos" ? all : all.filter(r => r.module === state.curvaSModule))}
-    </section>
-    <section class="panel">
-      <div class="panel-header">
-        <div><h3>Programação e previsões por frota</h3><p>Clique em <b>Previsão</b> para editar datas, situação ou pendências — a alteração atualiza automaticamente a página de origem.</p></div>
+      ${renderSCurveSvg(activityScoped)}
+      <div class="toolbar">
+        <label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar frota, atividade, página ou pendência..."></label>
+        <label class="field-inline"><span>Página</span><select data-curvas-module><option value="Todos">Todas as páginas (${all.length})</option>${MAINTENANCE_MODULES.map(m => `<option value="${m}" ${state.curvaSModule === m ? "selected" : ""}>${escapeHtml(MODULES[m].label)} (${moduleCounts.get(m) || 0})</option>`).join("")}</select></label>
+        <div class="axiagro-filters">${["Todas", "1. SOJA", "2. PLANTIO", "SAFRA"].map(act => `<button class="filter-chip ${state.curvaSActivity === act ? "active" : ""}" data-curvas-activity="${escapeHtml(act)}">${act === "Todas" ? "Todas atividades" : `${escapeHtml(act)} (${activityCounts[act] || 0})`}</button>`).join("")}</div>
+      </div>
+      <div class="toolbar" style="padding-top:0">
+        <div class="axiagro-filters">${["Todos", "Com previsão", "Sem previsão", "Atrasadas", "Em andamento", "Concluídas"].map(v => `<button class="filter-chip ${state.curvaSFilter === v ? "active" : ""}" data-curvas-filter="${escapeHtml(v)}">${escapeHtml(v)}</button>`).join("")}</div>
+        <span class="spacer"></span>
         <span class="badge">${filtered.length} frotas</span>
       </div>
-      <div class="toolbar">
-        <label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar frota, página, localização ou pendência..."></label>
-        <label class="field-inline"><span>Página</span><select data-curvas-module><option value="Todos">Todas as páginas (${all.length})</option>${MAINTENANCE_MODULES.map(m => `<option value="${m}" ${state.curvaSModule === m ? "selected" : ""}>${escapeHtml(MODULES[m].label)} (${moduleCounts.get(m) || 0})</option>`).join("")}</select></label>
-        <div class="axiagro-filters">${["Todos", "Sem previsão", "Com previsão", "Atrasadas", "Em andamento", "Concluídas"].map(v => `<button class="filter-chip ${state.curvaSFilter === v ? "active" : ""}" data-curvas-filter="${escapeHtml(v)}">${escapeHtml(v)}</button>`).join("")}</div>
-      </div>
-      <div class="table-wrap"><table><thead><tr><th>Frota</th><th>Página de origem</th><th>Situação</th><th>Previsão</th><th>Início</th><th>Fim</th><th>Localização</th><th>Pendências</th><th>Ação</th></tr></thead><tbody>
+      <div class="table-wrap"><table><thead><tr><th>Frota</th><th>Página de origem</th><th>Atividade (PBI)</th><th>Situação</th><th>Previsão (Fim)</th><th>Início</th><th>Dias</th><th>Localização</th><th>Pendências</th><th>Ação</th></tr></thead><tbody>
         ${visible.length ? visible.map(row => {
           const forecastCell = row.previsaoEntrega
             ? `<span class="badge ${row.isLate ? "danger" : row.isSoon ? "pending" : "done"}">${formatValue(row.previsaoEntrega, "previsaoEntrega")}</span>`
             : `<span class="badge">Sem previsão</span>`;
-          return `<tr><td><strong>${escapeHtml(row.frota || "—")}</strong>${row.identificacao ? `<small class="table-subline">${escapeHtml(row.identificacao)}</small>` : ""}</td><td><button type="button" class="stock-quick-btn" data-route="${escapeHtml(row.module)}" title="Ir para ${escapeHtml(row.moduleLabel)}">${escapeHtml(row.moduleLabel)}</button></td><td>${badge(row.status || row.statusNorm)}</td><td>${forecastCell}</td><td>${formatValue(row.inicio, "inicio")}</td><td>${formatValue(row.fim, "fim")}</td><td>${escapeHtml(row.localizacao || "—")}</td><td><span class="cell-truncate" title="${escapeHtml(row.pendencias)}">${escapeHtml(row.pendencias || "—")}</span></td><td><button type="button" class="stock-quick-btn primary" data-curvas-edit="${escapeHtml(row.module)}|${escapeHtml(row.id)}">✎ Previsão</button></td></tr>`;
-        }).join("") : `<tr><td colspan="9"><div class="empty-state"><strong>Nenhuma frota encontrada</strong>Ajuste os filtros ou a busca para visualizar as frotas.</div></td></tr>`}
+          return `<tr><td><strong>${escapeHtml(row.frota || "—")}</strong>${row.identificacao ? `<small class="table-subline">${escapeHtml(row.identificacao)}</small>` : ""}</td><td><button type="button" class="stock-quick-btn" data-route="${escapeHtml(row.module)}" title="Ir para ${escapeHtml(row.moduleLabel)}">${escapeHtml(row.moduleLabel)}</button></td><td>${powerBiActivityBadge(row.atividade)}</td><td>${badge(row.status || row.statusNorm)}</td><td>${forecastCell}</td><td>${formatValue(row.inicio, "inicio")}</td><td>${row.diasPlan !== "" && row.diasPlan !== undefined ? `${escapeHtml(row.diasPlan)}d` : "—"}</td><td>${escapeHtml(row.localizacao || "—")}</td><td><span class="cell-truncate" title="${escapeHtml(row.pendencias)}">${escapeHtml(row.pendencias || "—")}</span></td><td><button type="button" class="stock-quick-btn primary" data-curvas-edit="${escapeHtml(row.module)}|${escapeHtml(row.id)}">✎ Previsão</button></td></tr>`;
+        }).join("") : `<tr><td colspan="10"><div class="empty-state"><strong>Nenhuma frota encontrada</strong>Ajuste os filtros de atividade, página ou busca.</div></td></tr>`}
       </tbody></table></div>
-      <div class="table-footer"><span>Exibindo ${filtered.length ? (state.page - 1) * pageSize + 1 : 0}–${Math.min(state.page * pageSize, filtered.length)} de ${filtered.length}</span><div class="pagination"><select data-page-size>${[25, 50, 100].map(size => `<option value="${size}" ${pageSize === size ? "selected" : ""}>${size}/pág</option>`).join("")}</select><button data-page="${state.page - 1}" ${state.page <= 1 ? "disabled" : ""}>‹</button><span class="badge">${state.page} / ${pages}</span><button data-page="${state.page + 1}" ${state.page >= pages ? "disabled" : ""}>›</button></div></div>
+      <div class="table-footer"><span>Exibindo ${filtered.length ? (state.page - 1) * pageSize + 1 : 0}–${Math.min(state.page * pageSize, filtered.length)} de ${filtered.length}</span><div class="pagination"><select data-page-size>${[25, 50, 100].map(size => `<option value="${size}" ${pageSize === size ? "selected" : ""}>${size}/pág</option>`).join("")}</select><button data-page="${state.page - 1}" ${state.page <= 1 ? "disabled" : ""}>‹</button><span class="badge">${state.page} / ${pages}</span><button data-page="${state.page + 1}" ${state.page >= pages ? "disabled" : ""}>›</button></div></div>`;
+
+  return `${pageHeading(MODULES.curvaS.title, MODULES.curvaS.description)}
+    <div class="metrics">
+      <article class="metric"><span class="label">Frotas monitoradas</span><strong>${all.length}</strong><small>${pbiMatched} vinculadas ao Power BI (Cambuí)</small></article>
+      <article class="metric"><span class="label">Com previsão definida</span><strong>${withForecast}</strong><small>${withoutForecast} ainda sem data de previsão</small></article>
+      <article class="metric"><span class="label">Concluídas (Realizado)</span><strong>${doneCount}</strong><small>${donePct}% do cronograma geral</small></article>
+      <article class="metric ${lateCount ? "danger" : ""}"><span class="label">Previsões atrasadas</span><strong>${lateCount}</strong><small>com data vencida e não concluídas</small></article>
+    </div>
+    <section class="panel axiagro-panel">
+      <div class="subnav">
+        <button class="${!isPowerBiTab ? "active" : ""}" data-curvas-tab="programacao"><span>⌇</span><div><strong>Programação e previsões (Cambuí)</strong><small>Safra (${activityCounts["SAFRA"]}) · Plantio (${activityCounts["2. PLANTIO"]}) · Soja (${activityCounts["1. SOJA"]})</small></div></button>
+        <button class="${isPowerBiTab ? "active" : ""}" data-curvas-tab="powerbi"><span>◫</span><div><strong>Painel Power BI (ao vivo)</strong><small>Relatório oficial Vale do Verdão 2026/2027</small></div></button>
+      </div>
+      ${tabBody}
     </section>`;
 }
 
@@ -1451,8 +1532,11 @@ function bindViewEvents() {
   $$('[data-notifications-clear-all]', $("#app")).forEach(button => button.addEventListener("click", clearAllNotifications));
   $$('[data-notification-delete]', $("#app")).forEach(button => button.addEventListener("click", () => deleteNotificationEntry(button.dataset.notificationDelete)));
   $("[data-curvas-module]")?.addEventListener("change", event => { state.curvaSModule = event.target.value; state.page = 1; render(); });
+  $$('[data-curvas-tab]').forEach(button => button.addEventListener("click", () => { state.curvaSTab = button.dataset.curvasTab; render(); }));
+  $$('[data-curvas-activity]').forEach(button => button.addEventListener("click", () => { state.curvaSActivity = button.dataset.curvasActivity; state.page = 1; render(); }));
   $$('[data-curvas-filter]').forEach(button => button.addEventListener("click", () => { state.curvaSFilter = button.dataset.curvasFilter; state.page = 1; render(); }));
   $$('[data-curvas-edit]').forEach(button => button.addEventListener("click", () => { const [mod, id] = button.dataset.curvasEdit.split("|"); openCurvaSDialog(mod, id); }));
+  $$('[data-curvas-apply-pbi]').forEach(button => button.addEventListener("click", () => applyPowerBiForecastsToSystem()));
   $$('[data-axiagro-filter]').forEach(button => button.addEventListener("click", () => { state.axiagroFilter=button.dataset.axiagroFilter; render(); }));
   $$('[data-axiagro-front]').forEach(button => button.addEventListener("click", () => { state.axiagroFront=button.getAttribute("data-axiagro-front") || "Todas"; state.selectedAxiagroInstallation=null; render(); }));
   $("[data-axiagro-new]")?.addEventListener("click", event => openForm(event.currentTarget.dataset.axiagroNew));
@@ -2167,8 +2251,8 @@ function deleteSelected() {
 function csvValue(value) { return `"${String(value ?? "").replace(/"/g, '""')}"`; }
 function exportCsv(module) {
   if (module === "curvaS") {
-    const columns = ["frota", "moduleLabel", "status", "previsaoEntrega", "inicio", "fim", "localizacao", "pendencias"];
-    const labels = { frota: "Frota", moduleLabel: "Página de origem", status: "Situação", previsaoEntrega: "Previsão de entrega", inicio: "Início", fim: "Fim", localizacao: "Localização", pendencias: "Pendências" };
+    const columns = ["frota", "moduleLabel", "atividade", "status", "previsaoEntrega", "inicio", "fim", "diasPlan", "localizacao", "pendencias"];
+    const labels = { frota: "Frota", moduleLabel: "Página de origem", atividade: "Atividade (Power BI)", status: "Situação", previsaoEntrega: "Previsão de entrega", inicio: "Início", fim: "Fim", diasPlan: "Dias planejados", localizacao: "Localização", pendencias: "Pendências" };
     const rows = curvaSRows();
     const csv = "\ufeff" + [columns.map(column => csvValue(labels[column])).join(";"), ...rows.map(row => columns.map(column => csvValue(row[column])).join(";"))].join("\r\n");
     download(new Blob([csv], { type: "text/csv;charset=utf-8" }), `curva-s-previsoes-${new Date().toISOString().slice(0, 10)}.csv`);
@@ -2467,6 +2551,7 @@ async function init() {
       state.data = await response.json();
     }
     try { const fleetResponse = await fetch("frotas_busca.json"); if (fleetResponse.ok) state.data.modules.frotasBusca = await fleetResponse.json(); } catch { state.data.modules.frotasBusca = []; }
+    try { const pbiResponse = await fetch("previsoes_powerbi.json?v=" + Date.now(), { cache: "no-store" }); if (pbiResponse.ok) state.powerBiForecasts = await pbiResponse.json(); } catch { state.powerBiForecasts = null; }
     await Promise.race([window.firebaseSyncReady || Promise.resolve(false), new Promise(resolve => setTimeout(() => resolve(false), 5000))]);
     applyLocalChanges();
     ensureAxiagroPhoneStock();
