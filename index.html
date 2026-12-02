@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261202-2">
+  <link rel="stylesheet" href="styles.css?v=20261202-7">
 </head>
 <body>
   <div class="app-shell">
@@ -226,6 +226,23 @@
     </form>
   </dialog>
 
+  <dialog id="curvaSDialog" class="dialog">
+    <form method="dialog" id="curvaSForm">
+      <div class="dialog-header"><div><span class="eyebrow">CURVA S · PROGRAMAÇÃO E PREVISÃO</span><h2 id="curvaSDialogTitle">Atualizar previsão da frota</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
+      <div class="dialog-body"><div class="form-grid">
+        <div class="form-field"><label for="curvaSFleet">Frota</label><input id="curvaSFleet" readonly></div>
+        <div class="form-field"><label for="curvaSCategory">Página de origem</label><input id="curvaSCategory" readonly></div>
+        <div class="form-field"><label for="curvaSStatus">Situação</label><select id="curvaSStatus" name="status"><option value="PENDENTE">PENDENTE</option><option value="EM ANDAMENTO">EM ANDAMENTO</option><option value="AG. MANUTENÇÃO">AG. MANUTENÇÃO</option><option value="FEITO">FEITO</option><option value="FEITO (C/ Pend)">FEITO (C/ Pend)</option></select></div>
+        <div class="form-field"><label for="curvaSForecast">Previsão de entrega</label><input id="curvaSForecast" name="previsaoEntrega" type="date"></div>
+        <div class="form-field"><label for="curvaSStart">Data de início</label><input id="curvaSStart" name="inicio" type="date"></div>
+        <div class="form-field"><label for="curvaSEnd">Data de término / fim</label><input id="curvaSEnd" name="fim" type="date"></div>
+        <div class="form-field wide"><label for="curvaSLocation">Localização</label><input id="curvaSLocation" name="localizacao" placeholder="Ex.: Oficina, Base, Campo"></div>
+        <div class="form-field wide"><label for="curvaSPendings">Pendências / considerações</label><textarea id="curvaSPendings" name="pendencias" placeholder="Detalhes da programação, peças aguardadas ou observações"></textarea></div>
+      </div><div class="return-guidance">As alterações salvas aqui atualizam <strong>automaticamente a página de origem da frota</strong> (e vice-versa).</div></div>
+      <div class="dialog-footer"><div class="spacer"></div><button value="cancel" class="secondary-button">Cancelar</button><button type="submit" value="default" class="primary-button">Salvar previsão</button></div>
+    </form>
+  </dialog>
+
   <dialog id="importBackupDialog" class="dialog import-backup-dialog">
     <form method="dialog" id="importBackupForm">
       <div class="dialog-header"><div><span class="eyebrow">BACKUP DOS DADOS</span><h2>Importar backup</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
@@ -249,8 +266,8 @@
   </dialog>
 
   <script>window.firebaseSyncReady = new Promise(resolve => window.__resolveFirebaseSync = resolve); window.firebaseAuthReady = new Promise(resolve => window.__resolveFirebaseAuth = resolve);</script>
-  <script type="module" src="firebase-sync.js?v=20261202-2"></script>
+  <script type="module" src="firebase-sync.js?v=20261202-5"></script>
   <script src="data.js?v=20261202-3" defer></script>
-  <script src="app.js?v=20261202-4" defer></script>
+  <script src="app.js?v=20261202-7" defer></script>
 </body>
 </html>

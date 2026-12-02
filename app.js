@@ -22,8 +22,8 @@ const MODULES = {
   axiagroEstoque: { label: "AXIAGRO · Estoque", title: "Estoque AXIAGRO", key: "equipamento", columns: ["equipamento", "modelo", "quantidade"] },
   frotasBusca: { label: "Busca Frota · Usina", icon: "▦", group: "Cadastros", title: "Frotas cadastradas da usina", description: "Base oficial da Busca Frota para seleção segura de equipamentos.", key: "frota", columns: ["numeroEquipamento", "numeroFrota", "equipamento", "modelo", "ano", "placa", "chassi", "situacao", "grupo", "departamento", "empresa"] },
   funcionarios: { label: "Distribuição de funcionários", icon: "♙", group: "Controles", title: "Distribuição de funcionários", description: "Cadastro e distribuição da equipe agrícola por local de trabalho.", key: "cadastro", columns: ["cadastro", "nome", "cargo", "local", "area", "admissao", "situacao", "observacao"] },
-  curvaS: { label: "Curva S e cronograma", icon: "⌇", group: "Controles", title: "Curva S e cronograma", description: "Planejado, realizado, manutenção, previsões e datas de execução.", key: "frota", columns: ["frota", "grupo", "funcao", "planejado", "realizado", "emManutencao", "previsao", "consideracoes", "inicioPlanejado", "fimPlanejado"] },
-  activity: { label: "Histórico de alterações", icon: "↻", group: "Dados", title: "Histórico de alterações", description: "Registro local das inclusões, edições e exclusões realizadas no sistema." },
+  curvaS: { label: "Curva S e cronograma", icon: "⌇", group: "Controles", title: "Curva S e previsões", description: "Todas as frotas das páginas de reformas e plantio com programação e previsão sincronizadas nos dois sentidos.", key: "frota", columns: ["frota", "grupo", "funcao", "status", "previsaoEntrega", "inicio", "fim", "localizacao", "pendencias"] },
+  activity: { label: "Notificações e histórico", icon: "↻", group: "Dados", title: "Central de notificações e alterações", description: "Veja em tempo real o que foi alterado, quais campos mudaram e quem realizou cada ação." },
   raw: { label: "Planilha original", icon: "⊞", group: "Dados", title: "Consulta da planilha original", description: "Todos os dados importados, organizados por aba e linha para conferência." }
 };
 
@@ -49,7 +49,7 @@ const LABELS = {
   ,tipoEquipamento: "Equipamento GPS", identificadorGps: "Identificação GPS", localTrabalho: "Local de trabalho", situacaoGps: "Situação", dataInstalacao: "Data da instalação", quebradoAguardando: "Quebrado / aguardando aprovação"
 };
 
-const state = { data: null, route: "dashboard", query: "", status: "Todos", company: "Todas", page: 1, pageSize: 25, sortBy: "", sortDir: "asc", selected: null, rawSheet: null, viewMode: "table", documentFilter: "Todos", documentView: "cards", axiagroTab: "instalacoes", axiagroFilter: "Todos", axiagroFront: "Todas", selectedAxiagroInstallation: null, employeeLocation: "Todos", employeeView: "locations", selectedTeam: null, teamQuery: "", teamStatus: "Todas", gpsTypeFilter: "Todos", purchaseOrderFilter: "Todos", radioTab: "controle", radioFilter: "Todos" };
+const state = { data: null, route: "dashboard", query: "", status: "Todos", company: "Todas", page: 1, pageSize: 25, sortBy: "", sortDir: "asc", selected: null, rawSheet: null, viewMode: "table", documentFilter: "Todos", documentView: "cards", axiagroTab: "instalacoes", axiagroFilter: "Todos", axiagroFront: "Todas", selectedAxiagroInstallation: null, employeeLocation: "Todos", employeeView: "locations", selectedTeam: null, teamQuery: "", teamStatus: "Todas", gpsTypeFilter: "Todos", purchaseOrderFilter: "Todos", radioTab: "controle", radioFilter: "Todos", notificationTab: "others", activityUser: "Todos", activityModule: "Todos", activityAction: "Todas", curvaSModule: "Todos", curvaSFilter: "Todos" };
 const PATCH_KEY = "entressafra-v1-patches";
 const NEW_KEY = "entressafra-v1-new";
 const DELETE_KEY = "entressafra-v1-deleted";
@@ -132,16 +132,246 @@ function navigate(route) {
   state.page = 1; state.status = "Todos"; state.rawSheet = null; state.sortBy = ""; state.sortDir = "asc";
   if (previousRoute !== state.route) {
     state.documentFilter = "Todos";
-    if (["caminhoesInfo","tacografos","gpsMonitoramento","axiagro","radios"].includes(previousRoute) || ["caminhoesInfo","tacografos","gpsMonitoramento","axiagro","radios"].includes(state.route)) state.query = "";
+    if (["caminhoesInfo","tacografos","gpsMonitoramento","axiagro","radios","curvaS"].includes(previousRoute) || ["caminhoesInfo","tacografos","gpsMonitoramento","axiagro","radios","curvaS"].includes(state.route)) state.query = "";
   }
   location.hash = state.route;
   nav(); render();
   $("#sidebar").classList.remove("open");
 }
 
+const MAINTENANCE_MODULES = ["plantio", "caminhoesReforma", "carretasReforma", "colhedoras", "tratores", "transbordos", "vivencias", "cci"];
 function allMaintenance() {
-  const keys = ["plantio", "caminhoesReforma", "carretasReforma", "colhedoras", "tratores", "transbordos", "vivencias", "cci"];
-  return keys.flatMap(module => state.data.modules[module].map(row => ({ ...row, _module: module })));
+  return MAINTENANCE_MODULES.flatMap(module => (state.data.modules[module] || []).map(row => ({ ...row, _module: module })));
+}
+
+function curvaSRows() {
+  const legacyByFleet = new Map();
+  (state.data.modules.curvaS || []).forEach(item => {
+    const key = String(item.frota || "").trim();
+    if (key && !legacyByFleet.has(key)) legacyByFleet.set(key, item);
+  });
+  const today = new Date(); today.setHours(12, 0, 0, 0);
+  return allMaintenance().map(row => {
+    const fleetKey = String(row.frota || "").trim();
+    const legacy = fleetKey ? legacyByFleet.get(fleetKey) : null;
+    const previsaoEntrega = row.previsaoEntrega || legacy?.previsao || legacy?.fimPlanejado || "";
+    const inicio = row.inicio || legacy?.inicioPlanejado || legacy?.entrada || "";
+    const fim = row.fim || legacy?.saida || "";
+    const statusNorm = normalizeStatus(row);
+    const forecastDate = parseDate(previsaoEntrega || fim);
+    const isLate = Boolean(forecastDate && statusNorm !== "Concluído" && forecastDate < today);
+    const isSoon = Boolean(forecastDate && statusNorm !== "Concluído" && !isLate && Math.ceil((forecastDate - today) / 86400000) <= 7);
+    return {
+      id: row.id,
+      module: row._module,
+      moduleLabel: MODULES[row._module]?.label || row._module,
+      frota: row.frota || "",
+      identificacao: row.placa || row.equipamento || row.funcao || "",
+      status: row.status || "",
+      statusNorm,
+      previsaoEntrega,
+      inicio,
+      fim,
+      localizacao: row.localizacao || row.frente || "",
+      pendencias: row.pendencias || legacy?.consideracoes || "",
+      hasForecast: Boolean(forecastDate),
+      isLate,
+      isSoon
+    };
+  });
+}
+
+function renderSCurveSvg(rows) {
+  const dated = rows.map(row => ({ row, date: parseDate(row.previsaoEntrega || row.fim) })).filter(item => item.date);
+  if (dated.length < 2) {
+    return `<div class="empty-state"><strong>Preencha as previsões de entrega para montar a Curva S</strong>Clique em <b>Previsão</b> em qualquer frota abaixo para programar datas e visualizar a evolução planejada × realizada.</div>`;
+  }
+  const bucketMap = new Map();
+  dated.forEach(({ row, date }) => {
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    const label = date.toLocaleDateString("pt-BR", { month: "short", year: "2-digit" });
+    const entry = bucketMap.get(key) || { key, label, planned: 0, actual: 0 };
+    entry.planned += 1;
+    if (row.statusNorm === "Concluído") entry.actual += 1;
+    bucketMap.set(key, entry);
+  });
+  const periods = [...bucketMap.values()].sort((a, b) => a.key.localeCompare(b.key));
+  let accPlanned = 0, accActual = 0;
+  const points = periods.map(p => {
+    accPlanned += p.planned;
+    accActual += p.actual;
+    return { ...p, accPlanned, accActual };
+  });
+  const totalBase = Math.max(accPlanned, 1);
+  const W = 760, H = 200, padL = 42, padR = 18, padT = 18, padB = 30;
+  const innerW = W - padL - padR, innerH = H - padT - padB;
+  const xFor = i => padL + (points.length === 1 ? innerW / 2 : (i / (points.length - 1)) * innerW);
+  const yFor = val => padT + innerH - (val / totalBase) * innerH;
+  const plannedPath = points.map((p, i) => `${i === 0 ? "M" : "L"}${xFor(i).toFixed(1)},${yFor(p.accPlanned).toFixed(1)}`).join(" ");
+  const actualPath = points.map((p, i) => `${i === 0 ? "M" : "L"}${xFor(i).toFixed(1)},${yFor(p.accActual).toFixed(1)}`).join(" ");
+  const actualArea = `${actualPath} L${xFor(points.length - 1).toFixed(1)},${(padT + innerH).toFixed(1)} L${xFor(0).toFixed(1)},${(padT + innerH).toFixed(1)} Z`;
+  const yTicks = [0, 0.25, 0.5, 0.75, 1];
+  const maxLabels = Math.max(1, Math.floor(innerW / 58));
+  const labelStep = Math.max(1, Math.ceil(points.length / maxLabels));
+  return `<div class="scurve-chart-box">
+    <div class="scurve-legend">
+      <span><i class="planned"></i>Planejado acumulado (${accPlanned} frotas com previsão)</span>
+      <span><i class="actual"></i>Realizado acumulado (${accActual} concluídas)</span>
+    </div>
+    <svg class="scurve-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico Curva S planejado versus realizado">
+      ${yTicks.map(t => {
+        const y = (padT + innerH - t * innerH).toFixed(1);
+        const val = Math.round(t * totalBase);
+        return `<line class="scurve-grid-line" x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}"></line><text class="scurve-axis-label" x="${padL - 8}" y="${Number(y) + 3}" text-anchor="end">${val}</text>`;
+      }).join("")}
+      <path class="scurve-area-actual" d="${actualArea}"></path>
+      <path class="scurve-line-planned" d="${plannedPath}"></path>
+      <path class="scurve-line-actual" d="${actualPath}"></path>
+      ${points.map((p, i) => {
+        const x = xFor(i).toFixed(1);
+        const yp = yFor(p.accPlanned).toFixed(1);
+        const ya = yFor(p.accActual).toFixed(1);
+        const showLabel = i % labelStep === 0 || i === points.length - 1;
+        return `<circle class="scurve-point-planned" cx="${x}" cy="${yp}" r="3.6"><title>${escapeHtml(p.label)} · Planejado acumulado: ${p.accPlanned}</title></circle>
+          <circle class="scurve-point-actual" cx="${x}" cy="${ya}" r="3.6"><title>${escapeHtml(p.label)} · Realizado acumulado: ${p.accActual}</title></circle>
+          ${showLabel ? `<text class="scurve-axis-label" x="${x}" y="${H - 8}" text-anchor="middle">${escapeHtml(p.label)}</text>` : ""}`;
+      }).join("")}
+    </svg>
+  </div>`;
+}
+
+function renderCurvaS() {
+  const all = curvaSRows();
+  const withForecast = all.filter(r => r.hasForecast).length;
+  const withoutForecast = all.length - withForecast;
+  const doneCount = all.filter(r => r.statusNorm === "Concluído").length;
+  const lateCount = all.filter(r => r.isLate).length;
+  const donePct = all.length ? Math.round((doneCount / all.length) * 100) : 0;
+
+  const query = slug(state.query);
+  const filtered = all.filter(row => {
+    if (state.curvaSModule !== "Todos" && row.module !== state.curvaSModule) return false;
+    if (state.curvaSFilter === "Sem previsão" && row.hasForecast) return false;
+    if (state.curvaSFilter === "Com previsão" && !row.hasForecast) return false;
+    if (state.curvaSFilter === "Atrasadas" && !row.isLate) return false;
+    if (state.curvaSFilter === "Em andamento" && row.statusNorm !== "Em andamento") return false;
+    if (state.curvaSFilter === "Concluídas" && row.statusNorm !== "Concluído") return false;
+    if (!query) return true;
+    return slug(`${row.frota} ${row.identificacao} ${row.moduleLabel} ${row.status} ${row.localizacao} ${row.pendencias}`).includes(query);
+  });
+
+  const pageSize = Number(state.pageSize) || 25;
+  const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  if (state.page > pages) state.page = pages;
+  const visible = filtered.slice((state.page - 1) * pageSize, state.page * pageSize);
+
+  const moduleCounts = new Map();
+  all.forEach(r => moduleCounts.set(r.module, (moduleCounts.get(r.module) || 0) + 1));
+
+  return `${pageHeading(MODULES.curvaS.title, MODULES.curvaS.description)}
+    <div class="metrics">
+      <article class="metric"><span class="label">Frotas monitoradas</span><strong>${all.length}</strong><small>integradas das ${MAINTENANCE_MODULES.length} páginas de reformas</small></article>
+      <article class="metric"><span class="label">Com previsão definida</span><strong>${withForecast}</strong><small>${withoutForecast} ainda sem data de previsão</small></article>
+      <article class="metric"><span class="label">Concluídas (Realizado)</span><strong>${doneCount}</strong><small>${donePct}% do cronograma geral</small></article>
+      <article class="metric ${lateCount ? "danger" : ""}"><span class="label">Previsões atrasadas</span><strong>${lateCount}</strong><small>com data vencida e não concluídas</small></article>
+    </div>
+    <section class="panel" style="margin-bottom:18px">
+      <div class="panel-header">
+        <div><h3>Curva S · Planejado (Previsão) × Realizado</h3><p>Atualizada automaticamente conforme você preenche previsões ou conclui reformas aqui ou nas páginas acima.</p></div>
+        <span class="badge">${withForecast} de ${all.length} programadas</span>
+      </div>
+      ${renderSCurveSvg(state.curvaSModule === "Todos" ? all : all.filter(r => r.module === state.curvaSModule))}
+    </section>
+    <section class="panel">
+      <div class="panel-header">
+        <div><h3>Programação e previsões por frota</h3><p>Clique em <b>Previsão</b> para editar datas, situação ou pendências — a alteração atualiza automaticamente a página de origem.</p></div>
+        <span class="badge">${filtered.length} frotas</span>
+      </div>
+      <div class="toolbar">
+        <label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar frota, página, localização ou pendência..."></label>
+        <label class="field-inline"><span>Página</span><select data-curvas-module><option value="Todos">Todas as páginas (${all.length})</option>${MAINTENANCE_MODULES.map(m => `<option value="${m}" ${state.curvaSModule === m ? "selected" : ""}>${escapeHtml(MODULES[m].label)} (${moduleCounts.get(m) || 0})</option>`).join("")}</select></label>
+        <div class="axiagro-filters">${["Todos", "Sem previsão", "Com previsão", "Atrasadas", "Em andamento", "Concluídas"].map(v => `<button class="filter-chip ${state.curvaSFilter === v ? "active" : ""}" data-curvas-filter="${escapeHtml(v)}">${escapeHtml(v)}</button>`).join("")}</div>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>Frota</th><th>Página de origem</th><th>Situação</th><th>Previsão</th><th>Início</th><th>Fim</th><th>Localização</th><th>Pendências</th><th>Ação</th></tr></thead><tbody>
+        ${visible.length ? visible.map(row => {
+          const forecastCell = row.previsaoEntrega
+            ? `<span class="badge ${row.isLate ? "danger" : row.isSoon ? "pending" : "done"}">${formatValue(row.previsaoEntrega, "previsaoEntrega")}</span>`
+            : `<span class="badge">Sem previsão</span>`;
+          return `<tr><td><strong>${escapeHtml(row.frota || "—")}</strong>${row.identificacao ? `<small class="table-subline">${escapeHtml(row.identificacao)}</small>` : ""}</td><td><button type="button" class="stock-quick-btn" data-route="${escapeHtml(row.module)}" title="Ir para ${escapeHtml(row.moduleLabel)}">${escapeHtml(row.moduleLabel)}</button></td><td>${badge(row.status || row.statusNorm)}</td><td>${forecastCell}</td><td>${formatValue(row.inicio, "inicio")}</td><td>${formatValue(row.fim, "fim")}</td><td>${escapeHtml(row.localizacao || "—")}</td><td><span class="cell-truncate" title="${escapeHtml(row.pendencias)}">${escapeHtml(row.pendencias || "—")}</span></td><td><button type="button" class="stock-quick-btn primary" data-curvas-edit="${escapeHtml(row.module)}|${escapeHtml(row.id)}">✎ Previsão</button></td></tr>`;
+        }).join("") : `<tr><td colspan="9"><div class="empty-state"><strong>Nenhuma frota encontrada</strong>Ajuste os filtros ou a busca para visualizar as frotas.</div></td></tr>`}
+      </tbody></table></div>
+      <div class="table-footer"><span>Exibindo ${filtered.length ? (state.page - 1) * pageSize + 1 : 0}–${Math.min(state.page * pageSize, filtered.length)} de ${filtered.length}</span><div class="pagination"><select data-page-size>${[25, 50, 100].map(size => `<option value="${size}" ${pageSize === size ? "selected" : ""}>${size}/pág</option>`).join("")}</select><button data-page="${state.page - 1}" ${state.page <= 1 ? "disabled" : ""}>‹</button><span class="badge">${state.page} / ${pages}</span><button data-page="${state.page + 1}" ${state.page >= pages ? "disabled" : ""}>›</button></div></div>
+    </section>`;
+}
+
+function openCurvaSDialog(module, id) {
+  const row = curvaSRows().find(item => item.module === module && item.id === id);
+  if (!row) return;
+  const form = $("#curvaSForm");
+  form.reset();
+  form.dataset.module = module;
+  form.dataset.recordId = id;
+  const toDateInput = value => {
+    const d = parseDate(value);
+    return d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` : "";
+  };
+  $("#curvaSFleet").value = row.frota || "";
+  $("#curvaSCategory").value = row.moduleLabel || module;
+  const statusSelect = $("#curvaSStatus");
+  const currentStatus = row.status || "PENDENTE";
+  const statusOptions = [...new Set([currentStatus, "PENDENTE", "EM ANDAMENTO", "AG. MANUTENÇÃO", "FEITO", "FEITO (C/ Pend)"])].filter(Boolean);
+  statusSelect.innerHTML = statusOptions.map(v => `<option value="${escapeHtml(v)}" ${v === currentStatus ? "selected" : ""}>${escapeHtml(v)}</option>`).join("");
+  $("#curvaSForecast").value = toDateInput(row.previsaoEntrega);
+  $("#curvaSStart").value = toDateInput(row.inicio);
+  $("#curvaSEnd").value = toDateInput(row.fim);
+  $("#curvaSLocation").value = row.localizacao || "";
+  $("#curvaSPendings").value = row.pendencias || "";
+  $("#curvaSDialogTitle").textContent = `Previsão · Frota ${row.frota || ""}`;
+  $("#curvaSDialog").showModal();
+}
+
+function saveCurvaS(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const module = form.dataset.module;
+  const id = form.dataset.recordId;
+  const record = findRecord(module, id);
+  if (!record) return toast("Registro original da frota não encontrado.");
+  const raw = Object.fromEntries(new FormData(form).entries());
+  const values = {
+    status: raw.status || record.status || "",
+    statusNormalizado: normalizeStatus({ status: raw.status }),
+    previsaoEntrega: raw.previsaoEntrega || "",
+    inicio: raw.inicio || "",
+    fim: raw.fim || "",
+    localizacao: String(raw.localizacao || "").trim(),
+    pendencias: String(raw.pendencias || "").trim()
+  };
+  const startDate = parseDate(values.inicio);
+  const endDate = parseDate(values.fim);
+  if (startDate && endDate && endDate >= startDate) {
+    values.dias = String(Math.round((endDate - startDate) / 86400000));
+  }
+  const trackedFields = ["status", "previsaoEntrega", "inicio", "fim", "localizacao", "pendencias"];
+  const changes = trackedFields
+    .filter(field => String(record[field] ?? "") !== String(values[field] ?? ""))
+    .map(field => ({ field, before: String(record[field] ?? ""), after: String(values[field] ?? "") }));
+
+  const patches = stored(PATCH_KEY, {});
+  patches[id] = { ...(patches[id] || {}), ...values };
+  save(PATCH_KEY, patches);
+  Object.assign(record, values);
+
+  audit(
+    "Edição",
+    module,
+    record,
+    changes.length ? `Atualizado via Curva S (${changes.map(c => LABELS[c.field] || c.field).join(", ")})` : "Programação conferida via Curva S",
+    changes
+  );
+  $("#curvaSDialog").close();
+  toast(`Frota ${record.frota || ""} atualizada na Curva S e em ${MODULES[module]?.label || module}.`);
+  render();
 }
 
 function normalizeStatus(record) {
@@ -304,34 +534,215 @@ function renderDeadlines() {
     </div></section>`;
 }
 
+const DESKTOP_NOTIFICATIONS_KEY = "entressafra-v1-desktop-notifications";
+const LOCAL_CLIENT_ID_KEY = "entressafra-firebase-client-id";
+
 function audit(action, module, record, details = "", changes = []) {
   const log = stored(AUDIT_KEY, []);
   const user = window.FirebaseSync?.user;
-  log.unshift({ id: `${Date.now()}-${Math.random().toString(36).slice(2,8)}`, entityId: record?.id || "", action, module, record: record?.frota || record?.placa || record?.nome || record?.equipamento || record?.id || "Registro", details, changes, user: user?.email || "Usuário autenticado", userId: user?.uid || "", at: new Date().toISOString() });
+  log.unshift({
+    id: `${Date.now()}-${Math.random().toString(36).slice(2,8)}`,
+    entityId: record?.id || "",
+    action,
+    module,
+    record: record?.frota || record?.placa || record?.nome || record?.equipamento || record?.id || "Registro",
+    details,
+    changes,
+    user: user?.email || "Usuário autenticado",
+    userId: user?.uid || "",
+    clientId: localStorage.getItem(LOCAL_CLIENT_ID_KEY) || "",
+    at: new Date().toISOString()
+  });
   save(AUDIT_KEY, log.slice(0, 300));
+  renderNotificationCenter();
 }
 
 function notificationStorageKey(){return `entressafra-v1-notifications-seen-${window.FirebaseSync?.user?.uid||"guest"}`;}
 function readSeenNotifications(){try{return new Set(JSON.parse(localStorage.getItem(notificationStorageKey())||"[]").map(String))}catch{return new Set()}}
 function saveSeenNotifications(seen){localStorage.setItem(notificationStorageKey(),JSON.stringify([...seen].slice(-500)));}
-function relevantNotifications(){const userId=window.FirebaseSync?.user?.uid;return stored(AUDIT_KEY,[]).filter(item=>item.userId&&item.userId!==userId).sort((a,b)=>(Date.parse(b.at)||0)-(Date.parse(a.at)||0));}
+function isExternalAuditEntry(item) {
+  const userId = window.FirebaseSync?.user?.uid || "";
+  const localClientId = localStorage.getItem(LOCAL_CLIENT_ID_KEY) || "";
+  const diffUser = Boolean(item?.userId && userId && item.userId !== userId);
+  const diffClient = Boolean(item?.clientId && localClientId && item.clientId !== localClientId);
+  return diffUser || diffClient;
+}
+function allNotifications(){return stored(AUDIT_KEY,[]).slice().sort((a,b)=>(Date.parse(b.at)||0)-(Date.parse(a.at)||0));}
+function relevantNotifications(){return allNotifications().filter(isExternalAuditEntry);}
+function userInitials(userLabel) {
+  const clean = String(userLabel || "US").split("@")[0].replace(/[^a-zA-Z0-9]+/g, " ").trim();
+  const parts = clean.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  return (clean.slice(0, 2) || "US").toUpperCase();
+}
+function formatRelativeTime(iso) {
+  const ms = Date.parse(iso || "");
+  if (!ms) return "";
+  const diffMin = Math.max(0, Math.floor((Date.now() - ms) / 60000));
+  if (diffMin < 1) return "agora";
+  if (diffMin < 60) return `há ${diffMin} min`;
+  const diffHours = Math.floor(diffMin / 60);
+  if (diffHours < 24) return `há ${diffHours}h`;
+  return new Date(ms).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+}
+function desktopNotificationsEnabled() {
+  return typeof Notification !== "undefined" && Notification.permission === "granted" && localStorage.getItem(DESKTOP_NOTIFICATIONS_KEY) === "1";
+}
+async function toggleDesktopNotifications() {
+  if (typeof Notification === "undefined") { toast("Este navegador não suporta notificações na área de trabalho."); return; }
+  if (desktopNotificationsEnabled()) {
+    localStorage.setItem(DESKTOP_NOTIFICATIONS_KEY, "0");
+    toast("Alertas do navegador desativados.");
+    renderNotificationCenter();
+    if (state.route === "activity") render();
+    return;
+  }
+  const permission = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+  if (permission === "granted") {
+    localStorage.setItem(DESKTOP_NOTIFICATIONS_KEY, "1");
+    toast("Alertas do navegador ativados! Você será avisado quando alguém alterar um dado.");
+    try { new Notification("EntreSafra · Alertas ativos", { body: "Você receberá notificações sempre que alguém alterar registros no sistema." }); } catch {}
+  } else {
+    localStorage.setItem(DESKTOP_NOTIFICATIONS_KEY, "0");
+    toast("Permissão de notificação negada no navegador. Libere nas configurações do site.");
+  }
+  renderNotificationCenter();
+  if (state.route === "activity") render();
+}
+function openNotificationTarget(item) {
+  if (!item) return;
+  const seen = readSeenNotifications();
+  seen.add(String(item.id));
+  saveSeenNotifications(seen);
+  $("#notificationPopover")?.classList.add("hidden");
+  $("#notificationButton")?.setAttribute("aria-expanded", "false");
+  const route = MODULES[item.module] ? item.module : item.module?.startsWith("axiagro") ? "axiagro" : "activity";
+  navigate(route);
+  if (item.entityId && MODULES[item.module]?.columns) {
+    setTimeout(() => { if (findRecord(item.module, item.entityId)) openDetails(item.module, item.entityId); }, 80);
+  }
+}
+function summarizeChangeText(item) {
+  if (Array.isArray(item?.changes) && item.changes.length) {
+    return item.changes.slice(0, 2).map(ch => `${LABELS[ch.field] || ch.field}: ${ch.before || "(vazio)"} → ${ch.after || "(vazio)"}`).join(" · ");
+  }
+  return item?.details || "Alteração registrada";
+}
+function showLiveNotificationToast(item) {
+  const region = $("#toastRegion");
+  if (!region || !item) return;
+  const el = document.createElement("div");
+  el.className = "toast toast-alert";
+  el.innerHTML = `<strong>🔔 ${escapeHtml(item.user || "Outro usuário")} · ${escapeHtml(item.action || "Alteração")}</strong><span>${escapeHtml(item.record || "Registro")} · ${escapeHtml(MODULES[item.module]?.label || item.module || "Sistema")}</span><small>${escapeHtml(summarizeChangeText(item))}</small>`;
+  el.addEventListener("click", () => { el.remove(); openNotificationTarget(item); });
+  region.append(el);
+  setTimeout(() => el.remove(), 7000);
+}
+function notifyIncomingChanges(entries = []) {
+  const valid = (entries || []).filter(item => item?.id);
+  if (!valid.length) return;
+  valid.slice(0, 3).forEach(item => {
+    showLiveNotificationToast(item);
+    if (desktopNotificationsEnabled()) {
+      try {
+        const n = new Notification(`EntreSafra · ${item.user || "Alteração"}`, {
+          body: `${item.action} em ${item.record} (${MODULES[item.module]?.label || item.module}): ${summarizeChangeText(item)}`
+        });
+        n.onclick = () => { window.focus(); openNotificationTarget(item); n.close(); };
+      } catch {}
+    }
+  });
+  if (valid.length > 3) toast(`+${valid.length - 3} outras alterações recebidas. Veja no sino de notificações.`, 5000);
+  renderNotificationCenter();
+}
+window.onCloudNotifications = notifyIncomingChanges;
+
 function initializeNotificationCenter(){
   const key=notificationStorageKey();
   let pending=[];try{pending=JSON.parse(localStorage.getItem("entressafra-v1-pending-notifications")||"[]")}catch{}
   if(localStorage.getItem(key)===null){const pendingIds=new Set(pending.map(item=>String(item.id))); const seen=relevantNotifications().filter(item=>!pendingIds.has(String(item.id))).map(item=>String(item.id)); saveSeenNotifications(new Set(seen));}
   localStorage.removeItem("entressafra-v1-pending-notifications");
+  if(pending.length) setTimeout(()=>notifyIncomingChanges(pending), 350);
 }
 function renderNotificationCenter(){
   const button=$("#notificationButton"), popover=$("#notificationPopover"); if(!button||!popover)return;
   if(!window.FirebaseSync?.user){$("#notificationWrap").classList.add("hidden");return;} $("#notificationWrap").classList.remove("hidden");
-  const items=relevantNotifications(); const seen=readSeenNotifications(); const unread=items.filter(item=>!seen.has(String(item.id))); const count=$("#notificationCount"); count.textContent=unread.length>99?"99+":String(unread.length); count.classList.toggle("hidden",!unread.length); button.setAttribute("aria-label",unread.length?`${unread.length} notificações não lidas`:"Notificações");
-  popover.innerHTML=`<div class="notification-head"><div><strong>Notificações</strong><small>${unread.length?`${unread.length} não lida${unread.length===1?'':'s'}`:'Tudo em dia'}</small></div><button type="button" data-notifications-read-all ${unread.length?'':'disabled'}>Marcar lidas</button></div>${items.length?`<div class="notification-list">${items.slice(0,20).map(item=>`<button class="notification-item ${seen.has(String(item.id))?'':'unread'}" type="button" data-notification-id="${escapeHtml(item.id)}"><span class="notification-dot"></span><span class="notification-content"><strong>${escapeHtml(item.record||'Registro')} · ${escapeHtml(item.action)}</strong><small>${escapeHtml(item.user||'Usuário não identificado')} · ${escapeHtml(MODULES[item.module]?.label||item.module||'Sistema')}</small><span>${escapeHtml(item.details||'Alteração registrada')}</span><time>${new Date(item.at).toLocaleString('pt-BR')}</time></span></button>`).join('')}</div>`:`<div class="notification-empty"><strong>Sem alterações recentes</strong><span>As mudanças dos outros usuários aparecerão aqui.</span></div>`}<button class="notification-history" type="button" data-notifications-history>Abrir histórico de alterações</button>`;
+  const externalItems = relevantNotifications();
+  const allItems = allNotifications();
+  const seen = readSeenNotifications();
+  const unread = externalItems.filter(item => !seen.has(String(item.id)));
+  const count = $("#notificationCount");
+  count.textContent = unread.length > 99 ? "99+" : String(unread.length);
+  count.classList.toggle("hidden", !unread.length);
+  button.setAttribute("aria-label", unread.length ? `${unread.length} notificações não lidas` : "Notificações");
+  const activeTab = state.notificationTab === "all" ? "all" : "others";
+  const list = activeTab === "all" ? allItems : externalItems;
+  const desktopOn = desktopNotificationsEnabled();
+  popover.innerHTML = `<div class="notification-head"><div><strong>Notificações</strong><small>${unread.length ? `${unread.length} não lida${unread.length === 1 ? "" : "s"} de outros usuários` : `${allItems.length} alterações registradas`}</small></div><button type="button" data-notifications-read-all ${unread.length ? "" : "disabled"}>Marcar lidas</button></div>
+    <div class="notification-controls">
+      <div class="notification-tabs">
+        <button type="button" class="notification-tab ${activeTab === "others" ? "active" : ""}" data-notification-tab="others">Outros (${externalItems.length})</button>
+        <button type="button" class="notification-tab ${activeTab === "all" ? "active" : ""}" data-notification-tab="all">Todas (${allItems.length})</button>
+      </div>
+      <button type="button" class="notification-desktop-btn ${desktopOn ? "active" : ""}" data-toggle-desktop-notifications title="Ativar ou desativar alertas do navegador">${desktopOn ? "🔔 Alertas ativos" : "🔕 Ativar alertas"}</button>
+    </div>
+    ${list.length ? `<div class="notification-list">${list.slice(0, 25).map(item => {
+      const isUnread = isExternalAuditEntry(item) && !seen.has(String(item.id));
+      const diffChips = (item.changes || []).slice(0, 2).map(ch => `<span class="notification-diff-chip"><b>${escapeHtml(LABELS[ch.field] || ch.field)}:</b> ${escapeHtml(ch.before || "(vazio)")} → ${escapeHtml(ch.after || "(vazio)")}</span>`).join("");
+      return `<button class="notification-item ${isUnread ? "unread" : ""}" type="button" data-notification-id="${escapeHtml(item.id)}"><span class="notification-dot"></span><span class="notification-avatar">${escapeHtml(userInitials(item.user))}</span><span class="notification-content"><span class="notification-actor-row"><b>${escapeHtml(item.user || "Usuário não identificado")}</b><time>${escapeHtml(formatRelativeTime(item.at))}</time></span><strong>${escapeHtml(item.action)} · ${escapeHtml(item.record || "Registro")}</strong><small>${escapeHtml(MODULES[item.module]?.label || item.module || "Sistema")}</small>${diffChips ? `<div class="notification-diff-list">${diffChips}</div>` : `<span>${escapeHtml(item.details || "Alteração registrada")}</span>`}</span></button>`;
+    }).join("")}</div>` : `<div class="notification-empty"><strong>${activeTab === "others" ? "Nenhuma alteração de outros usuários" : "Sem alterações registradas"}</strong><span>${activeTab === "others" ? "Quando outra pessoa ou computador alterar algo, aparecerá aqui em tempo real. Clique em “Todas” para ver também suas próprias alterações." : "As próximas alterações do sistema aparecerão aqui."}</span></div>`}
+    <button class="notification-history" type="button" data-notifications-history>Abrir central completa de alterações</button>`;
 }
-function markAllNotificationsRead(){const seen=readSeenNotifications();relevantNotifications().forEach(item=>seen.add(String(item.id)));saveSeenNotifications(seen);renderNotificationCenter();}
+function markAllNotificationsRead(){const seen=readSeenNotifications();allNotifications().forEach(item=>seen.add(String(item.id)));saveSeenNotifications(seen);renderNotificationCenter();if(state.route==="activity")render();}
 
 function renderActivity() {
-  const log = stored(AUDIT_KEY, []);
-  return `${pageHeading(MODULES.activity.title, MODULES.activity.description, false)}<section class="panel"><div class="panel-header"><div><h3>Alterações do sistema</h3><p>Usuário responsável, módulo e detalhes de cada alteração</p></div><span class="badge">${log.length} eventos</span></div><div class="activity-list">${log.length ? log.map(item => `<article class="activity-item"><span class="activity-icon ${slug(item.action)}">${item.action === "Exclusão" ? "−" : item.action === "Inclusão" ? "+" : "↻"}</span><div><strong>${escapeHtml(item.action)} · ${escapeHtml(item.record)}</strong><p>${escapeHtml(MODULES[item.module]?.label || item.module)}${item.details ? ` · ${escapeHtml(item.details)}` : ""}</p><small class="activity-actor">Por ${escapeHtml(item.user || "Usuário não identificado")}</small>${item.changes?.length ? `<ul class="activity-changes">${item.changes.map(change=>`<li><b>${escapeHtml(LABELS[change.field]||change.field)}:</b> ${escapeHtml(change.before||"(vazio)")} → ${escapeHtml(change.after||"(vazio)")}</li>`).join("")}</ul>` : ""}</div><time>${new Date(item.at).toLocaleString("pt-BR")}</time></article>`).join("") : `<div class="empty-state"><strong>Nenhuma alteração registrada</strong>As próximas alterações aparecerão aqui.</div>`}</div></section>`;
+  const log = allNotifications();
+  const seen = readSeenNotifications();
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayCount = log.filter(item => String(item.at || "").slice(0, 10) === todayIso).length;
+  const unreadExternal = log.filter(item => isExternalAuditEntry(item) && !seen.has(String(item.id))).length;
+  const users = [...new Set(log.map(item => item.user).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const modules = [...new Set(log.map(item => item.module).filter(Boolean))];
+  const actions = ["Todas", "Inclusão", "Edição", "Movimentação", "Exclusão"];
+  const query = slug(state.query);
+  const filtered = log.filter(item => {
+    if (state.activityUser !== "Todos" && item.user !== state.activityUser) return false;
+    if (state.activityModule !== "Todos" && item.module !== state.activityModule) return false;
+    if (state.activityAction !== "Todas" && item.action !== state.activityAction) return false;
+    if (!query) return true;
+    const changesText = (item.changes || []).map(ch => `${LABELS[ch.field] || ch.field} ${ch.before} ${ch.after}`).join(" ");
+    return slug(`${item.action} ${item.record} ${item.user} ${MODULES[item.module]?.label || item.module} ${item.details} ${changesText}`).includes(query);
+  });
+  const desktopOn = desktopNotificationsEnabled();
+  return `${pageHeading(MODULES.activity.title, MODULES.activity.description, false)}
+    <div class="metrics">
+      <article class="metric"><span class="label">Alterações hoje</span><strong>${todayCount}</strong><small>registradas nesta data</small></article>
+      <article class="metric ${unreadExternal ? "warning" : ""}"><span class="label">Não lidas (outros usuários)</span><strong>${unreadExternal}</strong><small>aguardando sua leitura</small></article>
+      <article class="metric"><span class="label">Usuários ativos</span><strong>${users.length}</strong><small>contas com alterações registradas</small></article>
+      <article class="metric"><span class="label">Total no histórico</span><strong>${log.length}</strong><small>sincronizado com o Firebase</small></article>
+    </div>
+    <section class="panel">
+      <div class="panel-header">
+        <div><h3>Registro de alterações por usuário</h3><p>Filtre por quem alterou, módulo, tipo de ação ou busque por frota e campo modificado.</p></div>
+        <div class="radio-inline-actions">
+          <button type="button" class="secondary-button" data-toggle-desktop-notifications>${desktopOn ? "🔔 Alertas ativos" : "🔕 Ativar alertas"}</button>
+          <button type="button" class="primary-button" data-notifications-read-all ${unreadExternal ? "" : "disabled"}>Marcar lidas</button>
+        </div>
+      </div>
+      <div class="activity-toolbar">
+        <label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar frota, usuário, campo alterado..."></label>
+        <label class="field-inline"><span>Quem</span><select data-activity-user><option value="Todos">Todos os usuários</option>${users.map(u => `<option value="${escapeHtml(u)}" ${state.activityUser === u ? "selected" : ""}>${escapeHtml(u)}</option>`).join("")}</select></label>
+        <label class="field-inline"><span>Módulo</span><select data-activity-module><option value="Todos">Todos os módulos</option>${modules.map(m => `<option value="${escapeHtml(m)}" ${state.activityModule === m ? "selected" : ""}>${escapeHtml(MODULES[m]?.label || m)}</option>`).join("")}</select></label>
+        <div class="axiagro-filters">${actions.map(action => `<button type="button" class="filter-chip ${state.activityAction === action ? "active" : ""}" data-activity-action="${escapeHtml(action)}">${escapeHtml(action)}</button>`).join("")}</div>
+        <span class="spacer"></span>
+        <span class="badge">${filtered.length} de ${log.length} eventos</span>
+      </div>
+      <div class="activity-list">${filtered.length ? filtered.map(item => {
+        const isUnread = isExternalAuditEntry(item) && !seen.has(String(item.id));
+        const canOpen = Boolean(MODULES[item.module] && item.module !== "activity");
+        return `<article class="activity-item ${isUnread ? "unread" : ""}"><span class="activity-icon ${slug(item.action)}">${item.action === "Exclusão" ? "−" : item.action === "Inclusão" ? "+" : "↻"}</span><div><strong>${escapeHtml(item.action)} · ${escapeHtml(item.record)} ${isUnread ? `<span class="badge done">Nova</span>` : ""}</strong><p>${escapeHtml(MODULES[item.module]?.label || item.module)}${item.details ? ` · ${escapeHtml(item.details)}` : ""}</p><div class="activity-meta-row"><small class="activity-actor">Por ${escapeHtml(item.user || "Usuário não identificado")}</small></div>${item.changes?.length ? `<ul class="activity-changes">${item.changes.map(change => `<li><b>${escapeHtml(LABELS[change.field] || change.field)}:</b> ${escapeHtml(change.before || "(vazio)")} → ${escapeHtml(change.after || "(vazio)")}</li>`).join("")}</ul>` : ""}</div><div class="activity-side"><time>${new Date(item.at).toLocaleString("pt-BR")}</time>${canOpen ? `<button type="button" class="stock-quick-btn" data-activity-open="${escapeHtml(item.id)}">Abrir</button>` : ""}</div></article>`;
+      }).join("") : `<div class="empty-state"><strong>Nenhuma alteração encontrada</strong>Ajuste os filtros ou aguarde novas movimentações no sistema.</div>`}</div>
+    </section>`;
 }
 
 function moduleHealth(module) {
@@ -732,8 +1143,8 @@ function renderRaw() {
 
 function render() {
   $("#breadcrumb").textContent = MODULES[state.route].label;
-  $("#newRecordButton").classList.toggle("hidden", ["dashboard", "analytics", "deadlines", "quality", "search", "axiagro", "radios", "tacografos", "gpsMonitoramento", "frotasBusca", "activity", "raw"].includes(state.route));
-  const special = { dashboard: renderDashboard, analytics: renderAnalytics, deadlines: renderDeadlines, quality: renderQuality, search: renderGlobalSearch, caminhoesInfo: renderTruckDocuments, tacografos: renderTacographs, gpsMonitoramento: renderGpsMonitoring, radios: renderRadios, axiagro: renderAxiagro, funcionarios: renderEmployees, activity: renderActivity, raw: renderRaw };
+  $("#newRecordButton").classList.toggle("hidden", ["dashboard", "analytics", "deadlines", "quality", "search", "axiagro", "radios", "curvaS", "tacografos", "gpsMonitoramento", "frotasBusca", "activity", "raw"].includes(state.route));
+  const special = { dashboard: renderDashboard, analytics: renderAnalytics, deadlines: renderDeadlines, quality: renderQuality, search: renderGlobalSearch, caminhoesInfo: renderTruckDocuments, tacografos: renderTacographs, gpsMonitoramento: renderGpsMonitoring, radios: renderRadios, axiagro: renderAxiagro, curvaS: renderCurvaS, funcionarios: renderEmployees, activity: renderActivity, raw: renderRaw };
   $("#app").innerHTML = special[state.route] ? special[state.route]() : renderModule(state.route);
   if(!["dashboard","analytics","deadlines","quality","search","activity","raw"].includes(state.route)){
     const anchor=$("#app .metrics, #app .module-summary, #app .page-heading");
@@ -741,6 +1152,62 @@ function render() {
   }
   bindViewEvents();
   renderNotificationCenter();
+}
+
+const MODULE_CHECKLIST_FIELDS = {
+  carretasReforma: ["limpezaSeco", "limpezaPipa", "porcasFaltantes", "parafusosFaltantes", "lubrificacao", "calibracao", "pneus"],
+  caminhoesReforma: ["limpeza"],
+  caminhoesInfo: ["possuiCrlv", "antt", "placaDianteira", "placaTraseira", "pintura", "adesivo", "dnit", "der", "tara", "radio"],
+  carretasInfo: ["possuiCrlv", "antt", "situacaoPlaca", "lacre", "numeroDianteiro", "numeros", "adesivoVeiculoLongo", "faixaParachoque", "faixaRefletiva", "cordaLonas", "caboSeguranca"],
+  radios: ["possuiRadio", "carregador"]
+};
+const CHECKLIST_SUGGESTION_FIELDS = new Set([
+  "limpezaSeco", "limpezaPipa", "lubrificacao", "calibracao", "pneus", "limpeza",
+  "situacaoPlaca", "lacre", "numeroDianteiro", "numeros", "adesivoVeiculoLongo",
+  "faixaParachoque", "faixaRefletiva", "cordaLonas", "caboSeguranca",
+  "pintura", "adesivo", "placaDianteira", "placaTraseira", "antt", "possuiCrlv", "dnit", "der", "radio"
+]);
+
+function classifyChecklistField(field, value) {
+  if (isBlank(value) || String(value).trim() === "-") return "unknown";
+  const text = String(value).trim();
+  const norm = slug(text);
+  if (["porcasFaltantes", "parafusosFaltantes"].includes(field)) {
+    const num = Number(text.replace(",", "."));
+    if (Number.isFinite(num)) return num === 0 ? "done" : "pending";
+    if (/^(ok|nao|nenhum|sem falta|zero|0)$/.test(norm)) return "done";
+    return "pending";
+  }
+  if (/^(nao|sem\b|pend|danific|quebr|pintar|verificar|ilegivel|venc|falta|trocar|ruim|retirado|acidente|x$)/.test(norm) || /\b(nao|pendente|danificado|quebrado|sem lacre|sem placa|faltando|pintar|verificar|vencido|ilegivel)\b/.test(norm)) {
+    return "pending";
+  }
+  if (/\b(andamento|manutenc|aguard|parcial|orcamento)\b/.test(norm)) return "progress";
+  if (/\b(ok|sim|feito|realizado|conclu|em dia|regular|bom|nova|novo|calibrado|lubrificado|trocado|pintado|instalado|ativo)\b/.test(norm)) {
+    return "done";
+  }
+  return "done";
+}
+
+function renderChecklistBreakdown(route, rows) {
+  if (route === "radios" && state.radioTab !== "controle") return "";
+  const fields = MODULE_CHECKLIST_FIELDS[route];
+  if (!fields?.length || !rows.length) return "";
+  const total = rows.length;
+  const cards = fields.map(field => {
+    const counts = { done: 0, progress: 0, pending: 0, unknown: 0 };
+    rows.forEach(row => counts[classifyChecklistField(field, row[field])]++);
+    const pct = key => Math.round(counts[key] / total * 100);
+    const donePct = pct("done"), progPct = pct("progress"), pendPct = pct("pending");
+    const isMissingCounter = ["porcasFaltantes", "parafusosFaltantes"].includes(field);
+    const metaParts = [
+      `<b>${counts.done}/${total}</b> ${isMissingCounter ? "OK" : "realizados"}`
+    ];
+    if (counts.progress) metaParts.push(`${counts.progress} em and.`);
+    if (counts.pending) metaParts.push(`${counts.pending} ${isMissingCounter ? "com falta" : "pend."}`);
+    if (counts.unknown) metaParts.push(`${counts.unknown} sem info`);
+    return `<article class="progress-checklist-card"><div class="progress-checklist-top"><span>${escapeHtml(LABELS[field] || field)}</span><strong>${donePct}%</strong></div><div class="progress-stacked-bar"><i class="done" style="width:${donePct}%"></i><i class="progress" style="width:${progPct}%"></i><i class="pending" style="width:${pendPct}%"></i></div><div class="progress-checklist-meta">${metaParts.join(" · ")}</div></article>`;
+  }).join("");
+  return `<div class="progress-checklist"><div class="progress-checklist-head"><strong>Andamento por etapa e itens preenchidos</strong><span>${fields.length} ${fields.length === 1 ? "item monitorado" : "itens monitorados"}</span></div><div class="progress-checklist-grid">${cards}</div></div>`;
 }
 
 function renderProgressInsights(route){
@@ -787,8 +1254,8 @@ function renderProgressInsights(route){
     rows=source; title="Conformidade dos documentos de carretas";
     bucketFor=row=>slug(row.possuiCrlv)==="sim"&&!isBlank(row.antt)?"done":isBlank(row.possuiCrlv)&&isBlank(row.antt)?"unknown":"pending";
   }else if(route==="curvaS"){
-    rows=source; title="Planejado versus realizado";
-    bucketFor=row=>Number(row.realizado)>=Number(row.planejado)&&Number(row.planejado)>0?"done":Number(row.realizado)>0?"progress":Number(row.planejado)>0?"pending":"unknown";
+    rows=curvaSRows(); title="Andamento geral das frotas programadas";
+    bucketFor=row=>({"Concluído":"done","Em andamento":"progress","Pendente":"pending","Não informado":"unknown"})[row.statusNorm]||"unknown";
   }else{
     rows=source; title=`Andamento · ${MODULES[route]?.label||"módulo"}`;
     bucketFor=row=>{
@@ -805,7 +1272,8 @@ function renderProgressInsights(route){
   const total=rows.length; const pct=key=>total?Math.round(counts[key]/total*100):0;
   const donePct=pct("done"), progressPct=pct("progress"), pendingPct=pct("pending");
   const legend=[{key:"done",label:"Concluído / instalado",count:counts.done},{key:"progress",label:"Em andamento",count:counts.progress},{key:"pending",label:"Atenção necessária",count:counts.pending},{key:"unknown",label:"Sem informação",count:counts.unknown}];
-  return `<section class="progress-insights panel"><div class="panel-header"><div><span class="eyebrow">VISÃO DO MÓDULO</span><h3>${escapeHtml(title)}</h3><p>${total?`${total} registros considerados · atualizado a partir dos dados atuais`:"Cadastre registros para começar a acompanhar o andamento."}</p></div><span class="badge ${total&&donePct>=70?"done":""}">${donePct}% concluído / instalado</span></div><div class="progress-insights-content"><div class="progress-donut-wrap"><div class="progress-donut" style="--done:${donePct}%;--progress:${donePct+progressPct}%;--pending:${donePct+progressPct+pendingPct}%"><div><strong>${donePct}%</strong><small>andamento</small></div></div><span>${counts.done} de ${total} registros concluídos ou instalados</span></div><div class="progress-chart-list">${legend.map(item=>`<div class="progress-chart-row"><div><span class="progress-chart-dot ${item.key}"></span><span>${item.label}</span><strong>${item.count}</strong></div><div class="progress-chart-track"><i class="${item.key}" style="width:${pct(item.key)}%"></i></div></div>`).join("")}</div></div></section>`;
+  const checklistHtml = renderChecklistBreakdown(route, rows);
+  return `<section class="progress-insights panel"><div class="panel-header"><div><span class="eyebrow">VISÃO DO MÓDULO</span><h3>${escapeHtml(title)}</h3><p>${total?`${total} registros considerados · atualizado a partir dos dados atuais`:"Cadastre registros para começar a acompanhar o andamento."}</p></div><span class="badge ${total&&donePct>=70?"done":""}">${donePct}% concluído / instalado</span></div><div class="progress-insights-content"><div class="progress-donut-wrap"><div class="progress-donut" style="--done:${donePct}%;--progress:${donePct+progressPct}%;--pending:${donePct+progressPct+pendingPct}%"><div><strong>${donePct}%</strong><small>andamento</small></div></div><span>${counts.done} de ${total} registros concluídos ou instalados</span></div><div class="progress-chart-list">${legend.map(item=>`<div class="progress-chart-row"><div><span class="progress-chart-dot ${item.key}"></span><span>${item.label}</span><strong>${item.count}</strong></div><div class="progress-chart-track"><i class="${item.key}" style="width:${pct(item.key)}%"></i></div></div>`).join("")}</div></div>${checklistHtml}</section>`;
 }
 
 function bindViewEvents() {
@@ -847,6 +1315,15 @@ function bindViewEvents() {
   $$('[data-radio-install-stock]').forEach(button => button.addEventListener("click", () => openRadioInstallDialog({ stockId: button.dataset.radioInstallStock })));
   $$('[data-radio-install-fleet]').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); const row = findRecord("radios", button.dataset.radioInstallFleet); openRadioInstallDialog({ frota: String(row?.frota || ""), descricao: row?.descricao || "", setor: row?.setor || "" }); }));
   $$('[data-radio-return]').forEach(button => button.addEventListener("click", () => openRadioReturnDialog(button.dataset.radioReturn)));
+  $("[data-activity-user]")?.addEventListener("change", event => { state.activityUser = event.target.value; render(); });
+  $("[data-activity-module]")?.addEventListener("change", event => { state.activityModule = event.target.value; render(); });
+  $$('[data-activity-action]').forEach(button => button.addEventListener("click", () => { state.activityAction = button.dataset.activityAction; render(); }));
+  $$('[data-activity-open]').forEach(button => button.addEventListener("click", () => { const item = allNotifications().find(entry => String(entry.id) === button.dataset.activityOpen); openNotificationTarget(item); }));
+  $$('[data-toggle-desktop-notifications]', $("#app")).forEach(button => button.addEventListener("click", toggleDesktopNotifications));
+  $$('[data-notifications-read-all]', $("#app")).forEach(button => button.addEventListener("click", markAllNotificationsRead));
+  $("[data-curvas-module]")?.addEventListener("change", event => { state.curvaSModule = event.target.value; state.page = 1; render(); });
+  $$('[data-curvas-filter]').forEach(button => button.addEventListener("click", () => { state.curvaSFilter = button.dataset.curvasFilter; state.page = 1; render(); }));
+  $$('[data-curvas-edit]').forEach(button => button.addEventListener("click", () => { const [mod, id] = button.dataset.curvasEdit.split("|"); openCurvaSDialog(mod, id); }));
   $$('[data-axiagro-filter]').forEach(button => button.addEventListener("click", () => { state.axiagroFilter=button.dataset.axiagroFilter; render(); }));
   $$('[data-axiagro-front]').forEach(button => button.addEventListener("click", () => { state.axiagroFront=button.getAttribute("data-axiagro-front") || "Todas"; state.selectedAxiagroInstallation=null; render(); }));
   $("[data-axiagro-new]")?.addEventListener("click", event => openForm(event.currentTarget.dataset.axiagroNew));
@@ -1458,7 +1935,8 @@ function openForm(module = state.route, id = null) {
   const original = id ? findRecord(module, id) : {};
   if (!config || !config.columns) return;
   state.selected = { module, id };
-  const fields = [...new Set([...config.columns, ...Object.keys(original).filter(key => !key.startsWith("_") && !["id", "statusNormalizado", ...(module === "caminhoesInfo" ? ["tacografo", "dataAfericao", "vencimento"] : [])].includes(key))])];
+  const extraMaintenance = MAINTENANCE_MODULES.includes(module) ? ["previsaoEntrega"] : [];
+  const fields = [...new Set([...config.columns, ...extraMaintenance, ...Object.keys(original).filter(key => !key.startsWith("_") && !["id", "statusNormalizado", ...(module === "caminhoesInfo" ? ["tacografo", "dataAfericao", "vencimento"] : [])].includes(key))])];
   $("#dialogEyebrow").textContent = config.label;
   $("#dialogTitle").textContent = id ? "Editar registro" : "Novo registro";
   $("#deleteButton").classList.toggle("hidden", !id);
@@ -1481,8 +1959,9 @@ function openForm(module = state.route, id = null) {
     if (module === "radios" && field === "possuiRadio") { const current = value || "Não"; return `<div class="form-field"><label for="field-${field}">${LABELS[field]}</label><select id="field-${field}" name="${field}">${["Não", "Sim"].map(v => `<option value="${v}" ${slug(v) === slug(current) ? "selected" : ""}>${v}</option>`).join("")}</select></div>`; }
     if (module === "funcionarios" && field === "situacao") return `<div class="form-field"><label for="field-${field}">${LABELS[field]}</label><select id="field-${field}" name="${field}">${[value,"Ativo","Férias","Afastado","Inativo"].filter((v,i,a)=>v&&a.indexOf(v)===i).map(v=>`<option ${v===value?"selected":""}>${escapeHtml(v)}</option>`).join("")}</select></div>`;
     if (field === "status") return `<div class="form-field"><label for="field-${field}">${LABELS[field]}</label><select id="field-${field}" name="${field}">${[value, "FEITO", "FEITO (C/ Pend)", "EM ANDAMENTO", "PENDENTE", "AG. MANUTENÇÃO"].filter((v, i, a) => v && a.indexOf(v) === i).map(v => `<option ${v === value ? "selected" : ""}>${escapeHtml(v)}</option>`).join("")}</select></div>`;
-    return `<div class="form-field ${isLong ? "wide" : ""}"><label for="field-${field}">${LABELS[field] || field}</label>${isLong ? `<textarea id="field-${field}" name="${field}">${escapeHtml(value)}</textarea>` : `<input id="field-${field}" name="${field}" type="${inputType(field, value)}" value="${escapeHtml(String(value).slice(0, 10) === String(value) || inputType(field, value) !== "date" ? value : String(value).slice(0, 10))}">`}</div>`;
-  }).join("")}</div>`;
+    const checklistAttr = CHECKLIST_SUGGESTION_FIELDS.has(field) ? ` list="checklist-status-options"` : "";
+    return `<div class="form-field ${isLong ? "wide" : ""}"><label for="field-${field}">${LABELS[field] || field}</label>${isLong ? `<textarea id="field-${field}" name="${field}">${escapeHtml(value)}</textarea>` : `<input id="field-${field}" name="${field}" type="${inputType(field, value)}"${checklistAttr} value="${escapeHtml(String(value).slice(0, 10) === String(value) || inputType(field, value) !== "date" ? value : String(value).slice(0, 10))}">`}</div>`;
+  }).join("")}</div><datalist id="checklist-status-options"><option value="REALIZADO"></option><option value="OK"></option><option value="SIM"></option><option value="EM ANDAMENTO"></option><option value="PENDENTE"></option><option value="NÃO"></option><option value="DANIFICADO"></option></datalist>`;
   $("#recordDialog").showModal();
 }
 
@@ -1514,6 +1993,14 @@ function deleteSelected() {
 
 function csvValue(value) { return `"${String(value ?? "").replace(/"/g, '""')}"`; }
 function exportCsv(module) {
+  if (module === "curvaS") {
+    const columns = ["frota", "moduleLabel", "status", "previsaoEntrega", "inicio", "fim", "localizacao", "pendencias"];
+    const labels = { frota: "Frota", moduleLabel: "Página de origem", status: "Situação", previsaoEntrega: "Previsão de entrega", inicio: "Início", fim: "Fim", localizacao: "Localização", pendencias: "Pendências" };
+    const rows = curvaSRows();
+    const csv = "\ufeff" + [columns.map(column => csvValue(labels[column])).join(";"), ...rows.map(row => columns.map(column => csvValue(row[column])).join(";"))].join("\r\n");
+    download(new Blob([csv], { type: "text/csv;charset=utf-8" }), `curva-s-previsoes-${new Date().toISOString().slice(0, 10)}.csv`);
+    return;
+  }
   if (module === "radios" && state.radioTab === "estoque") {
     const columns = ["item", "tipo", "modelo", "quantidade", "emManutencao", "quebradoAguardando", "minimo", "observacao"];
     const labels = { item: "Item", tipo: "Tipo", modelo: "Modelo", quantidade: "Disponível", emManutencao: "Em manutenção", quebradoAguardando: "Quebrado / aguardando aprovação", minimo: "Estoque mínimo", observacao: "Observação" };
@@ -1738,16 +2225,18 @@ function bindGlobalEvents() {
   });
   $("#notificationButton").addEventListener("click", () => {
     const popover=$("#notificationPopover"); const opening=popover.classList.contains("hidden"); popover.classList.toggle("hidden",!opening); $("#notificationButton").setAttribute("aria-expanded",String(opening));
-    if(opening)markAllNotificationsRead();
+    if (opening) renderNotificationCenter();
   });
   $("#notificationPopover").addEventListener("click", event => {
-    if(event.target.closest("[data-notifications-read-all]")){markAllNotificationsRead();return;}
-    if(event.target.closest("[data-notifications-history]")){ $("#notificationPopover").classList.add("hidden"); $("#notificationButton").setAttribute("aria-expanded","false"); navigate("activity"); return; }
-    const itemButton=event.target.closest("[data-notification-id]"); if(!itemButton)return;
-    const item=relevantNotifications().find(entry=>String(entry.id)===itemButton.dataset.notificationId); if(!item)return;
-    const seen=readSeenNotifications();seen.add(String(item.id));saveSeenNotifications(seen);$("#notificationPopover").classList.add("hidden");$("#notificationButton").setAttribute("aria-expanded","false");
-    const route=MODULES[item.module]?item.module:item.module?.startsWith("axiagro")?"axiagro":"activity"; navigate(route);
-    if(item.entityId&&MODULES[item.module]?.columns)setTimeout(()=>{if(findRecord(item.module,item.entityId))openDetails(item.module,item.entityId);},80);
+    const tabBtn = event.target.closest("[data-notification-tab]");
+    if (tabBtn) { state.notificationTab = tabBtn.dataset.notificationTab; renderNotificationCenter(); return; }
+    if (event.target.closest("[data-toggle-desktop-notifications]")) { toggleDesktopNotifications(); return; }
+    if (event.target.closest("[data-notifications-read-all]")) { markAllNotificationsRead(); return; }
+    if (event.target.closest("[data-notifications-history]")) { $("#notificationPopover").classList.add("hidden"); $("#notificationButton").setAttribute("aria-expanded", "false"); navigate("activity"); return; }
+    const itemButton = event.target.closest("[data-notification-id]");
+    if (!itemButton) return;
+    const item = allNotifications().find(entry => String(entry.id) === itemButton.dataset.notificationId);
+    openNotificationTarget(item);
   });
   document.addEventListener("click",event=>{if(!event.target.closest("#notificationWrap")){ $("#notificationPopover").classList.add("hidden");$("#notificationButton").setAttribute("aria-expanded","false"); }});
   window.addEventListener("storage",event=>{if(event.key===AUDIT_KEY||event.key?.includes("notifications-seen"))renderNotificationCenter();});
@@ -1767,6 +2256,7 @@ function bindGlobalEvents() {
   $("#radioInstallFleet").addEventListener("change", autofillRadioFleetDetails);
   $("#radioInstallFleet").addEventListener("blur", autofillRadioFleetDetails);
   $("#radioReturnForm").addEventListener("submit", confirmRadioReturn);
+  $("#curvaSForm").addEventListener("submit", saveCurvaS);
   $("#deleteButton").addEventListener("click", deleteSelected);
   $$('[data-close-detail]').forEach(button => button.addEventListener("click", () => $("#detailDialog").close()));
   $("#editFromDetail").addEventListener("click", () => { const selected = { ...state.selected }; $("#detailDialog").close(); openForm(selected.module, selected.id); });
