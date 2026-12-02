@@ -998,7 +998,7 @@ function renderTacographs() {
   const review=source.filter(row=>truckDocumentStatus(row).key==="Revisar").length;
   const withStatus=source.filter(row=>!isBlank(row.tacografo)).length;
   const withoutStatus=source.length-withStatus;
-  return `${pageHeading(MODULES.tacografos.title,MODULES.tacografos.description)}<div class="metrics"><article class="metric"><span class="label">Veículos monitorados</span><strong>${source.length}</strong><small>${withStatus} com situação informada · ${withoutStatus} sem cadastro</small></article><article class="metric danger"><span class="label">Vencidos</span><strong>${expired}</strong><small>precisam de aferição</small></article><article class="metric warning"><span class="label">Vencem em até 90 dias</span><strong>${upcoming}</strong><small>programar atendimento</small></article><article class="metric"><span class="label">Sem data de vencimento</span><strong>${review}</strong><small>confirmar cadastro</small></article></div><section class="panel truck-documents"><div class="toolbar"><label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar frota, placa ou situação"></label><div class="document-filters">${["Todos","Vencidos","90 dias","Revisar","Válidos"].map(value=>`<button class="filter-chip ${state.documentFilter===value?'active':''}" data-document-filter="${value}">${value}</button>`).join('')}</div><span class="spacer"></span><span class="badge">${rows.length} veículos</span></div><div class="table-wrap"><table><thead><tr><th>Frota</th><th>Placa</th><th>Operação</th><th>Situação do tacógrafo</th><th>Data da aferição</th><th>Vencimento</th><th>Situação do prazo</th><th></th></tr></thead><tbody>${rows.map(row=>`<tr><td><strong>${escapeHtml(row.frota||'—')}</strong></td><td>${escapeHtml(row.placa||'—')}</td><td>${escapeHtml(row.operacao||'—')}</td><td>${isBlank(row.tacografo)?badge('Não cadastrado'):badge(row.tacografo)}</td><td>${formatValue(row.dataAfericao,'dataAfericao')}</td><td>${formatValue(row.vencimento,'vencimento')}</td><td>${badge(row._docStatus.label)}</td><td><button class="secondary-button" data-tacograph-edit="${escapeHtml(row.id)}">Editar tacógrafo</button></td></tr>`).join('')}</tbody></table></div>${!rows.length?`<div class="empty-state"><strong>Nenhum veículo encontrado</strong>Revise os filtros ou a pesquisa.</div>`:''}</section>`;
+  return `${pageHeading(MODULES.tacografos.title,MODULES.tacografos.description)}<div class="metrics"><article class="metric"><span class="label">Veículos monitorados</span><strong>${source.length}</strong><small>${withStatus} com situação informada · ${withoutStatus} sem cadastro</small></article><article class="metric danger"><span class="label">Vencidos</span><strong>${expired}</strong><small>precisam de aferição</small></article><article class="metric warning"><span class="label">Vencem em até 90 dias</span><strong>${upcoming}</strong><small>programar atendimento</small></article><article class="metric"><span class="label">Sem data de vencimento</span><strong>${review}</strong><small>confirmar cadastro</small></article></div><section class="panel truck-documents"><div class="panel-header"><div><h3>Frotas e aferições</h3><p>Edite os dados das frotas ou exclua equipamentos que não estão mais ativos.</p></div><button class="primary-button" data-tacograph-new>＋ Nova frota</button></div><div class="toolbar"><label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar frota, placa ou situação"></label><div class="document-filters">${["Todos","Vencidos","90 dias","Revisar","Válidos"].map(value=>`<button class="filter-chip ${state.documentFilter===value?'active':''}" data-document-filter="${value}">${value}</button>`).join('')}</div><span class="spacer"></span><span class="badge">${rows.length} veículos</span></div><div class="table-wrap"><table><thead><tr><th>Frota</th><th>Placa</th><th>Operação</th><th>Situação do tacógrafo</th><th>Data da aferição</th><th>Vencimento</th><th>Situação do prazo</th><th>Ações</th></tr></thead><tbody>${rows.map(row=>`<tr><td><strong>${escapeHtml(row.frota||'—')}</strong></td><td>${escapeHtml(row.placa||'—')}</td><td>${escapeHtml(row.operacao||'—')}</td><td>${isBlank(row.tacografo)?badge('Não cadastrado'):badge(row.tacografo)}</td><td>${formatValue(row.dataAfericao,'dataAfericao')}</td><td>${formatValue(row.vencimento,'vencimento')}</td><td>${badge(row._docStatus.label)}</td><td><div class="radio-inline-actions"><button class="secondary-button" data-tacograph-edit="${escapeHtml(row.id)}">Editar</button><button class="row-action remove-member" data-tacograph-delete="${escapeHtml(row.id)}" title="Excluir frota inativa" aria-label="Excluir frota">×</button></div></td></tr>`).join('')}</tbody></table></div>${!rows.length?`<div class="empty-state"><strong>Nenhum veículo encontrado</strong>Revise os filtros ou a pesquisa.</div>`:''}</section>`;
 }
 
 function renderGpsMonitoring() {
@@ -1491,7 +1491,9 @@ function bindViewEvents() {
     const [module, id] = element.dataset.open.split("|"); openDetails(module, id);
   }));
   $$('[data-edit]').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); const [module, id] = button.dataset.edit.split("|"); openForm(module, id); }));
+  $$('[data-tacograph-new]').forEach(button => button.addEventListener("click", () => openTacographDialog(null)));
   $$('[data-tacograph-edit]').forEach(button => button.addEventListener("click", () => openTacographDialog(button.dataset.tacographEdit)));
+  $$('[data-tacograph-delete]').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); deleteTacograph(button.dataset.tacographDelete); }));
   $$("[data-gps-new]").forEach(button=>button.addEventListener("click",()=>openGpsDialog()));
   $$("[data-gps-edit]").forEach(button=>button.addEventListener("click",()=>openGpsDialog(button.dataset.gpsEdit)));
   $$('[data-gps-type]').forEach(button=>button.addEventListener("click",()=>{state.gpsTypeFilter=button.dataset.gpsType;render();}));
@@ -1690,29 +1692,105 @@ function saveGpsEquipment(event){
   save(GPS_EQUIPMENT_KEY,records); $("#gpsEquipmentDialog").close(); toast(id?"Equipamento GPS atualizado.":"Equipamento GPS cadastrado."); render();
 }
 
-function openTacographDialog(id) {
-  const record=findRecord("caminhoesInfo",id); if(!record)return;
-  const form=$("#tacographForm"); form.dataset.recordId=id;
-  $("#tacographFleet").value=record.frota||"";
-  const status=$("#tacographStatus");
-  const storedStatus=String(record.tacografo||"").trim();
-  const current=["ok","sim"].includes(slug(storedStatus))?"SIM":storedStatus;
-  status.innerHTML=[...new Set([current,"SIM","Pendente","Danificado","Não possui"])].filter(Boolean).map(value=>`<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join("");
-  status.value=current;
-  const toInput=value=>{const date=parseDate(value);return date?`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`:"";};
-  $("#tacographDone").value=toInput(record.dataAfericao);
-  $("#tacographDue").value=toInput(record.vencimento);
+function autofillTacographFleetDetails() {
+  const fleetValue = String($("#tacographFleet")?.value || "").trim();
+  if (!fleetValue) return;
+  const fleetInfo = (state.data.modules.frotasBusca || []).find(item => String(item.frota || "").trim() === fleetValue);
+  if (!fleetInfo) return;
+  const plateInput = $("#tacographPlate");
+  const opInput = $("#tacographOperation");
+  if (plateInput && !plateInput.value.trim() && fleetInfo.placa) plateInput.value = fleetInfo.placa;
+  if (opInput && !opInput.value.trim() && (fleetInfo.equipamento || fleetInfo.departamento)) opInput.value = fleetInfo.equipamento || fleetInfo.departamento || "";
+}
+
+function openTacographDialog(id = null) {
+  const record = id ? findRecord("caminhoesInfo", id) : null;
+  if (id && !record) return;
+  const form = $("#tacographForm");
+  form.reset();
+  form.dataset.recordId = id || "";
+  const fleetList = $("#tacographFleetOptions");
+  if (fleetList) {
+    fleetList.innerHTML = (state.data.modules.frotasBusca || [])
+      .map(item => `<option value="${escapeHtml(item.frota)}">${escapeHtml(`${item.equipamento || "Equipamento"}${item.placa ? ` · ${item.placa}` : ""}`)}</option>`)
+      .join("");
+  }
+  if ($("#tacographDialogTitle")) $("#tacographDialogTitle").textContent = id ? `Editar frota ${record.frota || ""} · Tacógrafo` : "Cadastrar frota no tacógrafo";
+  $("#deleteTacographButton")?.classList.toggle("hidden", !id);
+  $("#tacographFleet").value = record?.frota || "";
+  $("#tacographPlate").value = record?.placa || "";
+  $("#tacographOperation").value = record?.operacao || "";
+  const status = $("#tacographStatus");
+  const storedStatus = String(record?.tacografo || "").trim();
+  const current = ["ok", "sim"].includes(slug(storedStatus)) ? "SIM" : (storedStatus || "SIM");
+  status.innerHTML = [...new Set([current, "SIM", "Pendente", "Danificado", "Não possui"])].filter(Boolean).map(value => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join("");
+  status.value = current;
+  const toInput = value => { const date = parseDate(value); return date ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}` : ""; };
+  $("#tacographDone").value = toInput(record?.dataAfericao);
+  $("#tacographDue").value = toInput(record?.vencimento);
   $("#tacographDialog").showModal();
 }
 
 function saveTacograph(event) {
   event.preventDefault();
-  const id=event.currentTarget.dataset.recordId; const record=findRecord("caminhoesInfo",id); if(!record)return;
-  const values={tacografo:$("#tacographStatus").value,dataAfericao:$("#tacographDone").value,vencimento:$("#tacographDue").value};
-  const changes=Object.entries(values).filter(([field,next])=>String(record[field]??"")!==String(next??"")).map(([field,next])=>({field,before:String(record[field]??""),after:String(next??"")}));
-  const patches=stored(PATCH_KEY,{}); patches[id]={...(patches[id]||{}),...values}; save(PATCH_KEY,patches); Object.assign(record,values);
-  audit("Edição","tacografos",record,changes.length?`Campos alterados: ${changes.map(change=>LABELS[change.field]||change.field).join(", ")}`:"Nenhum campo alterado",changes);
-  $("#tacographDialog").close(); toast("Dados do tacógrafo atualizados."); render();
+  const id = event.currentTarget.dataset.recordId;
+  const frota = String($("#tacographFleet").value || "").trim();
+  if (!frota) return toast("Informe o número da frota.");
+  const values = {
+    frota,
+    placa: String($("#tacographPlate").value || "").trim(),
+    operacao: String($("#tacographOperation").value || "").trim(),
+    tacografo: $("#tacographStatus").value,
+    dataAfericao: $("#tacographDone").value,
+    vencimento: $("#tacographDue").value
+  };
+  if (id) {
+    const record = findRecord("caminhoesInfo", id);
+    if (!record) return;
+    const changes = Object.entries(values).filter(([field, next]) => String(record[field] ?? "") !== String(next ?? "")).map(([field, next]) => ({ field, before: String(record[field] ?? ""), after: String(next ?? "") }));
+    const patches = stored(PATCH_KEY, {});
+    patches[id] = { ...(patches[id] || {}), ...values };
+    save(PATCH_KEY, patches);
+    const additions = stored(NEW_KEY, {});
+    const addedRow = (additions.caminhoesInfo || []).find(item => item.id === id);
+    if (addedRow) { Object.assign(addedRow, values, { updatedAt: new Date().toISOString() }); save(NEW_KEY, additions); }
+    Object.assign(record, values);
+    audit("Edição", "tacografos", record, changes.length ? `Campos alterados: ${changes.map(change => LABELS[change.field] || change.field).join(", ")}` : "Nenhum campo alterado", changes);
+    $("#tacographDialog").close();
+    toast("Frota e tacógrafo atualizados.");
+    render();
+    return;
+  }
+  const additions = stored(NEW_KEY, {});
+  const record = { ...values, id: `caminhoesInfo-novo-${Date.now()}`, _sourceRow: "Novo" };
+  (additions.caminhoesInfo ||= []).push(record);
+  save(NEW_KEY, additions);
+  (state.data.modules.caminhoesInfo ||= []).push(record);
+  audit("Inclusão", "tacografos", record, `Frota ${frota} cadastrada no controle de tacógrafos`, Object.entries(values).filter(([, value]) => value).map(([field, value]) => ({ field, before: "", after: String(value) })));
+  $("#tacographDialog").close();
+  toast("Frota cadastrada no controle de tacógrafos.");
+  render();
+}
+
+function deleteTacograph(id) {
+  if (!id) return;
+  const record = findRecord("caminhoesInfo", id);
+  if (!record) return;
+  const label = `Frota ${record.frota || "sem número"}${record.placa ? ` (${record.placa})` : ""}`;
+  if (!confirm(`Excluir ${label} do controle de tacógrafos e documentos de caminhões?\n\nEquipamentos inativos removidos deixam de aparecer nos alertas. A linha original continuará preservada na consulta da planilha.`)) return;
+  const deleted = stored(DELETE_KEY, []);
+  if (!deleted.includes(id)) deleted.push(id);
+  save(DELETE_KEY, deleted);
+  const additions = stored(NEW_KEY, {});
+  if ((additions.caminhoesInfo || []).some(item => item.id === id)) {
+    additions.caminhoesInfo = additions.caminhoesInfo.filter(item => item.id !== id);
+    save(NEW_KEY, additions);
+  }
+  state.data.modules.caminhoesInfo = (state.data.modules.caminhoesInfo || []).filter(row => row.id !== id);
+  audit("Exclusão", "tacografos", record, `${label} excluída do controle de tacógrafos`);
+  if ($("#tacographDialog")?.open) $("#tacographDialog").close();
+  toast(`${label} excluída do controle de tacógrafos.`);
+  render();
 }
 
 function changeAxiagroStock(stockId,delta){
@@ -2507,6 +2585,9 @@ function bindGlobalEvents() {
   $("#purchaseOrderForm").addEventListener("submit", savePurchaseOrder);
   $("#gpsEquipmentForm").addEventListener("submit", saveGpsEquipment);
   $("#tacographForm").addEventListener("submit", saveTacograph);
+  $("#deleteTacographButton")?.addEventListener("click", () => deleteTacograph($("#tacographForm").dataset.recordId));
+  $("#tacographFleet")?.addEventListener("change", autofillTacographFleetDetails);
+  $("#tacographFleet")?.addEventListener("blur", autofillTacographFleetDetails);
   $("#axiagroItemForm").addEventListener("submit", saveAxiagroItem);
   $("#axiagroItemStock").addEventListener("change", updateAxiagroIdentificationFields);
   $("#axiagroReturnForm").addEventListener("submit", removeAxiagroItem);
