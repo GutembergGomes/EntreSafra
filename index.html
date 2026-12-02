@@ -4,26 +4,30 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Sistema de gestão de manutenções da entressafra, equipamentos, documentos e rádios.">
-  <title>EntreSafra · Gestão de Manutenções</title>
+  <title>Ggomes Log · EntreSafra</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=20261202-1">
 </head>
 <body>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true">ES</div>
-        <div><strong>EntreSafra</strong><span>Gestão de manutenção</span></div>
+        <div class="brand-mark ggomes-mark" aria-hidden="true">GG</div>
+        <div><strong>Ggomes Log</strong><span>EntreSafra · Gestão de manutenção</span></div>
       </div>
       <nav id="mainNav" aria-label="Navegação principal"></nav>
       <div class="sidebar-footer">
-        <button class="nav-item" data-action="open-backup" title="Exportar cópia dos dados">
-          <span class="nav-icon">⇩</span><span>Backup dos dados</span>
+        <button class="nav-item" data-action="open-backup" title="Exportar cópia dos dados (.json)">
+          <span class="nav-icon">⇩</span><span>Exportar backup</span>
         </button>
-        <p><span class="status-dot"></span>Dados disponíveis offline</p>
+        <button class="nav-item" data-action="import-backup" title="Importar cópia de backup (.json)">
+          <span class="nav-icon">⇧</span><span>Importar backup</span>
+        </button>
+        <input type="file" id="backupFileInput" accept="application/json,.json" hidden>
+        <p id="cloudStatus"><span class="status-dot" id="cloudStatusDot"></span><span id="cloudStatusText">Conectando ao Firebase...</span></p>
       </div>
     </aside>
 
@@ -38,6 +42,8 @@
             <kbd>Ctrl K</kbd>
           </label>
           <button class="icon-button theme-button" id="themeButton" aria-label="Alternar tema" title="Alternar tema">◐</button>
+          <div class="notification-wrap" id="notificationWrap"><button class="icon-button notification-button" id="notificationButton" type="button" aria-label="Notificações" aria-expanded="false" title="Notificações"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><i id="notificationCount" class="notification-count hidden">0</i></button><section class="notification-popover hidden" id="notificationPopover" aria-label="Notificações recentes"></section></div>
+          <button class="secondary-button auth-button" id="authButton" type="button">Entrar</button>
           <button class="primary-button" id="newRecordButton"><span>＋</span>Novo registro</button>
         </div>
       </header>
@@ -78,7 +84,128 @@
     </div>
   </dialog>
 
-  <script src="data.js" defer></script>
-  <script src="app.js" defer></script>
+  <dialog id="teamDialog" class="dialog team-dialog">
+    <form method="dialog" id="teamForm">
+      <div class="dialog-header"><div><span class="eyebrow">Distribuição de funcionários</span><h2 id="teamDialogTitle">Nova equipe</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
+        <div class="dialog-body"><div class="form-grid"><div class="form-field wide"><label for="teamName">Nome da equipe</label><input id="teamName" name="name" required placeholder="Ex.: Equipe Frente 4001"></div><div class="form-field"><label for="teamLocation">Local de referência</label><input id="teamLocation" name="location" placeholder="Ex.: COLHEDEIRA DA CANA - CAMBUI"></div><div class="form-field"><label for="teamLeader">Responsável</label><input id="teamLeader" name="leader" placeholder="Nome do líder"></div><div class="form-field"><label for="teamShift">Turno</label><select id="teamShift" name="shift"><option>Não informado</option><option>Diurno</option><option>Noturno</option><option>Turno A</option><option>Turno B</option><option>Turno C</option></select></div><div class="form-field"><label for="teamStatus">Situação</label><select id="teamStatus" name="status"><option>Ativa</option><option>Planejada</option><option>Suspensa</option><option>Encerrada</option></select></div><div class="form-field"><label for="teamCapacity">Capacidade planejada</label><input id="teamCapacity" name="capacity" type="number" min="0" placeholder="Ex.: 20"></div><div class="form-field wide"><label for="teamDescription">Observação</label><textarea id="teamDescription" name="description" placeholder="Finalidade, turno ou observações da equipe"></textarea></div></div></div>
+      <div class="dialog-footer"><div class="spacer"></div><button value="cancel" class="secondary-button">Cancelar</button><button type="submit" value="default" class="primary-button">Salvar equipe</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="authDialog" class="dialog auth-dialog">
+    <form method="dialog" id="authForm">
+      <div class="dialog-header"><div><span class="eyebrow">Firebase seguro</span><h2>Acesso ao sistema</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
+      <div class="dialog-body"><p class="auth-intro">Entre com um usuário autorizado para sincronizar os dados entre computadores.</p><div class="form-grid"><div class="form-field wide"><label for="authEmail">E-mail</label><input id="authEmail" name="email" type="email" autocomplete="username" required placeholder="usuario@empresa.com"></div><div class="form-field wide"><label for="authPassword">Senha</label><input id="authPassword" name="password" type="password" autocomplete="current-password" minlength="6" required placeholder="Mínimo de 6 caracteres"></div></div><p class="auth-error" id="authError" role="alert"></p></div>
+      <div class="dialog-footer"><button type="button" class="secondary-button" id="registerButton">Criar primeiro usuário</button><div class="spacer"></div><button value="cancel" class="secondary-button">Cancelar</button><button type="submit" value="default" class="primary-button">Entrar e sincronizar</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="installationDialog" class="dialog">
+    <form method="dialog" id="installationForm">
+      <div class="dialog-header"><div><span class="eyebrow">AXIAGRO</span><h2>Cadastrar equipamento</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
+      <div class="dialog-body"><div class="form-grid"><div class="form-field"><label for="installationFleet">Frota / equipamento</label><input id="installationFleet" name="fleet" required placeholder="Ex.: 6988"></div><div class="form-field"><label for="installationFront">Frente</label><input id="installationFront" name="front" placeholder="Ex.: 4002"></div><div class="form-field wide"><label for="installationDescription">Descrição</label><input id="installationDescription" name="description" placeholder="Ex.: Colhedora, caminhão ou trator"></div><div class="form-field"><label for="installationLocation">Local atual</label><input id="installationLocation" name="location" placeholder="Ex.: Base Cambuí"></div><div class="form-field"><label for="installationStatus">Situação operacional</label><select id="installationStatus" name="operationalStatus"><option>Em operação</option><option>Na base</option><option>Em manutenção</option><option>Indisponível</option></select></div></div></div>
+      <div class="dialog-footer"><div class="spacer"></div><button value="cancel" class="secondary-button">Cancelar</button><button type="submit" value="default" class="primary-button">Cadastrar equipamento</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="axiagroItemDialog" class="dialog axiagro-item-dialog">
+    <form method="dialog" id="axiagroItemForm">
+      <div class="dialog-header"><div><span class="eyebrow">AXIAGRO · Instalação</span><h2 id="axiagroItemDialogTitle">Instalar componente</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
+      <div class="dialog-body"><div class="form-grid">
+        <div class="form-field wide"><label for="axiagroItemStock">Componente</label><select id="axiagroItemStock" name="stockId" required></select></div>
+        <div class="form-field"><label for="axiagroItemQuantity">Quantidade</label><input id="axiagroItemQuantity" name="quantity" type="number" min="1" value="1" required></div>
+        <div class="form-field"><label for="axiagroItemStatus">Situação na instalação</label><select id="axiagroItemStatus" name="status"><option>OK</option><option>Danificado</option><option>Em manutenção</option></select></div>
+        <div class="form-field wide hidden" id="axiagroMacField"><label for="axiagroItemMac">MAC do celular</label><input id="axiagroItemMac" name="mac" placeholder="Ex.: 78:37:16:ae:5a:40"></div>
+        <div class="form-field wide hidden" id="axiagroSealField"><label for="axiagroItemSeal">Número do lacre do cabo USB</label><input id="axiagroItemSeal" name="seal" placeholder="Ex.: 6355"></div>
+        <div class="form-field wide"><label for="axiagroItemNotes">Observação</label><textarea id="axiagroItemNotes" name="notes" placeholder="Informações da instalação ou do componente"></textarea></div>
+      </div></div>
+      <div class="dialog-footer"><div class="spacer"></div><button value="cancel" class="secondary-button">Cancelar</button><button type="submit" value="default" class="primary-button">Confirmar instalação</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="axiagroReturnDialog" class="dialog axiagro-item-dialog">
+    <form method="dialog" id="axiagroReturnForm">
+      <div class="dialog-header"><div><span class="eyebrow">AXIAGRO · Devolução</span><h2>Retirar componente</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
+      <div class="dialog-body"><p class="auth-intro" id="axiagroReturnDescription"></p><div class="form-grid">
+        <div class="form-field wide"><label for="axiagroReturnStatus">Situação na devolução</label><select id="axiagroReturnStatus" name="status" required><option>OK</option><option>Danificado</option></select></div>
+        <div class="form-field wide"><label for="axiagroReturnNotes">Observação</label><textarea id="axiagroReturnNotes" name="notes" placeholder="Descreva o dano ou motivo da retirada"></textarea></div>
+      </div><div class="return-guidance"><strong>OK</strong> volta para o estoque disponível. <strong>Danificado</strong> fica separado e gera indicação para fazer pedido.</div></div>
+      <div class="dialog-footer"><div class="spacer"></div><button value="cancel" class="secondary-button">Cancelar</button><button type="submit" value="default" class="primary-button">Confirmar devolução</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="gpsEquipmentDialog" class="dialog">
+    <form method="dialog" id="gpsEquipmentForm">
+      <div class="dialog-header"><div><span class="eyebrow">CONTROLES · GPS</span><h2 id="gpsEquipmentDialogTitle">Cadastrar equipamento GPS</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
+      <div class="dialog-body"><div class="form-grid">
+        <div class="form-field"><label for="gpsEquipmentType">Equipamento</label><select id="gpsEquipmentType" name="tipoEquipamento" required><option>Antena GPS</option><option>Capacete</option><option>Monitor</option><option>Volante elétrico</option></select></div>
+        <div class="form-field"><label for="gpsEquipmentIdentifier">Identificação GPS</label><input id="gpsEquipmentIdentifier" name="identificadorGps" required placeholder="Número ou código único do GPS"></div>
+        <div class="form-field"><label for="gpsEquipmentModel">Modelo</label><input id="gpsEquipmentModel" name="modelo" placeholder="Modelo do equipamento"></div>
+        <div class="form-field"><label for="gpsFleet">Frota</label><input id="gpsFleet" name="frota" list="gpsFleetOptions" required placeholder="Pesquise a frota cadastrada"><datalist id="gpsFleetOptions"></datalist><small class="field-help">Selecione a frota na Busca Frota.</small></div>
+        <div class="form-field"><label for="gpsWorkLocation">Local de trabalho</label><input id="gpsWorkLocation" name="localTrabalho" required placeholder="Ex.: Frente 4001, Fazenda ou Base"></div>
+        <div class="form-field"><label for="gpsEquipmentStatus">Situação</label><select id="gpsEquipmentStatus" name="situacaoGps"><option>Instalado</option><option>Em estoque</option><option>Em manutenção</option><option>Retirado</option></select></div>
+        <div class="form-field"><label for="gpsInstallDate">Data da instalação</label><input id="gpsInstallDate" name="dataInstalacao" type="date"></div>
+        <div class="form-field wide"><label for="gpsEquipmentNotes">Observação</label><textarea id="gpsEquipmentNotes" name="observacao" placeholder="Informações adicionais do equipamento"></textarea></div>
+      </div></div>
+      <div class="dialog-footer"><div class="spacer"></div><button value="cancel" class="secondary-button">Cancelar</button><button type="submit" value="default" class="primary-button">Salvar equipamento</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="purchaseOrderDialog" class="dialog">
+    <form method="dialog" id="purchaseOrderForm">
+      <div class="dialog-header"><div><span class="eyebrow">AXIAGRO · COMPRAS</span><h2 id="purchaseOrderDialogTitle">Registrar pedido de compra</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
+      <div class="dialog-body"><div class="form-grid">
+        <div class="form-field wide"><label for="purchaseStockItem">Item do estoque</label><select id="purchaseStockItem" name="stockId" required></select></div>
+        <div class="form-field"><label for="purchaseQuantity">Quantidade</label><input id="purchaseQuantity" name="quantity" type="number" min="1" step="1" required></div>
+        <div class="form-field"><label for="purchaseRequester">Solicitante</label><input id="purchaseRequester" name="requester" required placeholder="Nome do solicitante"></div>
+        <div class="form-field"><label for="purchaseRequestedAt">Data do pedido</label><input id="purchaseRequestedAt" name="requestedAt" type="date" required></div>
+        <div class="form-field"><label for="purchaseExpectedDate">Previsão de chegada</label><input id="purchaseExpectedDate" name="expectedDate" type="date"></div>
+        <div class="form-field"><label for="purchaseSupplier">Fornecedor</label><input id="purchaseSupplier" name="supplier" placeholder="Fornecedor ou cotação pendente"></div>
+        <div class="form-field"><label for="purchaseExternalNumber">Número do pedido / OC</label><input id="purchaseExternalNumber" name="orderNumber" placeholder="Número da ordem de compra"></div>
+        <div class="form-field wide"><label for="purchaseNotes">Observações</label><textarea id="purchaseNotes" name="notes" placeholder="Motivo, urgência ou detalhes do pedido"></textarea></div>
+      </div></div>
+      <div class="dialog-footer"><div class="spacer"></div><button value="cancel" class="secondary-button">Cancelar</button><button type="submit" value="default" class="primary-button">Salvar pedido</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="tacographDialog" class="dialog">
+    <form method="dialog" id="tacographForm">
+      <div class="dialog-header"><div><span class="eyebrow">DOCUMENTAÇÃO · TACÓGRAFO</span><h2>Atualizar aferição</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
+      <div class="dialog-body"><div class="form-grid">
+        <div class="form-field"><label for="tacographFleet">Frota</label><input id="tacographFleet" readonly></div>
+        <div class="form-field"><label for="tacographStatus">Situação</label><select id="tacographStatus" name="tacografo"></select></div>
+        <div class="form-field"><label for="tacographDone">Data da aferição</label><input id="tacographDone" name="dataAfericao" type="date"></div>
+        <div class="form-field"><label for="tacographDue">Data de vencimento</label><input id="tacographDue" name="vencimento" type="date"></div>
+      </div></div>
+      <div class="dialog-footer"><div class="spacer"></div><button value="cancel" class="secondary-button">Cancelar</button><button type="submit" value="default" class="primary-button">Salvar tacógrafo</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="importBackupDialog" class="dialog import-backup-dialog">
+    <form method="dialog" id="importBackupForm">
+      <div class="dialog-header"><div><span class="eyebrow">BACKUP DOS DADOS</span><h2>Importar backup</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
+      <div class="dialog-body">
+        <p class="auth-intro" id="importBackupMeta">Confira o conteúdo encontrado no arquivo antes de restaurar.</p>
+        <div class="backup-summary" id="importBackupSummary"></div>
+        <div class="backup-modes">
+          <label class="backup-mode-option">
+            <input type="radio" name="importMode" value="merge" checked>
+            <span><strong>Mesclar com os dados atuais (recomendado)</strong><small>Mantém o que já está salvo e adiciona/atualiza com os registros do backup.</small></span>
+          </label>
+          <label class="backup-mode-option">
+            <input type="radio" name="importMode" value="replace">
+            <span><strong>Substituir tudo pelo backup</strong><small>Substitui os dados atuais pelos dados deste arquivo (local e na nuvem Firebase).</small></span>
+          </label>
+        </div>
+        <p class="auth-error" id="importBackupError" role="alert"></p>
+      </div>
+      <div class="dialog-footer"><div class="spacer"></div><button value="cancel" class="secondary-button">Cancelar</button><button type="submit" value="default" class="primary-button" id="confirmImportBackupButton">Restaurar backup</button></div>
+    </form>
+  </dialog>
+
+  <script>window.firebaseSyncReady = new Promise(resolve => window.__resolveFirebaseSync = resolve); window.firebaseAuthReady = new Promise(resolve => window.__resolveFirebaseAuth = resolve);</script>
+  <script type="module" src="firebase-sync.js?v=20261202-1"></script>
+  <script src="data.js?v=20261005-2" defer></script>
+  <script src="app.js?v=20261202-1" defer></script>
 </body>
 </html>
