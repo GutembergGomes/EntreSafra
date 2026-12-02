@@ -1058,9 +1058,172 @@ function exportCsv(module) {
   download(new Blob([csv], { type: "text/csv;charset=utf-8" }), `${module}-${new Date().toISOString().slice(0, 10)}.csv`);
 }
 function download(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+let pendingBackupImport = null;
+function isPlainObject(value) { return Boolean(value) && typeof value === "object" && !Array.isArray(value); }
+function normalizeBackupPayload(raw) {
+  if (!isPlainObject(raw)) return null;
+  const recognized = ["patches", "additions", "deleted", "deletedTeams", "teams", "axiagroInstallations", "installations", "axiagroPurchaseOrders", "purchaseOrders", "gpsEquipment", "audit"];
+  if (!recognized.some(key => key in raw)) return null;
+  const patches = isPlainObject(raw.patches) ? raw.patches : {};
+  const additions = {};
+  if (isPlainObject(raw.additions)) {
+    Object.entries(raw.additions).forEach(([module, items]) => {
+      if (Array.isArray(items)) additions[module] = items.filter(item => isPlainObject(item) && item.id);
+    });
+  }
+  const asList = value => Array.isArray(value) ? value : [];
+  const asObjects = value => asList(value).filter(item => isPlainObject(item) && item.id);
+  const asIds = value => [...new Set(asList(value).filter(id => typeof id === "string" && id.trim()))];
+  return {
+    version: raw.version || 1,
+    generatedAt: raw.generatedAt || "",
+    patches,
+    additions,
+    deleted: asIds(raw.deleted),
+    deletedTeams: asIds(raw.deletedTeams),
+    teams: asObjects(raw.teams),
+    axiagroInstallations: asObjects(raw.axiagroInstallations ?? raw.installations),
+    axiagroPurchaseOrders: asObjects(raw.axiagroPurchaseOrders ?? raw.purchaseOrders),
+    gpsEquipment: asObjects(raw.gpsEquipment),
+    audit: asObjects(raw.audit)
+  };
+}
+function stampImportedPatches(patches, now) {
+  const stamped = {};
+  Object.entries(patches || {}).forEach(([id, patch]) => {
+    if (!isPlainObject(patch)) return;
+    const next = { ...patch };
+    const times = { ...(isPlainObject(patch._syncFieldAt) ? patch._syncFieldAt : {}) };
+    Object.keys(next).filter(field => field !== "_syncFieldAt").forEach(field => { times[field] = now; });
+    next._syncFieldAt = times;
+    stamped[id] = next;
+  });
+  return stamped;
+}
+function mergeBackupById(current = [], incoming = [], deleted = new Set(), stampAt = "") {
+  const result = new Map((current || []).filter(item => item?.id && !deleted.has(item.id)).map(item => [item.id, item]));
+  (incoming || []).forEach(item => {
+    if (!item?.id || deleted.has(item.id)) return;
+    const previous = result.get(item.id);
+    const stamped = stampAt ? { ...item, updatedAt: stampAt } : item;
+    result.set(item.id, previous ? { ...previous, ...stamped } : stamped);
+  });
+  return [...result.values()];
+}
 function backup() {
-  const payload = { version: 4, generatedAt: new Date().toISOString(), source: state.data.meta, patches: stored(PATCH_KEY, {}), additions: stored(NEW_KEY, {}), deleted: stored(DELETE_KEY, []), teams: stored(TEAMS_KEY, []), axiagroInstallations: stored(AXIAGRO_INSTALLATIONS_KEY, []), axiagroPurchaseOrders: stored(AXIAGRO_PURCHASE_ORDERS_KEY, []), gpsEquipment: stored(GPS_EQUIPMENT_KEY, []), audit: stored(AUDIT_KEY, []) };
+  const payload = { version: 5, generatedAt: new Date().toISOString(), source: state.data.meta, patches: stored(PATCH_KEY, {}), additions: stored(NEW_KEY, {}), deleted: stored(DELETE_KEY, []), deletedTeams: stored(DELETED_TEAMS_KEY, []), teams: stored(TEAMS_KEY, []), axiagroInstallations: stored(AXIAGRO_INSTALLATIONS_KEY, []), axiagroPurchaseOrders: stored(AXIAGRO_PURCHASE_ORDERS_KEY, []), gpsEquipment: stored(GPS_EQUIPMENT_KEY, []), audit: stored(AUDIT_KEY, []) };
   download(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }), `backup-entressafra-${new Date().toISOString().slice(0, 10)}.json`); toast("Backup dos dados gerado.");
+}
+function openBackupImport() {
+  const input = $("#backupFileInput");
+  if (!input) return;
+  input.value = "";
+  input.click();
+}
+async function handleBackupFile(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  try {
+    const raw = JSON.parse(await file.text());
+    const data = normalizeBackupPayload(raw);
+    if (!data) { toast("Arquivo inválido. Selecione um backup JSON gerado pelo EntreSafra.", 4500); return; }
+    pendingBackupImport = { fileName: file.name, data };
+    const additionsCount = Object.values(data.additions).reduce((sum, rows) => sum + rows.length, 0);
+    const patchCount = Object.keys(data.patches).length;
+    const generated = data.generatedAt && !Number.isNaN(Date.parse(data.generatedAt)) ? new Date(data.generatedAt).toLocaleString("pt-BR") : "data não informada";
+    $("#importBackupMeta").textContent = `Arquivo: ${file.name} · Gerado em ${generated}`;
+    $("#importBackupSummary").innerHTML = [
+      ["Registros editados", patchCount],
+      ["Novos cadastros", additionsCount],
+      ["Equipes", data.teams.length],
+      ["Instalações AXIAGRO", data.axiagroInstallations.length],
+      ["Pedidos AXIAGRO", data.axiagroPurchaseOrders.length],
+      ["Equipamentos GPS", data.gpsEquipment.length],
+      ["Exclusões registradas", data.deleted.length + data.deletedTeams.length],
+      ["Eventos no histórico", data.audit.length]
+    ].map(([label, count]) => `<div class="backup-stat"><span>${label}</span><strong>${count}</strong></div>`).join("");
+    const mergeRadio = $("#importBackupForm input[name='importMode'][value='merge']");
+    if (mergeRadio) mergeRadio.checked = true;
+    $("#importBackupError").textContent = "";
+    $("#importBackupDialog").showModal();
+  } catch {
+    toast("Não foi possível ler o arquivo. Verifique se é um JSON de backup válido.", 4500);
+  } finally {
+    event.target.value = "";
+  }
+}
+async function confirmBackupImport(event) {
+  event.preventDefault();
+  if (!pendingBackupImport) return;
+  const mode = new FormData(event.currentTarget).get("importMode") || "merge";
+  const button = $("#confirmImportBackupButton");
+  const errorEl = $("#importBackupError");
+  errorEl.textContent = "";
+  if (button) { button.disabled = true; button.textContent = "Restaurando..."; }
+  try {
+    const { fileName, data } = pendingBackupImport;
+    const now = new Date().toISOString();
+    const stampedIncomingPatches = stampImportedPatches(data.patches, now);
+    let nextPatches, nextAdditions, nextDeleted, nextDeletedTeams, nextTeams, nextInstallations, nextPurchaseOrders, nextGps, nextAudit;
+    if (mode === "replace") {
+      nextDeleted = [...data.deleted];
+      nextDeletedTeams = [...data.deletedTeams];
+      const deletedSet = new Set(nextDeleted);
+      const deletedTeamsSet = new Set(nextDeletedTeams);
+      nextPatches = stampedIncomingPatches;
+      nextAdditions = Object.fromEntries(Object.entries(data.additions).map(([module, rows]) => [module, rows.filter(item => !deletedSet.has(item.id)).map(item => ({ ...item, updatedAt: now }))]));
+      nextTeams = data.teams.filter(item => !deletedTeamsSet.has(item.id)).map(item => ({ ...item, updatedAt: now }));
+      nextInstallations = data.axiagroInstallations.map(item => ({ ...item, updatedAt: now }));
+      nextPurchaseOrders = data.axiagroPurchaseOrders.map(item => ({ ...item, updatedAt: now }));
+      nextGps = data.gpsEquipment.map(item => ({ ...item, updatedAt: now }));
+      nextAudit = [...data.audit];
+    } else {
+      nextDeleted = [...new Set([...stored(DELETE_KEY, []), ...data.deleted])];
+      nextDeletedTeams = [...new Set([...stored(DELETED_TEAMS_KEY, []), ...data.deletedTeams])];
+      const deletedSet = new Set(nextDeleted);
+      const deletedTeamsSet = new Set(nextDeletedTeams);
+      const currentPatches = stored(PATCH_KEY, {});
+      nextPatches = { ...currentPatches };
+      Object.entries(stampedIncomingPatches).forEach(([id, patch]) => {
+        const previous = isPlainObject(nextPatches[id]) ? nextPatches[id] : {};
+        nextPatches[id] = { ...previous, ...patch, _syncFieldAt: { ...(previous._syncFieldAt || {}), ...(patch._syncFieldAt || {}) } };
+      });
+      const currentAdditions = stored(NEW_KEY, {});
+      const allModules = [...new Set([...Object.keys(currentAdditions), ...Object.keys(data.additions)])];
+      nextAdditions = Object.fromEntries(allModules.map(module => [module, mergeBackupById(currentAdditions[module], data.additions[module], deletedSet, now)]));
+      nextTeams = mergeBackupById(stored(TEAMS_KEY, []), data.teams, deletedTeamsSet, now);
+      nextInstallations = mergeBackupById(stored(AXIAGRO_INSTALLATIONS_KEY, []), data.axiagroInstallations, new Set(), now);
+      nextPurchaseOrders = mergeBackupById(stored(AXIAGRO_PURCHASE_ORDERS_KEY, []), data.axiagroPurchaseOrders, new Set(), now);
+      nextGps = mergeBackupById(stored(GPS_EQUIPMENT_KEY, []), data.gpsEquipment, new Set(), now);
+      nextAudit = mergeBackupById(stored(AUDIT_KEY, []), data.audit);
+    }
+    const user = window.FirebaseSync?.user;
+    nextAudit.unshift({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, entityId: "backup-import", action: "Inclusão", module: "activity", record: fileName, details: `Backup importado (${mode === "replace" ? "substituição total" : "mesclagem"})`, changes: [], user: user?.email || "Usuário autenticado", userId: user?.uid || "", at: now });
+    nextAudit = nextAudit.sort((a, b) => (Date.parse(b.at || b.createdAt || "") || 0) - (Date.parse(a.at || a.createdAt || "") || 0)).slice(0, 300);
+
+    localStorage.setItem(PATCH_KEY, JSON.stringify(nextPatches));
+    localStorage.setItem(NEW_KEY, JSON.stringify(nextAdditions));
+    localStorage.setItem(DELETE_KEY, JSON.stringify(nextDeleted));
+    localStorage.setItem(DELETED_TEAMS_KEY, JSON.stringify(nextDeletedTeams));
+    localStorage.setItem(TEAMS_KEY, JSON.stringify(nextTeams));
+    localStorage.setItem(AXIAGRO_INSTALLATIONS_KEY, JSON.stringify(nextInstallations));
+    localStorage.setItem(AXIAGRO_PURCHASE_ORDERS_KEY, JSON.stringify(nextPurchaseOrders));
+    localStorage.setItem(GPS_EQUIPMENT_KEY, JSON.stringify(nextGps));
+    localStorage.setItem(AUDIT_KEY, JSON.stringify(nextAudit));
+
+    const synced = await Promise.race([
+      window.FirebaseSync?.pushNow?.({ replaceRemote: mode === "replace" }) || Promise.resolve(false),
+      new Promise(resolve => setTimeout(() => resolve(false), 6000))
+    ]);
+    pendingBackupImport = null;
+    $("#importBackupDialog").close();
+    toast(synced ? "Backup restaurado e sincronizado com o Firebase." : "Backup restaurado localmente. Sincronização pendente com o Firebase.", 4000);
+    setTimeout(() => location.reload(), 400);
+  } catch (error) {
+    errorEl.textContent = `Não foi possível restaurar o backup: ${error.message || "erro inesperado"}`;
+  } finally {
+    if (button) { button.disabled = false; button.textContent = "Restaurar backup"; }
+  }
 }
 function toast(message, duration = 3000) { const el = document.createElement("div"); el.className = "toast"; el.textContent = message; $("#toastRegion").append(el); setTimeout(() => el.remove(), duration); }
 
@@ -1099,7 +1262,12 @@ function bindGlobalEvents() {
   $("#deleteButton").addEventListener("click", deleteSelected);
   $$('[data-close-detail]').forEach(button => button.addEventListener("click", () => $("#detailDialog").close()));
   $("#editFromDetail").addEventListener("click", () => { const selected = { ...state.selected }; $("#detailDialog").close(); openForm(selected.module, selected.id); });
-  $("#sidebar").addEventListener("click", event => { if (event.target.closest('[data-action="open-backup"]')) backup(); });
+  $("#sidebar").addEventListener("click", event => {
+    if (event.target.closest('[data-action="open-backup"]')) backup();
+    if (event.target.closest('[data-action="import-backup"]')) openBackupImport();
+  });
+  $("#backupFileInput")?.addEventListener("change", handleBackupFile);
+  $("#importBackupForm")?.addEventListener("submit", confirmBackupImport);
   $("#globalSearch").addEventListener("input", event => { state.query = event.target.value; state.route = state.query.trim() ? "search" : "dashboard"; state.page = 1; nav(); render(); });
   document.addEventListener("keydown", event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") { event.preventDefault(); $("#globalSearch").focus(); } });
   window.addEventListener("hashchange", () => { const route = location.hash.slice(1); if (MODULES[route] && route !== state.route) navigate(route); });

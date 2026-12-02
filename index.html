@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261006-2">
+  <link rel="stylesheet" href="styles.css?v=20261202-1">
 </head>
 <body>
   <div class="app-shell">
@@ -20,9 +20,13 @@
       </div>
       <nav id="mainNav" aria-label="Navegação principal"></nav>
       <div class="sidebar-footer">
-        <button class="nav-item" data-action="open-backup" title="Exportar cópia dos dados">
-          <span class="nav-icon">⇩</span><span>Backup dos dados</span>
+        <button class="nav-item" data-action="open-backup" title="Exportar cópia dos dados (.json)">
+          <span class="nav-icon">⇩</span><span>Exportar backup</span>
         </button>
+        <button class="nav-item" data-action="import-backup" title="Importar cópia de backup (.json)">
+          <span class="nav-icon">⇧</span><span>Importar backup</span>
+        </button>
+        <input type="file" id="backupFileInput" accept="application/json,.json" hidden>
         <p id="cloudStatus"><span class="status-dot" id="cloudStatusDot"></span><span id="cloudStatusText">Conectando ao Firebase...</span></p>
       </div>
     </aside>
@@ -177,9 +181,31 @@
     </form>
   </dialog>
 
+  <dialog id="importBackupDialog" class="dialog import-backup-dialog">
+    <form method="dialog" id="importBackupForm">
+      <div class="dialog-header"><div><span class="eyebrow">BACKUP DOS DADOS</span><h2>Importar backup</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
+      <div class="dialog-body">
+        <p class="auth-intro" id="importBackupMeta">Confira o conteúdo encontrado no arquivo antes de restaurar.</p>
+        <div class="backup-summary" id="importBackupSummary"></div>
+        <div class="backup-modes">
+          <label class="backup-mode-option">
+            <input type="radio" name="importMode" value="merge" checked>
+            <span><strong>Mesclar com os dados atuais (recomendado)</strong><small>Mantém o que já está salvo e adiciona/atualiza com os registros do backup.</small></span>
+          </label>
+          <label class="backup-mode-option">
+            <input type="radio" name="importMode" value="replace">
+            <span><strong>Substituir tudo pelo backup</strong><small>Substitui os dados atuais pelos dados deste arquivo (local e na nuvem Firebase).</small></span>
+          </label>
+        </div>
+        <p class="auth-error" id="importBackupError" role="alert"></p>
+      </div>
+      <div class="dialog-footer"><div class="spacer"></div><button value="cancel" class="secondary-button">Cancelar</button><button type="submit" value="default" class="primary-button" id="confirmImportBackupButton">Restaurar backup</button></div>
+    </form>
+  </dialog>
+
   <script>window.firebaseSyncReady = new Promise(resolve => window.__resolveFirebaseSync = resolve); window.firebaseAuthReady = new Promise(resolve => window.__resolveFirebaseAuth = resolve);</script>
-  <script type="module" src="firebase-sync.js?v=20261006-5"></script>
+  <script type="module" src="firebase-sync.js?v=20261202-1"></script>
   <script src="data.js?v=20261005-2" defer></script>
-  <script src="app.js?v=20261006-7" defer></script>
+  <script src="app.js?v=20261202-1" defer></script>
 </body>
 </html>

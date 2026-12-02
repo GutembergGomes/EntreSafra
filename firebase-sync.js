@@ -1,5 +1,4 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getAnalytics, isSupported } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-analytics.js";
 import { getFirestore, doc, getDoc, onSnapshot, runTransaction } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
@@ -27,10 +26,13 @@ const KEYS = {
 const CLOUD_REVISION = "entressafra-firebase-revision";
 const CLIENT_ID = "entressafra-firebase-client-id";
 const PENDING_NOTIFICATIONS = "entressafra-v1-pending-notifications";
+const PENDING_REPLACE = "entressafra-firebase-pending-replace";
 let timer = null;
 let pendingSync = false;
+let pendingReplaceRemote = false;
 let retryCount = 0;
 let applyingRemote = false;
+let localCommitInFlight = false;
 let workspaceRef = null;
 let auth = null;
 let unsubscribeSnapshot = null;
@@ -131,29 +133,60 @@ function mergeWorkspace(remote = {}, local = {}) {
   };
 }
 
-async function pushNow() {
-  if (applyingRemote) return;
-  if (!workspaceRef) { pendingSync = true; return; }
+function hasLocalData(local) {
+  return Boolean(
+    Object.keys(local.patches || {}).length ||
+    Object.values(local.additions || {}).some(rows => Array.isArray(rows) && rows.length) ||
+    (local.deleted || []).length ||
+    (local.deletedTeams || []).length ||
+    (local.teams || []).length ||
+    (local.installations || []).length ||
+    (local.purchaseOrders || []).length ||
+    (local.gpsEquipment || []).length ||
+    (local.audit || []).length
+  );
+}
+
+function syncErrorStatus(error, fallback) {
+  const code = error?.code || "";
+  if (code.includes("permission-denied")) return "Sem permissão no Firestore · verifique as regras";
+  if (code.includes("resource-exhausted")) return "Limite do Firebase atingido";
+  if (code.includes("invalid-argument")) return "Dados excedem o limite do Firestore";
+  return fallback;
+}
+
+async function pushNow(options = {}) {
+  const replaceRemote = Boolean(options?.replaceRemote || pendingReplaceRemote || localStorage.getItem(PENDING_REPLACE) === "1");
+  if (replaceRemote) { pendingReplaceRemote = true; localStorage.setItem(PENDING_REPLACE, "1"); }
+  if (applyingRemote) return false;
+  if (!workspaceRef) { pendingSync = true; return false; }
   setStatus("Sincronizando com Firebase...", "syncing");
+  localCommitInFlight = true;
   try {
     const local = readLocal();
     let committed;
     await runTransaction(workspaceRef.firestore, async transaction => {
       const snapshot = await transaction.get(workspaceRef);
       const remote = snapshot.exists() ? snapshot.data() : {};
-      const merged = mergeWorkspace(remote, local);
-      committed = { ...merged, revision: (Number(remote.revision) || 0) + 1, updatedAt: new Date().toISOString(), updatedBy: window.FirebaseSync?.user?.uid || clientId(), schemaVersion: 3 };
+      const nextState = replaceRemote ? local : mergeWorkspace(remote, local);
+      committed = { ...nextState, revision: (Number(remote.revision) || 0) + 1, updatedAt: new Date().toISOString(), updatedBy: window.FirebaseSync?.user?.uid || clientId(), updatedByClient: clientId(), schemaVersion: 3 };
       transaction.set(workspaceRef, committed);
     });
     pendingSync = false;
+    pendingReplaceRemote = false;
+    localStorage.removeItem(PENDING_REPLACE);
     retryCount = 0;
     localStorage.setItem(CLOUD_REVISION, String(committed.revision));
     setStatus("Firebase sincronizado", "online");
+    return true;
   } catch (error) {
     console.warn("Firebase: não foi possível salvar.", error.code || error.message);
-    setStatus("Falha ao sincronizar · tentando novamente", "offline");
+    setStatus(syncErrorStatus(error, "Falha ao sincronizar · tentando novamente"), "offline");
     retryCount += 1;
-    clearTimeout(timer); timer = setTimeout(pushNow, Math.min(60000, 1500 * (2 ** Math.min(retryCount, 6))));
+    clearTimeout(timer); timer = setTimeout(() => pushNow(), Math.min(60000, 1500 * (2 ** Math.min(retryCount, 6))));
+    return false;
+  } finally {
+    localCommitInFlight = false;
   }
 }
 
@@ -161,7 +194,7 @@ function queue() {
   if (applyingRemote) return;
   pendingSync = true;
   clearTimeout(timer);
-  timer = setTimeout(pushNow, 700);
+  timer = setTimeout(() => pushNow(), 700);
 }
 
 async function startFirestore(app, user) {
@@ -169,20 +202,36 @@ async function startFirestore(app, user) {
     const db = getFirestore(app);
     workspaceRef = doc(db, "entressafra", "workspace");
     const snapshot = await Promise.race([getDoc(workspaceRef), new Promise((_,reject)=>setTimeout(()=>reject(new Error("Tempo limite de conexão")),8000))]);
-    if (snapshot.exists()) {
+    if (localStorage.getItem(PENDING_REPLACE) === "1") {
+      await pushNow({ replaceRemote: true });
+    } else if (snapshot.exists()) {
       const remote = snapshot.data();
       const localRevision = Number(localStorage.getItem(CLOUD_REVISION) ?? -1);
-      if ((remote.revision || 0) > localRevision) applyRemote(remote);
+      const local = readLocal();
+      if ((remote.revision || 0) > localRevision) {
+        if (hasLocalData(local)) {
+          applyRemote({ ...mergeWorkspace(remote, local), revision: remote.revision || 0 });
+          pendingSync = true;
+        } else {
+          applyRemote(remote);
+        }
+      } else if (localRevision < 0 && hasLocalData(local)) {
+        pendingSync = true;
+      }
     } else {
       await pushNow();
     }
     setStatus("Firebase conectado", "online");
     unsubscribeSnapshot?.();
     unsubscribeSnapshot = onSnapshot(workspaceRef, snap => {
-      if (!snap.exists()) return;
+      if (!snap.exists() || localCommitInFlight) return;
       const remote = snap.data();
       const localRevision = Number(localStorage.getItem(CLOUD_REVISION) ?? -1);
       if ((remote.revision || 0) > localRevision) {
+        if (remote.updatedByClient && remote.updatedByClient === clientId()) {
+          localStorage.setItem(CLOUD_REVISION, String(remote.revision || 0));
+          return;
+        }
         const knownIds=new Set((readLocal().audit||[]).map(entry=>String(entry.id))); const currentUserId=window.FirebaseSync?.user?.uid;
         const incoming=(remote.audit||[]).filter(entry=>!knownIds.has(String(entry.id))&&entry.userId&&entry.userId!==currentUserId);
         if(incoming.length){let pending=[];try{pending=JSON.parse(localStorage.getItem(PENDING_NOTIFICATIONS)||"[]")}catch{};const ids=new Set(pending.map(entry=>String(entry.id)));localStorage.setItem(PENDING_NOTIFICATIONS,JSON.stringify([...incoming.filter(entry=>!ids.has(String(entry.id))),...pending].slice(0,20)));}
@@ -192,14 +241,14 @@ async function startFirestore(app, user) {
       }
     }, error => {
       console.warn("Firebase: sincronização em tempo real indisponível.", error.code || error.message);
-      setStatus("Offline · dados locais ativos", "offline");
+      setStatus(syncErrorStatus(error, "Offline · dados locais ativos"), "offline");
     });
     window.FirebaseSync.connected = true;
     window.__resolveFirebaseSync?.(true);
     if (pendingSync) queue();
   } catch (error) {
     console.warn("Firebase: conexão indisponível.", error.code || error.message);
-    setStatus("Offline · dados locais ativos", "offline");
+    setStatus(syncErrorStatus(error, "Offline · dados locais ativos"), "offline");
     window.FirebaseSync.connected = false;
     window.__resolveFirebaseSync?.(false);
   }
@@ -207,8 +256,10 @@ async function startFirestore(app, user) {
 
 async function start() {
   const app = initializeApp(firebaseConfig);
-  if (await isSupported()) getAnalytics(app);
   auth = getAuth(app);
+  import("https://www.gstatic.com/firebasejs/11.10.0/firebase-analytics.js")
+    .then(async ({ getAnalytics, isSupported }) => { if (await isSupported()) getAnalytics(app); })
+    .catch(() => {});
   window.FirebaseSync = { queue, pushNow, connected: false, user: null };
   document.querySelector("#authButton")?.addEventListener("click", async () => {
     if (auth.currentUser) {

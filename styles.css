@@ -68,8 +68,20 @@ nav { display: grid; gap: 5px; overflow: auto; scrollbar-width: thin; padding-ri
 .nav-item:hover, .nav-item.active { background: rgba(255,255,255,.1); color: #fff; }
 .nav-item.active { box-shadow: inset 3px 0 var(--amber); }
 .nav-icon { width: 19px; text-align: center; font-size: 15px; }
-.sidebar-footer { margin-top: auto; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.1); }
-.sidebar-footer p { margin: 14px 12px 0; color: #91ada6; font-size: 11px; }
+.sidebar-footer { margin-top: auto; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.1); display: grid; gap: 4px; }
+.sidebar-footer p { margin: 10px 12px 0; color: #91ada6; font-size: 11px; }
+.import-backup-dialog { max-width: 580px; }
+.backup-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+.backup-stat { padding: 11px 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--canvas); display: grid; gap: 3px; }
+.backup-stat span { color: var(--muted); font-size: 11px; font-weight: 600; }
+.backup-stat strong { font: 800 18px Manrope, sans-serif; color: var(--ink); }
+.backup-modes { display: grid; gap: 10px; }
+.backup-mode-option { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); cursor: pointer; }
+.backup-mode-option:has(input:checked) { border-color: var(--green-2); background: color-mix(in srgb, var(--green-soft) 55%, var(--surface)); }
+.backup-mode-option input { margin-top: 3px; accent-color: var(--green); }
+.backup-mode-option span { display: grid; gap: 3px; }
+.backup-mode-option strong { font-size: 13px; color: var(--ink); }
+.backup-mode-option small { color: var(--muted); font-size: 12px; line-height: 1.45; }
 .status-dot { width: 7px; height: 7px; background: #6fd49f; display: inline-block; border-radius: 50%; margin-right: 6px; box-shadow: 0 0 0 4px rgba(111,212,159,.1); }
 .status-dot[data-mode="syncing"] { background:#e7b33f; box-shadow:0 0 0 4px rgba(231,179,63,.16); animation:pulse 1s infinite; }.status-dot[data-mode="offline"] { background:#e06b62; box-shadow:0 0 0 4px rgba(224,107,98,.14); }@keyframes pulse{50%{opacity:.45}}
 .auth-button { max-width:190px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }.auth-button[data-authenticated="true"] { border-color:#86b9a9; color:var(--green); }.auth-dialog { max-width:520px; }.auth-intro { color:var(--muted); margin:0 0 18px; }.auth-error { min-height:20px; margin:12px 0 0; color:var(--red); font-size:12px; }
