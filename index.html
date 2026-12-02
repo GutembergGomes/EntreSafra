@@ -188,8 +188,10 @@
         <div class="form-field wide"><label for="radioStockItem">Item</label><input id="radioStockItem" name="item" list="radioStockSuggestions" required placeholder="Ex.: Rádio Veicular, Rádio Portátil, Antena, Microfone PTT"><datalist id="radioStockSuggestions"><option value="Rádio Veicular"></option><option value="Rádio Portátil"></option><option value="Antena Veicular"></option><option value="Microfone PTT"></option><option value="Carregador"></option><option value="Bateria"></option><option value="Suporte de Rádio"></option><option value="Cabo de Alimentação"></option></datalist></div>
         <div class="form-field"><label for="radioStockType">Tipo</label><select id="radioStockType" name="tipo" required><option value="Veicular">Veicular</option><option value="Portátil">Portátil</option><option value="Acessório">Acessório</option></select></div>
         <div class="form-field"><label for="radioStockModel">Modelo</label><input id="radioStockModel" name="modelo" placeholder="Ex.: Motorola DEM400, EP450"></div>
-        <div class="form-field"><label for="radioStockQuantity">Quantidade em estoque</label><input id="radioStockQuantity" name="quantidade" type="number" min="0" step="1" value="0" required></div>
+        <div class="form-field"><label for="radioStockQuantity">Quantidade disponível</label><input id="radioStockQuantity" name="quantidade" type="number" min="0" step="1" value="0" required></div>
         <div class="form-field"><label for="radioStockMin">Estoque mínimo (alerta)</label><input id="radioStockMin" name="minimo" type="number" min="0" step="1" value="2" required></div>
+        <div class="form-field"><label for="radioStockMaintenance">Em manutenção</label><input id="radioStockMaintenance" name="emManutencao" type="number" min="0" step="1" value="0" required></div>
+        <div class="form-field"><label for="radioStockBroken">Quebrado / aguardando aprovação</label><input id="radioStockBroken" name="quebradoAguardando" type="number" min="0" step="1" value="0" required></div>
         <div class="form-field wide"><label for="radioStockNotes">Observação</label><textarea id="radioStockNotes" name="observacao" placeholder="Detalhes do item, faixa de frequência ou observações"></textarea></div>
       </div></div>
       <div class="dialog-footer"><button type="button" class="danger-button hidden" id="deleteRadioStockButton">Excluir</button><div class="spacer"></div><button value="cancel" class="secondary-button">Cancelar</button><button type="submit" value="default" class="primary-button">Salvar item</button></div>
@@ -217,9 +219,9 @@
     <form method="dialog" id="radioReturnForm">
       <div class="dialog-header"><div><span class="eyebrow">CONTROLES · RETIRADA DE RÁDIO</span><h2>Retirar item instalado</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
       <div class="dialog-body"><p class="auth-intro" id="radioReturnDescription"></p><div class="form-grid">
-        <div class="form-field wide"><label for="radioReturnStatus">Situação na devolução</label><select id="radioReturnStatus" name="status" required><option value="OK">OK</option><option value="Danificado">Danificado</option></select></div>
-        <div class="form-field wide"><label for="radioReturnNotes">Observação</label><textarea id="radioReturnNotes" name="notes" placeholder="Descreva o motivo da retirada ou defeito encontrado"></textarea></div>
-      </div><div class="return-guidance"><strong>OK</strong> volta automaticamente para o estoque disponível. <strong>Danificado</strong> fica separado como item para manutenção/reposição.</div></div>
+        <div class="form-field wide"><label for="radioReturnStatus">Situação na devolução</label><select id="radioReturnStatus" name="status" required><option value="OK">OK (voltar ao estoque disponível)</option><option value="Em manutenção">Em manutenção</option><option value="Quebrado / aguardando aprovação">Quebrado / aguardando aprovação</option></select></div>
+        <div class="form-field wide"><label for="radioReturnNotes">Observação</label><textarea id="radioReturnNotes" name="notes" placeholder="Descreva o motivo da retirada, manutenção ou defeito encontrado"></textarea></div>
+      </div><div class="return-guidance"><strong>OK</strong> volta para o estoque disponível. <strong>Em manutenção</strong> e <strong>Quebrado / aguardando aprovação</strong> são contabilizados separadamente no estoque.</div></div>
       <div class="dialog-footer"><div class="spacer"></div><button value="cancel" class="secondary-button">Cancelar</button><button type="submit" value="default" class="primary-button">Confirmar retirada</button></div>
     </form>
   </dialog>
@@ -248,7 +250,7 @@
 
   <script>window.firebaseSyncReady = new Promise(resolve => window.__resolveFirebaseSync = resolve); window.firebaseAuthReady = new Promise(resolve => window.__resolveFirebaseAuth = resolve);</script>
   <script type="module" src="firebase-sync.js?v=20261202-2"></script>
-  <script src="data.js?v=20261005-2" defer></script>
-  <script src="app.js?v=20261202-2" defer></script>
+  <script src="data.js?v=20261202-3" defer></script>
+  <script src="app.js?v=20261202-4" defer></script>
 </body>
 </html>
