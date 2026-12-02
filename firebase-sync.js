@@ -24,6 +24,8 @@ const KEYS = {
   deletedRadioStock: "entressafra-v1-deleted-radio-stock",
   radioInstallations: "entressafra-v1-radio-installations",
   audit: "entressafra-v1-audit",
+  deletedAudit: "entressafra-v1-deleted-audit",
+  auditClearedAt: "entressafra-v1-audit-cleared-at",
   deletedTeams: "entressafra-v1-deleted-teams"
 };
 const CLOUD_REVISION = "entressafra-firebase-revision";
@@ -74,6 +76,10 @@ function authMessage(error) {
 function readLocal() {
   const payload = {};
   Object.entries(KEYS).forEach(([field,key]) => {
+    if (field === "auditClearedAt") {
+      payload[field] = localStorage.getItem(key) || "";
+      return;
+    }
     try { payload[field] = JSON.parse(localStorage.getItem(key)) ?? (["patches", "additions"].includes(field) ? {} : []); }
     catch { payload[field] = ["patches", "additions"].includes(field) ? {} : []; }
   });
@@ -83,7 +89,9 @@ function readLocal() {
 function applyRemote(data) {
   applyingRemote = true;
   Object.entries(KEYS).forEach(([field,key]) => {
-    if (data[field] !== undefined) localStorage.setItem(key, JSON.stringify(data[field]));
+    if (data[field] === undefined) return;
+    if (field === "auditClearedAt") localStorage.setItem(key, String(data[field] || ""));
+    else localStorage.setItem(key, JSON.stringify(data[field]));
   });
   localStorage.setItem(CLOUD_REVISION, String(data.revision || 0));
   applyingRemote = false;
@@ -92,14 +100,19 @@ function applyRemote(data) {
 function mergeMap(remote = {}, local = {}) {
   const result = { ...remote };
   Object.entries(local).forEach(([id, value]) => {
-    const previous = result[id] || {}; const merged = { ...previous };
+    const previous = result[id] || {};
+    const merged = { ...previous };
+    const mergedTimes = { ...(previous._syncFieldAt || {}) };
     Object.entries(value || {}).forEach(([field, next]) => {
       if (field === "_syncFieldAt") return;
       const previousTime = Date.parse(previous._syncFieldAt?.[field] || "") || 0;
       const nextTime = Date.parse(value._syncFieldAt?.[field] || "") || 0;
-      if (!(field in previous) || (nextTime > 0 && nextTime >= previousTime)) merged[field] = next;
+      if (!(field in previous) || (nextTime > 0 && nextTime >= previousTime)) {
+        merged[field] = next;
+        if (value._syncFieldAt?.[field]) mergedTimes[field] = value._syncFieldAt[field];
+      }
     });
-    merged._syncFieldAt = { ...(previous._syncFieldAt || {}), ...(value?._syncFieldAt || {}) };
+    merged._syncFieldAt = mergedTimes;
     result[id] = merged;
   });
   return result;
@@ -124,19 +137,31 @@ function mergeWorkspace(remote = {}, local = {}) {
   const deleted = [...new Set([...(remote.deleted || []), ...(local.deleted || [])])];
   const deletedTeams = [...new Set([...(remote.deletedTeams || []), ...(local.deletedTeams || [])])];
   const deletedRadioStock = [...new Set([...(remote.deletedRadioStock || []), ...(local.deletedRadioStock || [])])];
+  const remoteClearedMs = Date.parse(remote.auditClearedAt || "") || 0;
+  const localClearedMs = Date.parse(local.auditClearedAt || "") || 0;
+  const auditClearedMs = Math.max(remoteClearedMs, localClearedMs);
+  const auditClearedAt = auditClearedMs ? new Date(auditClearedMs).toISOString() : "";
+  const clearedChanged = localClearedMs > remoteClearedMs || remoteClearedMs > localClearedMs;
+  const deletedAudit = clearedChanged
+    ? (localClearedMs >= remoteClearedMs ? [...new Set(local.deletedAudit || [])] : [...new Set(remote.deletedAudit || [])])
+    : [...new Set([...(remote.deletedAudit || []), ...(local.deletedAudit || [])])].slice(-300);
+  const deletedAuditSet = new Set(deletedAudit);
+  const keepAudit = entry => entry?.id && !deletedAuditSet.has(String(entry.id)) && (!auditClearedMs || (Date.parse(entry.at || entry.createdAt || "") || 0) > auditClearedMs);
   return {
     patches: mergeMap(remote.patches, local.patches),
     additions: Object.fromEntries([...new Set([...Object.keys(remote.additions || {}), ...Object.keys(local.additions || {})])].map(module => [module, mergeById(remote.additions?.[module], local.additions?.[module], new Set(deleted))])),
     deleted,
     deletedTeams,
     deletedRadioStock,
+    deletedAudit,
+    auditClearedAt,
     teams: mergeById(remote.teams, local.teams, new Set(deletedTeams)),
     installations: mergeById(remote.installations, local.installations),
     purchaseOrders: mergeById(remote.purchaseOrders, local.purchaseOrders),
     gpsEquipment: mergeById(remote.gpsEquipment, local.gpsEquipment),
     radioStock: mergeById(remote.radioStock, local.radioStock, new Set(deletedRadioStock)),
     radioInstallations: mergeById(remote.radioInstallations, local.radioInstallations),
-    audit: mergeById(remote.audit, local.audit).sort((a,b) => (Date.parse(b.at || b.createdAt || "") || 0) - (Date.parse(a.at || a.createdAt || "") || 0)).slice(0,300)
+    audit: mergeById((remote.audit || []).filter(keepAudit), (local.audit || []).filter(keepAudit)).sort((a,b) => (Date.parse(b.at || b.createdAt || "") || 0) - (Date.parse(a.at || a.createdAt || "") || 0)).slice(0,300)
   };
 }
 

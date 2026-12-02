@@ -94,22 +94,26 @@ function applyLocalChanges() {
   const additions = stored(NEW_KEY, {});
   const deleted = new Set(stored(DELETE_KEY, []));
   const dateFields = ["previsaoEntrega", "inicio", "fim", "dias"];
+  const mergeRow = (row, isMaint) => {
+    const patch = patches[row.id] || {};
+    const merged = { ...row, ...patch };
+    if (isMaint && normalizeStatus(merged) !== "Concluído") {
+      dateFields.forEach(field => {
+        const hasExplicitPatchDate = Object.prototype.hasOwnProperty.call(patch, field) && !isBlank(patch[field]);
+        if (!hasExplicitPatchDate && field in merged) merged[field] = "";
+      });
+    }
+    return merged;
+  };
   Object.entries(state.data.modules).forEach(([module, rows]) => {
     const isMaint = MAINTENANCE_MODULES.includes(module);
-    state.data.modules[module] = rows
-      .map(row => {
-        const patch = patches[row.id] || {};
-        const merged = { ...row, ...patch };
-        if (isMaint && normalizeStatus(merged) !== "Concluído") {
-          dateFields.forEach(field => {
-            const hasExplicitPatchDate = Object.prototype.hasOwnProperty.call(patch, field) && !isBlank(patch[field]);
-            if (!hasExplicitPatchDate && field in merged) merged[field] = "";
-          });
-        }
-        return merged;
-      })
-      .filter(row => !deleted.has(row.id));
-    if (additions[module]) state.data.modules[module].push(...additions[module].filter(row => !deleted.has(row.id)));
+    const mergedBase = rows
+      .filter(row => !deleted.has(row.id))
+      .map(row => mergeRow(row, isMaint));
+    const mergedAdded = (additions[module] || [])
+      .filter(row => !deleted.has(row.id))
+      .map(row => mergeRow(row, isMaint));
+    state.data.modules[module] = [...mergedBase, ...mergedAdded];
   });
 }
 
@@ -372,6 +376,9 @@ function saveCurvaS(event) {
   const patches = stored(PATCH_KEY, {});
   patches[id] = { ...(patches[id] || {}), ...values };
   save(PATCH_KEY, patches);
+  const additions = stored(NEW_KEY, {});
+  const addedRow = (additions[module] || []).find(item => item.id === id);
+  if (addedRow) { Object.assign(addedRow, values, { updatedAt: new Date().toISOString() }); save(NEW_KEY, additions); }
   Object.assign(record, values);
 
   audit(
@@ -548,6 +555,8 @@ function renderDeadlines() {
 
 const DESKTOP_NOTIFICATIONS_KEY = "entressafra-v1-desktop-notifications";
 const LOCAL_CLIENT_ID_KEY = "entressafra-firebase-client-id";
+const DELETED_AUDIT_KEY = "entressafra-v1-deleted-audit";
+const AUDIT_CLEARED_AT_KEY = "entressafra-v1-audit-cleared-at";
 
 function audit(action, module, record, details = "", changes = []) {
   const log = stored(AUDIT_KEY, []);
@@ -701,11 +710,45 @@ function renderNotificationCenter(){
     ${list.length ? `<div class="notification-list">${list.slice(0, 25).map(item => {
       const isUnread = isExternalAuditEntry(item) && !seen.has(String(item.id));
       const diffChips = (item.changes || []).slice(0, 2).map(ch => `<span class="notification-diff-chip"><b>${escapeHtml(LABELS[ch.field] || ch.field)}:</b> ${escapeHtml(ch.before || "(vazio)")} → ${escapeHtml(ch.after || "(vazio)")}</span>`).join("");
-      return `<button class="notification-item ${isUnread ? "unread" : ""}" type="button" data-notification-id="${escapeHtml(item.id)}"><span class="notification-dot"></span><span class="notification-avatar">${escapeHtml(userInitials(item.user))}</span><span class="notification-content"><span class="notification-actor-row"><b>${escapeHtml(item.user || "Usuário não identificado")}</b><time>${escapeHtml(formatRelativeTime(item.at))}</time></span><strong>${escapeHtml(item.action)} · ${escapeHtml(item.record || "Registro")}</strong><small>${escapeHtml(MODULES[item.module]?.label || item.module || "Sistema")}</small>${diffChips ? `<div class="notification-diff-list">${diffChips}</div>` : `<span>${escapeHtml(item.details || "Alteração registrada")}</span>`}</span></button>`;
+      return `<div class="notification-row"><button class="notification-item ${isUnread ? "unread" : ""}" type="button" data-notification-id="${escapeHtml(item.id)}"><span class="notification-dot"></span><span class="notification-avatar">${escapeHtml(userInitials(item.user))}</span><span class="notification-content"><span class="notification-actor-row"><b>${escapeHtml(item.user || "Usuário não identificado")}</b><time>${escapeHtml(formatRelativeTime(item.at))}</time></span><strong>${escapeHtml(item.action)} · ${escapeHtml(item.record || "Registro")}</strong><small>${escapeHtml(MODULES[item.module]?.label || item.module || "Sistema")}</small>${diffChips ? `<div class="notification-diff-list">${diffChips}</div>` : `<span>${escapeHtml(item.details || "Alteração registrada")}</span>`}</span></button><button type="button" class="notification-delete-btn" data-notification-delete="${escapeHtml(item.id)}" title="Excluir este alerta do banco de dados" aria-label="Excluir alerta">×</button></div>`;
     }).join("")}</div>` : `<div class="notification-empty"><strong>${activeTab === "others" ? "Nenhuma alteração de outros usuários" : "Sem alterações registradas"}</strong><span>${activeTab === "others" ? "Quando outra pessoa ou computador alterar algo, aparecerá aqui em tempo real. Clique em “Todas” para ver também suas próprias alterações." : "As próximas alterações do sistema aparecerão aqui."}</span></div>`}
-    <button class="notification-history" type="button" data-notifications-history>Abrir central completa de alterações</button>`;
+    <div class="notification-footer">
+      <button class="notification-history" type="button" data-notifications-history>Abrir central completa</button>
+      <button class="notification-clear-all" type="button" data-notifications-clear-all ${allItems.length ? "" : "disabled"}>Limpar todas</button>
+    </div>`;
 }
 function markAllNotificationsRead(){const seen=readSeenNotifications();allNotifications().forEach(item=>seen.add(String(item.id)));saveSeenNotifications(seen);renderNotificationCenter();if(state.route==="activity")render();}
+function deleteNotificationEntry(id) {
+  const targetId = String(id || "");
+  if (!targetId) return;
+  const remaining = stored(AUDIT_KEY, []).filter(entry => String(entry.id) !== targetId);
+  const deleted = stored(DELETED_AUDIT_KEY, []);
+  if (!deleted.includes(targetId)) deleted.push(targetId);
+  localStorage.setItem(AUDIT_KEY, JSON.stringify(remaining));
+  save(DELETED_AUDIT_KEY, deleted.slice(-300));
+  const seen = readSeenNotifications();
+  seen.delete(targetId);
+  saveSeenNotifications(seen);
+  renderNotificationCenter();
+  if (state.route === "activity") render();
+  toast("Alerta excluído do banco de dados.");
+}
+async function clearAllNotifications() {
+  const current = allNotifications();
+  if (!current.length) return;
+  if (!confirm(`Limpar todas as ${current.length} notificações e o histórico de alertas do banco de dados?\n\nIsso libera espaço no Firebase para todos os usuários e não apaga nenhum cadastro das frotas.`)) return;
+  localStorage.setItem(AUDIT_CLEARED_AT_KEY, new Date().toISOString());
+  localStorage.setItem(AUDIT_KEY, "[]");
+  localStorage.setItem(DELETED_AUDIT_KEY, "[]");
+  saveSeenNotifications(new Set());
+  const synced = await Promise.race([
+    window.FirebaseSync?.pushNow?.() || Promise.resolve(false),
+    new Promise(resolve => setTimeout(() => resolve(false), 5000))
+  ]);
+  renderNotificationCenter();
+  if (state.route === "activity") render();
+  toast(synced ? "Todas as notificações foram excluídas do banco de dados." : "Notificações limpas localmente e sincronização agendada.");
+}
 
 function renderActivity() {
   const log = allNotifications();
@@ -735,10 +778,11 @@ function renderActivity() {
     </div>
     <section class="panel">
       <div class="panel-header">
-        <div><h3>Registro de alterações por usuário</h3><p>Filtre por quem alterou, módulo, tipo de ação ou busque por frota e campo modificado.</p></div>
+        <div><h3>Registro de alterações por usuário</h3><p>Filtre por quem alterou, módulo, tipo de ação ou exclua alertas para economizar espaço no banco de dados.</p></div>
         <div class="radio-inline-actions">
           <button type="button" class="secondary-button" data-toggle-desktop-notifications>${desktopOn ? "🔔 Alertas ativos" : "🔕 Ativar alertas"}</button>
-          <button type="button" class="primary-button" data-notifications-read-all ${unreadExternal ? "" : "disabled"}>Marcar lidas</button>
+          <button type="button" class="secondary-button" data-notifications-read-all ${unreadExternal ? "" : "disabled"}>Marcar lidas</button>
+          <button type="button" class="danger-button" data-notifications-clear-all ${log.length ? "" : "disabled"}>Limpar todas</button>
         </div>
       </div>
       <div class="activity-toolbar">
@@ -752,7 +796,7 @@ function renderActivity() {
       <div class="activity-list">${filtered.length ? filtered.map(item => {
         const isUnread = isExternalAuditEntry(item) && !seen.has(String(item.id));
         const canOpen = Boolean(MODULES[item.module] && item.module !== "activity");
-        return `<article class="activity-item ${isUnread ? "unread" : ""}"><span class="activity-icon ${slug(item.action)}">${item.action === "Exclusão" ? "−" : item.action === "Inclusão" ? "+" : "↻"}</span><div><strong>${escapeHtml(item.action)} · ${escapeHtml(item.record)} ${isUnread ? `<span class="badge done">Nova</span>` : ""}</strong><p>${escapeHtml(MODULES[item.module]?.label || item.module)}${item.details ? ` · ${escapeHtml(item.details)}` : ""}</p><div class="activity-meta-row"><small class="activity-actor">Por ${escapeHtml(item.user || "Usuário não identificado")}</small></div>${item.changes?.length ? `<ul class="activity-changes">${item.changes.map(change => `<li><b>${escapeHtml(LABELS[change.field] || change.field)}:</b> ${escapeHtml(change.before || "(vazio)")} → ${escapeHtml(change.after || "(vazio)")}</li>`).join("")}</ul>` : ""}</div><div class="activity-side"><time>${new Date(item.at).toLocaleString("pt-BR")}</time>${canOpen ? `<button type="button" class="stock-quick-btn" data-activity-open="${escapeHtml(item.id)}">Abrir</button>` : ""}</div></article>`;
+        return `<article class="activity-item ${isUnread ? "unread" : ""}"><span class="activity-icon ${slug(item.action)}">${item.action === "Exclusão" ? "−" : item.action === "Inclusão" ? "+" : "↻"}</span><div><strong>${escapeHtml(item.action)} · ${escapeHtml(item.record)} ${isUnread ? `<span class="badge done">Nova</span>` : ""}</strong><p>${escapeHtml(MODULES[item.module]?.label || item.module)}${item.details ? ` · ${escapeHtml(item.details)}` : ""}</p><div class="activity-meta-row"><small class="activity-actor">Por ${escapeHtml(item.user || "Usuário não identificado")}</small></div>${item.changes?.length ? `<ul class="activity-changes">${item.changes.map(change => `<li><b>${escapeHtml(LABELS[change.field] || change.field)}:</b> ${escapeHtml(change.before || "(vazio)")} → ${escapeHtml(change.after || "(vazio)")}</li>`).join("")}</ul>` : ""}</div><div class="activity-side"><time>${new Date(item.at).toLocaleString("pt-BR")}</time><div class="radio-inline-actions">${canOpen ? `<button type="button" class="stock-quick-btn" data-activity-open="${escapeHtml(item.id)}">Abrir</button>` : ""}<button type="button" class="stock-quick-btn danger" data-notification-delete="${escapeHtml(item.id)}" title="Excluir alerta do banco de dados">Excluir</button></div></div></article>`;
       }).join("") : `<div class="empty-state"><strong>Nenhuma alteração encontrada</strong>Ajuste os filtros ou aguarde novas movimentações no sistema.</div>`}</div>
     </section>`;
 }
@@ -1333,6 +1377,8 @@ function bindViewEvents() {
   $$('[data-activity-open]').forEach(button => button.addEventListener("click", () => { const item = allNotifications().find(entry => String(entry.id) === button.dataset.activityOpen); openNotificationTarget(item); }));
   $$('[data-toggle-desktop-notifications]', $("#app")).forEach(button => button.addEventListener("click", toggleDesktopNotifications));
   $$('[data-notifications-read-all]', $("#app")).forEach(button => button.addEventListener("click", markAllNotificationsRead));
+  $$('[data-notifications-clear-all]', $("#app")).forEach(button => button.addEventListener("click", clearAllNotifications));
+  $$('[data-notification-delete]', $("#app")).forEach(button => button.addEventListener("click", () => deleteNotificationEntry(button.dataset.notificationDelete)));
   $("[data-curvas-module]")?.addEventListener("change", event => { state.curvaSModule = event.target.value; state.page = 1; render(); });
   $$('[data-curvas-filter]').forEach(button => button.addEventListener("click", () => { state.curvaSFilter = button.dataset.curvasFilter; state.page = 1; render(); }));
   $$('[data-curvas-edit]').forEach(button => button.addEventListener("click", () => { const [mod, id] = button.dataset.curvasEdit.split("|"); openCurvaSDialog(mod, id); }));
@@ -1985,6 +2031,8 @@ function persistForm(event) {
   if (id) {
     const record=findRecord(module,id); const changes=Object.entries(values).filter(([field,next])=>String(record?.[field]??"")!==String(next??"")).map(([field,next])=>({field,before:String(record?.[field]??""),after:String(next??"")}));
     const patches = stored(PATCH_KEY, {}); patches[id] = { ...(patches[id] || {}), ...values }; save(PATCH_KEY, patches);
+    const additions = stored(NEW_KEY, {}); const addedRow = (additions[module] || []).find(item => item.id === id);
+    if (addedRow) { Object.assign(addedRow, values, { updatedAt: new Date().toISOString() }); save(NEW_KEY, additions); }
     Object.assign(record, values); audit("Edição", module, record, changes.length?`Campos alterados: ${changes.map(change=>LABELS[change.field]||change.field).join(", ")}`:"Nenhum campo alterado", changes); toast("Registro atualizado com sucesso.");
   } else {
     const additions = stored(NEW_KEY, {}); const record = { ...values, id: `${module}-novo-${Date.now()}`, _sourceRow: "Novo" };
@@ -2240,10 +2288,13 @@ function bindGlobalEvents() {
     if (opening) renderNotificationCenter();
   });
   $("#notificationPopover").addEventListener("click", event => {
+    const deleteBtn = event.target.closest("[data-notification-delete]");
+    if (deleteBtn) { event.stopPropagation(); deleteNotificationEntry(deleteBtn.dataset.notificationDelete); return; }
     const tabBtn = event.target.closest("[data-notification-tab]");
     if (tabBtn) { state.notificationTab = tabBtn.dataset.notificationTab; renderNotificationCenter(); return; }
     if (event.target.closest("[data-toggle-desktop-notifications]")) { toggleDesktopNotifications(); return; }
     if (event.target.closest("[data-notifications-read-all]")) { markAllNotificationsRead(); return; }
+    if (event.target.closest("[data-notifications-clear-all]")) { clearAllNotifications(); return; }
     if (event.target.closest("[data-notifications-history]")) { $("#notificationPopover").classList.add("hidden"); $("#notificationButton").setAttribute("aria-expanded", "false"); navigate("activity"); return; }
     const itemButton = event.target.closest("[data-notification-id]");
     if (!itemButton) return;
