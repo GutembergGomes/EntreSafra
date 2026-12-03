@@ -136,14 +136,15 @@
 
   <dialog id="axiagroPhoneDialog" class="dialog">
     <form method="dialog" id="axiagroPhoneForm">
-      <div class="dialog-header"><div><span class="eyebrow">AXIAGRO · CELULARES POR MAC</span><h2 id="axiagroPhoneDialogTitle">Cadastrar celular (MAC)</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
+      <div class="dialog-header"><div><span class="eyebrow">AXIAGRO · CELULARES</span><h2 id="axiagroPhoneDialogTitle">Cadastrar celular (MAC)</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
       <div class="dialog-body"><div class="form-grid">
-        <div class="form-field wide"><label for="axiagroPhoneMac">Endereço MAC</label><input id="axiagroPhoneMac" name="mac" required placeholder="Ex.: 78:37:16:AE:5A:40" autocomplete="off"><small class="field-help">Identificador único do aparelho para controle individual.</small></div>
-        <div class="form-field"><label for="axiagroPhoneTag">Identificação / Patrimônio</label><input id="axiagroPhoneTag" name="patrimonio" placeholder="Ex.: CEL-01, nº de série ou IMEI"></div>
-        <div class="form-field"><label for="axiagroPhoneModel">Modelo</label><input id="axiagroPhoneModel" name="modelo" placeholder="Ex.: Smartphone operacional"></div>
         <div class="form-field"><label for="axiagroPhoneStatus">Situação do aparelho</label><select id="axiagroPhoneStatus" name="status" required><option value="Disponível">Disponível (OK)</option><option value="Instalado">Instalado</option><option value="Em manutenção">Em manutenção</option><option value="Quebrado">Quebrado</option></select></div>
-        <div class="form-field"><label for="axiagroPhoneFleet">Frota vinculada (se instalado)</label><input id="axiagroPhoneFleet" name="frota" list="axiagroPhoneFleetOptions" placeholder="Opcional · ex.: 6988"><datalist id="axiagroPhoneFleetOptions"></datalist></div>
-        <div class="form-field wide" id="axiagroPhoneDefectField"><label for="axiagroPhoneDefect">Defeito / motivo (quebrado ou manutenção)</label><input id="axiagroPhoneDefect" name="defeito" placeholder="Ex.: Tela quebrada, não carrega, conector danificado, bateria estufada"></div>
+        <div class="form-field"><label for="axiagroPhoneModel">Modelo do telefone</label><select id="axiagroPhoneModel" name="modelo" required><option value="A03 Core">A03 Core</option><option value="A16">A16</option></select></div>
+        <div class="form-field wide" id="axiagroPhoneMacField"><label for="axiagroPhoneMac" id="axiagroPhoneMacLabel">Endereço MAC</label><input id="axiagroPhoneMac" name="mac" required placeholder="Ex.: 78:37:16:AE:5A:40" autocomplete="off"><small class="field-help" id="axiagroPhoneMacHelp">Identificador único do aparelho para controle individual.</small></div>
+        <div class="form-field hidden" id="axiagroPhoneQtyField"><label for="axiagroPhoneQty">Quantidade (quebrados sem MAC)</label><input id="axiagroPhoneQty" name="quantidade" type="number" min="1" max="100" value="1"></div>
+        <div class="form-field"><label for="axiagroPhoneTag">Identificação / Patrimônio</label><input id="axiagroPhoneTag" name="patrimonio" placeholder="Opcional · ex.: CEL-01 ou IMEI"></div>
+        <div class="form-field hidden" id="axiagroPhoneFleetField"><label for="axiagroPhoneFleet">Frota vinculada (se instalado)</label><input id="axiagroPhoneFleet" name="frota" list="axiagroPhoneFleetOptions" placeholder="Ex.: 6988"><datalist id="axiagroPhoneFleetOptions"></datalist></div>
+        <div class="form-field wide hidden" id="axiagroPhoneDefectField"><label for="axiagroPhoneDefect">Defeito / motivo (quebrado ou manutenção)</label><input id="axiagroPhoneDefect" name="defeito" placeholder="Ex.: Tela quebrada, não liga, não carrega, conector danificado"></div>
         <div class="form-field wide"><label for="axiagroPhoneNotes">Observação</label><textarea id="axiagroPhoneNotes" name="observacao" placeholder="Local guardado, histórico de troca ou detalhes adicionais"></textarea></div>
       </div></div>
       <div class="dialog-footer"><button type="button" class="danger-button hidden" id="deleteAxiagroPhoneButton">Excluir celular</button><div class="spacer"></div><button value="cancel" class="secondary-button">Cancelar</button><button type="submit" value="default" class="primary-button" id="saveAxiagroPhoneButton">Salvar celular</button></div>
@@ -154,10 +155,10 @@
     <form method="dialog" id="axiagroPhoneBatchForm">
       <div class="dialog-header"><div><span class="eyebrow">AXIAGRO · CADASTRO EM LOTE</span><h2>Cadastrar vários celulares (MACs)</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
       <div class="dialog-body"><div class="form-grid">
-        <div class="form-field"><label for="axiagroPhoneBatchStatus">Situação inicial</label><select id="axiagroPhoneBatchStatus" name="status" required><option value="Disponível">Disponível (OK)</option><option value="Quebrado">Quebrado</option><option value="Em manutenção">Em manutenção</option></select></div>
-        <div class="form-field"><label for="axiagroPhoneBatchModel">Modelo padrão</label><input id="axiagroPhoneBatchModel" name="modelo" placeholder="Ex.: Smartphone operacional"></div>
+        <div class="form-field"><label for="axiagroPhoneBatchStatus">Situação inicial</label><select id="axiagroPhoneBatchStatus" name="status" required><option value="Disponível">Disponível (OK)</option><option value="Em manutenção">Em manutenção</option><option value="Quebrado">Quebrado</option></select></div>
+        <div class="form-field"><label for="axiagroPhoneBatchModel">Modelo dos telefones</label><select id="axiagroPhoneBatchModel" name="modelo" required><option value="A03 Core">A03 Core</option><option value="A16">A16</option></select></div>
         <div class="form-field wide"><label for="axiagroPhoneBatchDefect">Defeito / observação padrão (opcional)</label><input id="axiagroPhoneBatchDefect" name="defeito" placeholder="Ex.: Tela trincada ou lote revisado"></div>
-        <div class="form-field wide"><label for="axiagroPhoneBatchList">Lista de MACs (um por linha)</label><textarea id="axiagroPhoneBatchList" name="list" rows="7" required placeholder="78:37:16:AE:5A:40&#10;78:37:16:AE:5A:41 ; CEL-02&#10;78:37:16:AE:5A:42 ; CEL-03 ; Tela quebrada"></textarea><small class="field-help">Informe 1 MAC por linha. Opcionalmente separe por ponto e vírgula: <code>MAC ; Identificação ; Defeito</code>. MACs duplicados são ignorados automaticamente.</small></div>
+        <div class="form-field wide"><label for="axiagroPhoneBatchList">Lista de MACs (um por linha)</label><textarea id="axiagroPhoneBatchList" name="list" rows="7" required placeholder="78:37:16:AE:5A:40&#10;78:37:16:AE:5A:41 ; CEL-02&#10;78:37:16:AE:5A:42 ; CEL-03 ; Observação"></textarea><small class="field-help">Informe 1 MAC por linha (todos do modelo selecionado acima). Para telefones quebrados sem MAC, use <strong>＋ Registrar quebrado</strong>.</small></div>
       </div></div>
       <div class="dialog-footer"><div class="spacer"></div><button value="cancel" class="secondary-button">Cancelar</button><button type="submit" value="default" class="primary-button">Cadastrar lista</button></div>
     </form>
@@ -299,6 +300,6 @@
   <script>window.firebaseSyncReady = new Promise(resolve => window.__resolveFirebaseSync = resolve); window.firebaseAuthReady = new Promise(resolve => window.__resolveFirebaseAuth = resolve);</script>
   <script type="module" src="firebase-sync.js?v=20261203-1"></script>
   <script src="data.js?v=20261202-8" defer></script>
-  <script src="app.js?v=20261203-1" defer></script>
+  <script src="app.js?v=20261203-2" defer></script>
 </body>
 </html>

@@ -49,7 +49,7 @@ const LABELS = {
   ,tipoEquipamento: "Equipamento GPS", identificadorGps: "Identificação GPS", localTrabalho: "Local de trabalho", situacaoGps: "Situação", dataInstalacao: "Data da instalação", quebradoAguardando: "Quebrado / aguardando aprovação"
 };
 
-const state = { data: null, route: "dashboard", query: "", status: "Todos", company: "Todas", page: 1, pageSize: 25, sortBy: "", sortDir: "asc", selected: null, rawSheet: null, viewMode: "table", documentFilter: "Todos", documentView: "cards", axiagroTab: "instalacoes", axiagroFilter: "Todos", axiagroFront: "Todas", selectedAxiagroInstallation: null, axiagroPhoneStockId: null, axiagroPhoneFilter: "Todos", employeeLocation: "Todos", employeeView: "locations", selectedTeam: null, teamQuery: "", teamStatus: "Todas", gpsTypeFilter: "Todos", purchaseOrderFilter: "Todos", radioTab: "controle", radioFilter: "Todos", notificationTab: "others", activityUser: "Todos", activityModule: "Todos", activityAction: "Todas", curvaSTab: "programacao", curvaSModule: "Todos", curvaSActivity: "Todas", curvaSFilter: "Todos", powerBiForecasts: null };
+const state = { data: null, route: "dashboard", query: "", status: "Todos", company: "Todas", page: 1, pageSize: 25, sortBy: "", sortDir: "asc", selected: null, rawSheet: null, viewMode: "table", documentFilter: "Todos", documentView: "cards", axiagroTab: "instalacoes", axiagroFilter: "Todos", axiagroFront: "Todas", selectedAxiagroInstallation: null, axiagroPhoneStockId: null, axiagroPhoneFilter: "Todos", axiagroPhoneModelFilter: "Todos", employeeLocation: "Todos", employeeView: "locations", selectedTeam: null, teamQuery: "", teamStatus: "Todas", gpsTypeFilter: "Todos", purchaseOrderFilter: "Todos", radioTab: "controle", radioFilter: "Todos", notificationTab: "others", activityUser: "Todos", activityModule: "Todos", activityAction: "Todas", curvaSTab: "programacao", curvaSModule: "Todos", curvaSActivity: "Todas", curvaSFilter: "Todos", powerBiForecasts: null };
 const PATCH_KEY = "entressafra-v1-patches";
 const NEW_KEY = "entressafra-v1-new";
 const DELETE_KEY = "entressafra-v1-deleted";
@@ -154,6 +154,7 @@ function navigate(route) {
     state.documentFilter = "Todos";
     state.axiagroPhoneStockId = null;
     state.axiagroPhoneFilter = "Todos";
+    state.axiagroPhoneModelFilter = "Todos";
     if (["caminhoesInfo","tacografos","gpsMonitoramento","axiagro","radios","curvaS"].includes(previousRoute) || ["caminhoesInfo","tacografos","gpsMonitoramento","axiagro","radios","curvaS"].includes(state.route)) state.query = "";
   }
   location.hash = state.route;
@@ -1103,6 +1104,8 @@ function axiagroDamagedMap(installations, stock) {
   return damagedByStock;
 }
 
+const AXIAGRO_PHONE_MODELS = ["A03 Core", "A16"];
+
 function renderAxiagroPhones(stockItem) {
   const stats = axiagroPhoneStatsForStock(stockItem.id);
   const currentStockQty = Number(stockItem.quantidade) || 0;
@@ -1110,9 +1113,12 @@ function renderAxiagroPhones(stockItem) {
   const installations = stored(AXIAGRO_INSTALLATIONS_KEY, []);
   const instById = new Map(installations.map(item => [item.id, item]));
   const instByFleet = new Map(installations.map(item => [String(item.fleet || "").trim(), item]));
+  const modelCounts = Object.fromEntries(AXIAGRO_PHONE_MODELS.map(m => [m, stats.list.filter(p => slug(p.modelo) === slug(m)).length]));
+  const brokenByModel = AXIAGRO_PHONE_MODELS.map(m => `${m}: ${stats.list.filter(p => p.status === "Quebrado" && slug(p.modelo) === slug(m)).length}`).join(" · ");
   const rows = stats.list
     .filter(phone => {
       if (state.axiagroPhoneFilter !== "Todos" && phone.status !== state.axiagroPhoneFilter) return false;
+      if (state.axiagroPhoneModelFilter !== "Todos" && slug(phone.modelo) !== slug(state.axiagroPhoneModelFilter)) return false;
       if (!query) return true;
       return slug(`${phone.mac} ${phone.patrimonio} ${phone.modelo} ${phone.status} ${phone.frota} ${phone.defeito} ${phone.observacao}`).includes(query);
     })
@@ -1128,8 +1134,8 @@ function renderAxiagroPhones(stockItem) {
       <button class="secondary-button" data-axiagro-phone-back>← Voltar ao estoque</button>
       <div>
         <span class="eyebrow">Estoque AXIAGRO · Controle individual</span>
-        <h2>${escapeHtml(stockItem.equipamento || "Celular AXIAGRO")} · MACs individuais</h2>
-        <p>${escapeHtml(stockItem.modelo || "Smartphone operacional")} · Cadastre o MAC de cada telefone e controle separadamente os aparelhos quebrados.</p>
+        <h2>${escapeHtml(stockItem.equipamento || "Celular AXIAGRO")} · MACs e modelos</h2>
+        <p>Modelos ativos: <strong>A03 Core</strong> (${modelCounts["A03 Core"]}) e <strong>A16</strong> (${modelCounts["A16"]}). Aparelhos quebrados não exigem MAC — basta informar o modelo.</p>
       </div>
       <div class="radio-inline-actions">
         <button class="danger-button" data-axiagro-phone-new-broken="${escapeHtml(stockItem.id)}">＋ Registrar quebrado</button>
@@ -1138,30 +1144,35 @@ function renderAxiagroPhones(stockItem) {
       </div>
     </div>
     <div class="installation-summary axiagro-phone-kpis">
-      <article><span>MACs cadastrados</span><strong>${stats.total}</strong><small>saldo atual no estoque: ${currentStockQty} un.</small></article>
-      <article><span>Disponíveis (OK)</span><strong>${stats.avail}</strong><small>prontos para instalar em frotas</small></article>
+      <article><span>Celulares cadastrados</span><strong>${stats.total}</strong><small>A03 Core: ${modelCounts["A03 Core"]} · A16: ${modelCounts["A16"]}</small></article>
+      <article><span>Disponíveis (OK)</span><strong>${stats.avail}</strong><small>saldo no estoque: ${currentStockQty} un.</small></article>
       <article><span>Instalados em frotas</span><strong>${stats.inst}</strong><small>vinculados às instalações AXIAGRO</small></article>
-      <article class="${stats.broken ? "danger" : ""}"><span>Quebrados / manutenção</span><strong>${stats.broken}</strong><small>${stats.broken} quebrado${stats.broken === 1 ? "" : "s"} · ${stats.maint} em manutenção</small></article>
+      <article class="${stats.broken ? "danger" : ""}"><span>Quebrados / manutenção</span><strong>${stats.broken}</strong><small>${brokenByModel}${stats.maint ? ` · ${stats.maint} manut.` : ""}</small></article>
     </div>
-    ${showSyncBar ? `<div class="phone-mac-sync-bar"><div><strong>Sincronizar quantidade do estoque com os MACs cadastrados</strong><small>O estoque geral está marcando ${currentStockQty} disponível(is), enquanto há ${stats.avail} celular(es) cadastrado(s) como Disponível (OK).</small></div><button type="button" class="primary-button" data-axiagro-phone-sync="${escapeHtml(stockItem.id)}">↻ Ajustar estoque para ${stats.avail} un.</button></div>` : ""}
-    ${isBrokenView || stats.broken ? `<div class="phone-broken-callout"><div><strong>Área de telefones quebrados (${stats.broken})</strong><small>${isBrokenView ? "Exibindo somente os celulares quebrados com defeito registrado e MAC individual para controle de troca ou descarte." : `Há ${stats.broken} celular(es) quebrado(s) separado(s) do estoque disponível.`}</small></div><div class="radio-inline-actions">${!isBrokenView ? `<button type="button" class="secondary-button" data-axiagro-phone-filter="Quebrado">Ver quebrados (${stats.broken})</button>` : ""}<button type="button" class="danger-button" data-axiagro-phone-new-broken="${escapeHtml(stockItem.id)}">＋ Cadastrar quebrado</button></div></div>` : ""}
+    ${showSyncBar ? `<div class="phone-mac-sync-bar"><div><strong>Sincronizar quantidade do estoque com os MACs disponíveis</strong><small>O estoque geral está marcando ${currentStockQty} disponível(is), enquanto há ${stats.avail} celular(es) cadastrado(s) como Disponível (OK).</small></div><button type="button" class="primary-button" data-axiagro-phone-sync="${escapeHtml(stockItem.id)}">↻ Ajustar estoque para ${stats.avail} un.</button></div>` : ""}
+    ${isBrokenView || stats.broken ? `<div class="phone-broken-callout"><div><strong>Área de telefones quebrados (${stats.broken})</strong><small>${isBrokenView ? `Separados por modelo (${brokenByModel}). Não exige MAC — basta informar o modelo (A03 Core ou A16) e o defeito.` : `Há ${stats.broken} celular(es) quebrado(s) (${brokenByModel}) separado(s) do estoque disponível.`}</small></div><div class="radio-inline-actions">${!isBrokenView ? `<button type="button" class="secondary-button" data-axiagro-phone-filter="Quebrado">Ver quebrados (${stats.broken})</button>` : ""}<button type="button" class="danger-button" data-axiagro-phone-new-broken="${escapeHtml(stockItem.id)}">＋ Registrar quebrado</button></div></div>` : ""}
     <div class="toolbar">
-      <label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar MAC, patrimônio, frota, defeito ou observação..."></label>
+      <label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar MAC, modelo (A03 Core / A16), patrimônio, frota ou defeito..."></label>
       <div class="axiagro-filters">${[["Todos", stats.total], ["Disponível", stats.avail], ["Instalado", stats.inst], ["Quebrado", stats.broken], ["Em manutenção", stats.maint]].map(([statusVal, count]) => `<button class="filter-chip ${state.axiagroPhoneFilter === statusVal ? "active" : ""}" data-axiagro-phone-filter="${escapeHtml(statusVal)}">${statusVal === "Todos" ? "Todos" : statusVal} (${count})</button>`).join("")}</div>
+    </div>
+    <div class="toolbar" style="padding-top:0">
+      <div class="axiagro-filters">${[["Todos", stats.total], ...AXIAGRO_PHONE_MODELS.map(m => [m, modelCounts[m]])].map(([modelVal, count]) => `<button class="filter-chip ${state.axiagroPhoneModelFilter === modelVal ? "active" : ""}" data-axiagro-phone-model="${escapeHtml(modelVal)}">${modelVal === "Todos" ? "Todos os modelos" : `${modelVal} (${count})`}</button>`).join("")}</div>
       <div class="spacer"></div>
       <span class="badge">${rows.length} celular${rows.length === 1 ? "" : "es"}</span>
     </div>
-    ${rows.length ? `<div class="table-wrap"><table><thead><tr><th>Endereço MAC</th><th>Identificação / Modelo</th><th>Situação</th><th>Frota vinculada</th><th>Defeito / Observação</th><th>Ações</th></tr></thead><tbody>
+    ${rows.length ? `<div class="table-wrap"><table><thead><tr><th>Endereço MAC</th><th>Modelo</th><th>Identificação</th><th>Situação</th><th>Frota vinculada</th><th>Defeito / Observação</th><th>Ações</th></tr></thead><tbody>
       ${rows.map(phone => {
         const linkedInst = (phone.installationId && instById.get(phone.installationId)) || (phone.frota && instByFleet.get(String(phone.frota).trim())) || null;
         const fleetCell = phone.frota
           ? (linkedInst ? `<button type="button" class="stock-quick-btn" data-axiagro-phone-go-fleet="${escapeHtml(linkedInst.id)}">Frota ${escapeHtml(phone.frota)} →</button>` : `<strong>Frota ${escapeHtml(phone.frota)}</strong>`)
           : "—";
         const statusBadge = phone.status === "Quebrado" ? `<span class="badge danger">Quebrado</span>` : phone.status === "Em manutenção" ? `<span class="badge pending">Em manutenção</span>` : phone.status === "Instalado" ? `<span class="badge progress">Instalado</span>` : `<span class="badge done">Disponível</span>`;
+        const macCell = phone.mac ? `<span class="asset-identifier"><small>MAC</small>${escapeHtml(phone.mac)}</span>` : `<span class="badge danger">Sem MAC</span>`;
         const details = [phone.defeito ? `Defeito: ${phone.defeito}` : "", phone.observacao || ""].filter(Boolean).join(" · ");
         return `<tr class="${phone.status === "Quebrado" ? "row-attention" : ""}">
-          <td><span class="asset-identifier"><small>MAC</small>${escapeHtml(phone.mac)}</span></td>
-          <td><strong>${escapeHtml(phone.patrimonio || "Sem etiqueta")}</strong><small class="table-subline">${escapeHtml(phone.modelo || stockItem.modelo || "Smartphone operacional")}</small></td>
+          <td>${macCell}</td>
+          <td><strong>${escapeHtml(phone.modelo || "Não informado")}</strong></td>
+          <td>${escapeHtml(phone.patrimonio || "—")}</td>
           <td>${statusBadge}</td>
           <td>${fleetCell}</td>
           <td><span class="cell-truncate" title="${escapeHtml(details)}">${escapeHtml(details || "—")}</span></td>
@@ -1173,7 +1184,7 @@ function renderAxiagroPhones(stockItem) {
           </div></td>
         </tr>`;
       }).join("")}
-    </tbody></table></div>` : `<div class="empty-state"><strong>${stats.total ? "Nenhum celular encontrado neste filtro" : "Nenhum MAC de celular cadastrado ainda"}</strong>${stats.total ? "Altere a busca ou clique em outro filtro acima." : "Cadastre cada celular individualmente pelo MAC ou use “＋ Lote de MACs” para colar vários telefones de uma vez. Você também pode registrar telefones quebrados separadamente."}<div class="radio-empty-actions"><button class="primary-button" data-axiagro-phone-new="${escapeHtml(stockItem.id)}">＋ Cadastrar primeiro celular</button><button class="secondary-button" data-axiagro-phone-batch="${escapeHtml(stockItem.id)}">＋ Cadastrar vários MACs</button><button class="danger-button" data-axiagro-phone-new-broken="${escapeHtml(stockItem.id)}">＋ Registrar quebrado</button></div></div>`}
+    </tbody></table></div>` : `<div class="empty-state"><strong>${stats.total ? "Nenhum celular encontrado neste filtro" : "Nenhum celular cadastrado ainda"}</strong>${stats.total ? "Altere a busca, o filtro de situação ou o modelo acima." : "Cadastre cada celular ativo com seu MAC e modelo (A03 Core ou A16), ou clique em “＋ Registrar quebrado” para lançar telefones quebrados especificando apenas o modelo."}<div class="radio-empty-actions"><button class="primary-button" data-axiagro-phone-new="${escapeHtml(stockItem.id)}">＋ Cadastrar celular</button><button class="secondary-button" data-axiagro-phone-batch="${escapeHtml(stockItem.id)}">＋ Lote de MACs</button><button class="danger-button" data-axiagro-phone-new-broken="${escapeHtml(stockItem.id)}">＋ Registrar quebrado</button></div></div>`}
   </div>`;
 }
 
@@ -1642,11 +1653,12 @@ function bindViewEvents() {
   $$('[data-document-view]').forEach(button => button.addEventListener("click", () => { state.documentView=button.dataset.documentView; render(); }));
   $$('[data-sort]').forEach(button => button.addEventListener("click", () => { const column=button.dataset.sort; state.sortDir=state.sortBy===column&&state.sortDir==='asc'?'desc':'asc'; state.sortBy=column; state.page=1; render(); }));
   $("[data-page-size]")?.addEventListener("change", event => { state.pageSize=Number(event.target.value); state.page=1; render(); });
-  $$('[data-axiagro-tab]').forEach(button => button.addEventListener("click", () => { state.axiagroTab = button.dataset.axiagroTab; state.axiagroFilter="Todos"; state.purchaseOrderFilter="Todos"; state.axiagroPhoneStockId=null; state.axiagroPhoneFilter="Todos"; state.query = ""; render(); }));
-  $$('[data-axiagro-phone-open]').forEach(el => el.addEventListener("click", event => { if (event.target.closest("[data-edit], [data-purchase-new], [data-axiagro-phone-open-broken]")) return; event.stopPropagation(); state.axiagroPhoneStockId = el.dataset.axiagroPhoneOpen; state.axiagroPhoneFilter = "Todos"; state.query = ""; render(); }));
-  $$('[data-axiagro-phone-open-broken]').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); state.axiagroPhoneStockId = button.dataset.axiagroPhoneOpenBroken; state.axiagroPhoneFilter = "Quebrado"; state.query = ""; render(); }));
-  $('[data-axiagro-phone-back]')?.addEventListener("click", () => { state.axiagroPhoneStockId = null; state.axiagroPhoneFilter = "Todos"; state.query = ""; render(); });
+  $$('[data-axiagro-tab]').forEach(button => button.addEventListener("click", () => { state.axiagroTab = button.dataset.axiagroTab; state.axiagroFilter="Todos"; state.purchaseOrderFilter="Todos"; state.axiagroPhoneStockId=null; state.axiagroPhoneFilter="Todos"; state.axiagroPhoneModelFilter="Todos"; state.query = ""; render(); }));
+  $$('[data-axiagro-phone-open]').forEach(el => el.addEventListener("click", event => { if (event.target.closest("[data-edit], [data-purchase-new], [data-axiagro-phone-open-broken]")) return; event.stopPropagation(); state.axiagroPhoneStockId = el.dataset.axiagroPhoneOpen; state.axiagroPhoneFilter = "Todos"; state.axiagroPhoneModelFilter = "Todos"; state.query = ""; render(); }));
+  $$('[data-axiagro-phone-open-broken]').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); state.axiagroPhoneStockId = button.dataset.axiagroPhoneOpenBroken; state.axiagroPhoneFilter = "Quebrado"; state.axiagroPhoneModelFilter = "Todos"; state.query = ""; render(); }));
+  $('[data-axiagro-phone-back]')?.addEventListener("click", () => { state.axiagroPhoneStockId = null; state.axiagroPhoneFilter = "Todos"; state.axiagroPhoneModelFilter = "Todos"; state.query = ""; render(); });
   $$('[data-axiagro-phone-filter]').forEach(button => button.addEventListener("click", () => { state.axiagroPhoneFilter = button.dataset.axiagroPhoneFilter; render(); }));
+  $$('[data-axiagro-phone-model]').forEach(button => button.addEventListener("click", () => { state.axiagroPhoneModelFilter = button.dataset.axiagroPhoneModel; render(); }));
   $$('[data-axiagro-phone-new]').forEach(button => button.addEventListener("click", () => openAxiagroPhoneDialog(null, button.dataset.axiagroPhoneNew, "Disponível")));
   $$('[data-axiagro-phone-new-broken]').forEach(button => button.addEventListener("click", () => openAxiagroPhoneDialog(null, button.dataset.axiagroPhoneNewBroken, "Quebrado")));
   $$('[data-axiagro-phone-batch]').forEach(button => button.addEventListener("click", () => openAxiagroPhoneBatchDialog(button.dataset.axiagroPhoneBatch)));
@@ -2037,12 +2049,28 @@ function setAxiagroStockQuantity(stockId, quantity) {
   return true;
 }
 
+function updateAxiagroPhoneDialogFields() {
+  const status = $("#axiagroPhoneStatus")?.value || "Disponível";
+  const isBroken = status === "Quebrado";
+  const isNew = !$("#axiagroPhoneForm")?.dataset.phoneId;
+  const hasMac = Boolean(String($("#axiagroPhoneMac")?.value || "").trim());
+  const macInput = $("#axiagroPhoneMac");
+  if (macInput) {
+    macInput.required = !isBroken;
+    macInput.placeholder = isBroken ? "Opcional (quebrado sem acesso ao MAC)" : "Ex.: 78:37:16:AE:5A:40";
+  }
+  if ($("#axiagroPhoneMacLabel")) $("#axiagroPhoneMacLabel").textContent = isBroken ? "Endereço MAC (opcional para quebrado)" : "Endereço MAC";
+  if ($("#axiagroPhoneMacHelp")) $("#axiagroPhoneMacHelp").textContent = isBroken ? "Aparelhos quebrados não exigem MAC — basta escolher o modelo (A03 Core ou A16)." : "Identificador único do aparelho para controle individual.";
+  $("#axiagroPhoneQtyField")?.classList.toggle("hidden", !(isBroken && isNew && !hasMac));
+  $("#axiagroPhoneFleetField")?.classList.toggle("hidden", status !== "Instalado");
+  $("#axiagroPhoneDefectField")?.classList.toggle("hidden", !["Quebrado", "Em manutenção"].includes(status));
+}
+
 function openAxiagroPhoneDialog(phoneId = null, stockId = null, presetStatus = null) {
   const phones = stored(AXIAGRO_PHONES_KEY, []);
   const phone = phoneId ? phones.find(p => p.id === phoneId) : null;
   if (phoneId && !phone) return;
   const targetStockId = phone?.stockId || stockId || state.axiagroPhoneStockId || primaryAxiagroPhoneStock()?.id || "";
-  const stockItem = findRecord("axiagroEstoque", targetStockId);
   const form = $("#axiagroPhoneForm");
   form.reset();
   form.dataset.phoneId = phoneId || "";
@@ -2054,18 +2082,27 @@ function openAxiagroPhoneDialog(phoneId = null, stockId = null, presetStatus = n
     fleetList.innerHTML = [...instFleets, ...baseFleets].join("");
   }
   const finalStatus = presetStatus || phone?.status || "Disponível";
+  const modelSelect = $("#axiagroPhoneModel");
+  const existingModel = phone?.modelo && slug(phone.modelo) !== "smartphone operacional" ? phone.modelo : "";
+  const modelOptions = [...new Set([...AXIAGRO_PHONE_MODELS, ...(existingModel ? [existingModel] : [])])];
+  if (modelSelect) {
+    modelSelect.innerHTML = modelOptions.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("");
+    modelSelect.value = existingModel || (state.axiagroPhoneModelFilter !== "Todos" ? state.axiagroPhoneModelFilter : AXIAGRO_PHONE_MODELS[0]);
+  }
   $("#axiagroPhoneMac").value = phone?.mac || "";
   $("#axiagroPhoneTag").value = phone?.patrimonio || "";
-  $("#axiagroPhoneModel").value = phone?.modelo || stockItem?.modelo || "Smartphone operacional";
   $("#axiagroPhoneStatus").value = finalStatus;
   $("#axiagroPhoneFleet").value = finalStatus === "Instalado" ? (phone?.frota || "") : "";
   $("#axiagroPhoneDefect").value = phone?.defeito || "";
   $("#axiagroPhoneNotes").value = phone?.observacao || "";
-  $("#axiagroPhoneDialogTitle").textContent = phoneId ? `Editar celular · ${phone.mac}` : (finalStatus === "Quebrado" ? "Registrar telefone quebrado" : "Cadastrar celular (MAC)");
+  if ($("#axiagroPhoneQty")) $("#axiagroPhoneQty").value = "1";
+  $("#axiagroPhoneDialogTitle").textContent = phoneId ? `Editar celular · ${phone.mac || phone.modelo || "Sem MAC"}` : (finalStatus === "Quebrado" ? "Registrar telefone quebrado" : "Cadastrar celular (MAC)");
   $("#saveAxiagroPhoneButton").textContent = phoneId ? "Salvar alterações" : (finalStatus === "Quebrado" ? "Registrar quebrado" : "Cadastrar celular");
   $("#deleteAxiagroPhoneButton")?.classList.toggle("hidden", !phoneId);
+  updateAxiagroPhoneDialogFields();
   $("#axiagroPhoneDialog").showModal();
   if (presetStatus === "Quebrado" && phoneId) setTimeout(() => $("#axiagroPhoneDefect")?.focus(), 40);
+  else if (presetStatus === "Disponível" && phoneId && !phone?.mac) setTimeout(() => $("#axiagroPhoneMac")?.focus(), 40);
 }
 
 function saveAxiagroPhone(event) {
@@ -2074,13 +2111,18 @@ function saveAxiagroPhone(event) {
   const phoneId = form.dataset.phoneId || "";
   const stockId = form.dataset.stockId || state.axiagroPhoneStockId || primaryAxiagroPhoneStock()?.id || "";
   const raw = Object.fromEntries(new FormData(form).entries());
+  const status = raw.status || "Disponível";
+  const isBroken = status === "Quebrado";
+  const modelo = String(raw.modelo || "").trim();
+  if (!modelo) return toast("Selecione o modelo do telefone (A03 Core ou A16).");
   const formattedMac = normalizeMac(raw.mac);
   const key = macKey(formattedMac);
-  if (!key) return toast("Informe o endereço MAC do celular.");
+  if (!isBroken && !key) return toast("Informe o endereço MAC do celular.");
   const phones = stored(AXIAGRO_PHONES_KEY, []);
-  const duplicate = phones.find(p => macKey(p.mac) === key && p.id !== phoneId);
-  if (duplicate) return toast(`O MAC ${formattedMac} já está cadastrado (${duplicate.status}).`);
-  const status = raw.status || "Disponível";
+  if (key) {
+    const duplicate = phones.find(p => macKey(p.mac) === key && p.id !== phoneId);
+    if (duplicate) return toast(`O MAC ${formattedMac} já está cadastrado (${duplicate.status}).`);
+  }
   const frota = status === "Instalado" ? String(raw.frota || "").trim() : "";
   const defeito = ["Quebrado", "Em manutenção"].includes(status) ? String(raw.defeito || "").trim() : "";
   const now = new Date().toISOString();
@@ -2090,13 +2132,14 @@ function saveAxiagroPhone(event) {
     if (!existing) return toast("Celular não encontrado.");
     const prevStatus = existing.status;
     const changes = [];
-    if (existing.mac !== formattedMac) changes.push({ field: "mac", before: existing.mac, after: formattedMac });
+    if (existing.mac !== formattedMac) changes.push({ field: "mac", before: existing.mac || "(sem MAC)", after: formattedMac || "(sem MAC)" });
+    if (existing.modelo !== modelo) changes.push({ field: "modelo", before: existing.modelo || "", after: modelo });
     if (prevStatus !== status) changes.push({ field: "status", before: prevStatus, after: status });
     Object.assign(existing, {
       stockId,
       mac: formattedMac,
       patrimonio: String(raw.patrimonio || "").trim(),
-      modelo: String(raw.modelo || "").trim(),
+      modelo,
       status,
       frota,
       installationId: status === "Instalado" ? (existing.installationId || "") : "",
@@ -2107,35 +2150,39 @@ function saveAxiagroPhone(event) {
     if (prevStatus === "Disponível" && status !== "Disponível") changeAxiagroStock(stockId, -1);
     else if (prevStatus !== "Disponível" && status === "Disponível") changeAxiagroStock(stockId, 1);
     save(AXIAGRO_PHONES_KEY, phones);
-    audit("Edição", "axiagroEstoque", { id: existing.id, equipamento: `Celular ${formattedMac}` }, `MAC ${formattedMac} · ${status}${defeito ? ` (${defeito})` : ""}`, changes);
+    const label = formattedMac ? `MAC ${formattedMac}` : `${modelo} (sem MAC)`;
+    audit("Edição", "axiagroEstoque", { id: existing.id, equipamento: `Celular ${modelo}` }, `${label} · ${status}${defeito ? ` (${defeito})` : ""}`, changes);
     $("#axiagroPhoneDialog").close();
-    toast(`Celular ${formattedMac} atualizado (${status}).`);
+    toast(`Celular ${modelo}${formattedMac ? ` (${formattedMac})` : ""} atualizado (${status}).`);
     render();
     return;
   }
-  const created = {
-    id: `axi-phone-${crypto.randomUUID()}`,
-    stockId,
-    mac: formattedMac,
-    patrimonio: String(raw.patrimonio || "").trim(),
-    modelo: String(raw.modelo || "").trim() || stockItem?.modelo || "Smartphone operacional",
-    status,
-    frota,
-    installationId: "",
-    defeito,
-    observacao: String(raw.observacao || "").trim(),
-    createdAt: now,
-    updatedAt: now
-  };
-  phones.push(created);
+  const qty = isBroken && !key ? Math.max(1, Math.min(100, Math.floor(Number(raw.quantidade) || 1))) : 1;
+  for (let i = 0; i < qty; i++) {
+    phones.push({
+      id: `axi-phone-${crypto.randomUUID()}`,
+      stockId,
+      mac: formattedMac,
+      patrimonio: String(raw.patrimonio || "").trim(),
+      modelo,
+      status,
+      frota,
+      installationId: "",
+      defeito,
+      observacao: String(raw.observacao || "").trim(),
+      createdAt: now,
+      updatedAt: now
+    });
+  }
   save(AXIAGRO_PHONES_KEY, phones);
   if (status === "Disponível" && stockItem) {
     const availCount = phones.filter(p => (p.stockId === stockId || !p.stockId) && p.status === "Disponível").length;
     if (availCount > (Number(stockItem.quantidade) || 0)) setAxiagroStockQuantity(stockId, availCount);
   }
-  audit("Inclusão", "axiagroEstoque", { id: created.id, equipamento: `Celular ${formattedMac}` }, `Celular cadastrado · MAC ${formattedMac} (${status})${defeito ? ` · ${defeito}` : ""}`, [{ field: "mac", before: "", after: formattedMac }, { field: "status", before: "", after: status }]);
+  const summaryLabel = qty > 1 ? `${qty} telefones quebrados (${modelo})` : `${modelo}${formattedMac ? ` · MAC ${formattedMac}` : " (sem MAC)"}`;
+  audit("Inclusão", "axiagroEstoque", { id: phones[phones.length - 1].id, equipamento: `Celular ${modelo}` }, `${summaryLabel} (${status})${defeito ? ` · ${defeito}` : ""}`, [{ field: "modelo", before: "", after: modelo }, { field: "status", before: "", after: status }]);
   $("#axiagroPhoneDialog").close();
-  toast(status === "Quebrado" ? `Telefone quebrado (${formattedMac}) registrado.` : `Celular ${formattedMac} cadastrado.`);
+  toast(isBroken ? `${qty > 1 ? `${qty} telefones quebrados (${modelo}) registrados.` : `Telefone quebrado (${modelo}) registrado.`}` : `Celular ${modelo} (${formattedMac}) cadastrado.`);
   render();
 }
 
@@ -2143,6 +2190,11 @@ function markAxiagroPhoneOk(phoneId) {
   const phones = stored(AXIAGRO_PHONES_KEY, []);
   const phone = phones.find(p => p.id === phoneId);
   if (!phone || phone.status === "Disponível") return;
+  if (!macKey(phone.mac)) {
+    toast("Informe o endereço MAC do celular para colocá-lo como Disponível (OK).", 4000);
+    openAxiagroPhoneDialog(phoneId, phone.stockId, "Disponível");
+    return;
+  }
   const prevStatus = phone.status;
   phone.status = "Disponível";
   phone.frota = "";
@@ -2151,8 +2203,8 @@ function markAxiagroPhoneOk(phoneId) {
   phone.updatedAt = new Date().toISOString();
   save(AXIAGRO_PHONES_KEY, phones);
   if (phone.stockId) changeAxiagroStock(phone.stockId, 1);
-  audit("Edição", "axiagroEstoque", { id: phone.id, equipamento: `Celular ${phone.mac}` }, `MAC ${phone.mac}: ${prevStatus} → Disponível`, [{ field: "status", before: prevStatus, after: "Disponível" }]);
-  toast(`Celular ${phone.mac} marcado como Disponível (OK) e somado ao estoque.`);
+  audit("Edição", "axiagroEstoque", { id: phone.id, equipamento: `Celular ${phone.modelo || ""} ${phone.mac}` }, `MAC ${phone.mac}: ${prevStatus} → Disponível`, [{ field: "status", before: prevStatus, after: "Disponível" }]);
+  toast(`Celular ${phone.modelo || ""} (${phone.mac}) marcado como Disponível (OK) e somado ao estoque.`);
   render();
 }
 
@@ -2161,25 +2213,25 @@ function deleteAxiagroPhone(phoneId) {
   const phones = stored(AXIAGRO_PHONES_KEY, []);
   const target = phones.find(p => p.id === phoneId);
   if (!target) return;
-  if (!confirm(`Excluir o celular MAC ${target.mac} (${target.status}) do controle individual?`)) return;
+  const label = target.mac ? `MAC ${target.mac} (${target.modelo || "Celular"})` : `${target.modelo || "Celular"} sem MAC`;
+  if (!confirm(`Excluir o celular ${label} (${target.status}) do controle individual?`)) return;
   const deleted = stored(DELETED_AXIAGRO_PHONES_KEY, []);
   if (!deleted.includes(phoneId)) deleted.push(phoneId);
   save(DELETED_AXIAGRO_PHONES_KEY, deleted);
   save(AXIAGRO_PHONES_KEY, phones.filter(p => p.id !== phoneId));
-  audit("Exclusão", "axiagroEstoque", { id: phoneId, equipamento: `Celular ${target.mac}` }, `MAC ${target.mac} (${target.status}) removido do controle individual`);
+  audit("Exclusão", "axiagroEstoque", { id: phoneId, equipamento: `Celular ${target.modelo || ""}` }, `${label} (${target.status}) removido do controle individual`);
   if ($("#axiagroPhoneDialog")?.open) $("#axiagroPhoneDialog").close();
-  toast(`Celular ${target.mac} excluído.`);
+  toast(`Celular ${label} excluído.`);
   render();
 }
 
 function openAxiagroPhoneBatchDialog(stockId) {
   const targetStockId = stockId || state.axiagroPhoneStockId || primaryAxiagroPhoneStock()?.id || "";
-  const stockItem = findRecord("axiagroEstoque", targetStockId);
   const form = $("#axiagroPhoneBatchForm");
   form.reset();
   form.dataset.stockId = targetStockId;
   $("#axiagroPhoneBatchStatus").value = state.axiagroPhoneFilter === "Quebrado" ? "Quebrado" : "Disponível";
-  $("#axiagroPhoneBatchModel").value = stockItem?.modelo || "Smartphone operacional";
+  $("#axiagroPhoneBatchModel").value = state.axiagroPhoneModelFilter !== "Todos" ? state.axiagroPhoneModelFilter : AXIAGRO_PHONE_MODELS[0];
   $("#axiagroPhoneBatchDialog").showModal();
 }
 
@@ -2189,7 +2241,7 @@ function saveAxiagroPhoneBatch(event) {
   const stockId = form.dataset.stockId || state.axiagroPhoneStockId || primaryAxiagroPhoneStock()?.id || "";
   const raw = Object.fromEntries(new FormData(form).entries());
   const defaultStatus = raw.status || "Disponível";
-  const defaultModel = String(raw.modelo || "").trim() || "Smartphone operacional";
+  const defaultModel = String(raw.modelo || "").trim() || AXIAGRO_PHONE_MODELS[0];
   const defaultDefect = ["Quebrado", "Em manutenção"].includes(defaultStatus) ? String(raw.defeito || "").trim() : "";
   const lines = String(raw.list || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
   if (!lines.length) return toast("Informe pelo menos um MAC na lista.");
@@ -3060,6 +3112,8 @@ function bindGlobalEvents() {
   $("#axiagroItemStock").addEventListener("change", updateAxiagroIdentificationFields);
   $("#axiagroReturnForm").addEventListener("submit", removeAxiagroItem);
   $("#axiagroPhoneForm")?.addEventListener("submit", saveAxiagroPhone);
+  $("#axiagroPhoneStatus")?.addEventListener("change", updateAxiagroPhoneDialogFields);
+  $("#axiagroPhoneMac")?.addEventListener("input", updateAxiagroPhoneDialogFields);
   $("#deleteAxiagroPhoneButton")?.addEventListener("click", () => deleteAxiagroPhone($("#axiagroPhoneForm").dataset.phoneId));
   $("#axiagroPhoneBatchForm")?.addEventListener("submit", saveAxiagroPhoneBatch);
   $("#radioStockForm").addEventListener("submit", saveRadioStock);
