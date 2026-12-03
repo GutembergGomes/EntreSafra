@@ -306,10 +306,17 @@ async function startFirestore(app, user) {
           localStorage.setItem(CLOUD_REVISION, String(remote.revision || 0));
           return;
         }
-        recordIncomingNotifications(remote.audit);
-        applyRemote(remote);
+        const incoming = recordIncomingNotifications(remote.audit);
+        if (pendingSync) {
+          applyRemote({ ...mergeWorkspace(remote, readLocal()), revision: remote.revision || 0 });
+          queue();
+        } else {
+          applyRemote(remote);
+        }
         setStatus("Dados atualizados pela nuvem", "online");
-        setTimeout(() => location.reload(), 400);
+        if (typeof window.onCloudSyncUpdate === "function") {
+          window.onCloudSyncUpdate(incoming);
+        }
       }
     }, error => {
       console.warn("Firebase: sincronização em tempo real indisponível.", error.code || error.message);
