@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261203-3">
+  <link rel="stylesheet" href="styles.css?v=20261203-4">
 </head>
 <body>
   <div class="app-shell">
@@ -314,18 +314,30 @@
         <div class="form-grid">
           <div class="form-field"><label for="termUnit">Unidade</label><input id="termUnit" name="unit" value="USINA CAMBUÍ" required></div>
           <div class="form-field"><label for="termDate">Data (deixe vazio p/ preencher à mão)</label><input id="termDate" name="date" type="date"></div>
-          <div class="form-field wide"><label for="termTitle">Título do termo</label><input id="termTitle" name="title" list="termTitleSuggestions" required placeholder="TERMO DE RETIRADA DE CONTROLADORA E RÁDIO COMUNICADOR"><datalist id="termTitleSuggestions"><option value="TERMO DE RETIRADA DE CONTROLADORA E RÁDIO COMUNICADOR"></option><option value="TERMO DE ENTREGA E RETIRADA DE EQUIPAMENTOS AXIAGRO"></option><option value="TERMO DE ENTREGA DE RÁDIO COMUNICADOR"></option><option value="TERMO DE ENTREGA DE CELULAR E KIT AXIAGRO"></option></datalist></div>
+          <div class="form-field wide"><label for="termTitle">Título do termo</label><input id="termTitle" name="title" list="termTitleSuggestions" required placeholder="TERMO DE RETIRADA DE CONTROLADORA E RÁDIO COMUNICADOR"><datalist id="termTitleSuggestions"><option value="TERMO DE RETIRADA DE CONTROLADORA E RÁDIO COMUNICADOR"></option><option value="TERMO DE ENTREGA DE CELULARES AXIAGRO PARA O TI"></option><option value="TERMO DE ENTREGA E RETIRADA DE EQUIPAMENTOS AXIAGRO"></option><option value="TERMO DE ENTREGA DE RÁDIO COMUNICADOR"></option><option value="TERMO DE ENTREGA DE CELULAR E KIT AXIAGRO"></option></datalist></div>
           <div class="form-field"><label for="termPickupLocation">Local da retirada</label><input id="termPickupLocation" name="pickupLocation" value="CONTROLE/AXIAGRO"></div>
           <div class="form-field"><label for="termDepartment">Departamento</label><input id="termDepartment" name="department" value="AGRÍCOLA"></div>
-          <div class="form-field"><label for="termSector">Setor</label><input id="termSector" name="sector" value="CCT" placeholder="Ex.: CCT, Tratos Culturais"></div>
-          <div class="form-field"><label for="termFleet">Frota</label><input id="termFleet" name="fleet" placeholder="Ex.: 0432"></div>
-          <div class="form-field"><label for="termDestination">Equipamento destinado a</label><input id="termDestination" name="destination" placeholder="Ex.: ÁREA DE VIVÊNCIA, COLHEDORA, CAMINHÃO"></div>
-          <div class="form-field"><label for="termUsageSector">Setor / área de utilização (na declaração)</label><input id="termUsageSector" name="usageSector" placeholder="Ex.: Tratos Culturais (Preparo de Solo)"></div>
+          <div class="form-field"><label for="termSector">Setor</label><input id="termSector" name="sector" value="CCT" placeholder="Ex.: CCT, Tratos Culturais, TI"></div>
+          <div class="form-field"><label for="termFleet">Frota (deixe vazio p/ TI ou setor)</label><input id="termFleet" name="fleet" placeholder="Opcional · ex.: 0432"></div>
+          <div class="form-field"><label for="termDestination">Equipamento destinado a</label><input id="termDestination" name="destination" placeholder="Ex.: DEPARTAMENTO DE TI, ÁREA DE VIVÊNCIA, COLHEDORA"></div>
+          <div class="form-field"><label for="termUsageSector">Setor / área de utilização (na declaração)</label><input id="termUsageSector" name="usageSector" placeholder="Ex.: TI (Tecnologia da Informação) ou Tratos Culturais"></div>
         </div>
         <div class="term-items-box">
           <div class="term-items-head">
-            <strong>Equipamentos incluídos no termo</strong>
-            <button type="button" class="stock-quick-btn primary" id="addTermItemButton">＋ Adicionar item</button>
+            <div class="radio-inline-actions"><strong>Equipamentos incluídos no termo</strong><span class="badge" id="termItemsCount">0 itens</span></div>
+            <div class="radio-inline-actions"><button type="button" class="stock-quick-btn" id="clearTermItemsButton">Limpar lista</button><button type="button" class="stock-quick-btn primary" id="addTermItemButton">＋ Linha manual</button></div>
+          </div>
+          <div class="term-stock-picker">
+            <select id="termStockPicker" aria-label="Selecionar equipamento do estoque"></select>
+            <input type="number" id="termStockPickerQty" min="1" step="1" value="1" aria-label="Quantidade do item do estoque">
+            <button type="button" class="secondary-button" id="addTermFromStockButton">＋ Incluir do estoque</button>
+          </div>
+          <div class="term-phone-presets">
+            <span>Atalhos rápidos (Celulares AXIAGRO):</span>
+            <button type="button" class="stock-quick-btn primary" id="termLoadPhonesTiButton">🏛 Entrega de todos os celulares p/ TI</button>
+            <button type="button" class="stock-quick-btn" id="termLoadAllPhonesButton">📱 Todos os celulares</button>
+            <button type="button" class="stock-quick-btn" id="termLoadAvailPhonesButton">📱 Disponíveis</button>
+            <button type="button" class="stock-quick-btn danger" id="termLoadBrokenPhonesButton">📱 Quebrados</button>
           </div>
           <div id="termItemsList" class="term-items-list"></div>
         </div>
@@ -373,6 +385,6 @@
   <script>window.firebaseSyncReady = new Promise(resolve => window.__resolveFirebaseSync = resolve); window.firebaseAuthReady = new Promise(resolve => window.__resolveFirebaseAuth = resolve);</script>
   <script type="module" src="firebase-sync.js?v=20261203-2"></script>
   <script src="data.js?v=20261202-8" defer></script>
-  <script src="app.js?v=20261203-5" defer></script>
+  <script src="app.js?v=20261203-6" defer></script>
 </body>
 </html>

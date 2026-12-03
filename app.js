@@ -1138,6 +1138,7 @@ function renderAxiagroPhones(stockItem) {
         <p>Modelos ativos: <strong>A03 Core</strong> (${modelCounts["A03 Core"]}) e <strong>A16</strong> (${modelCounts["A16"]}). Aparelhos quebrados não exigem MAC — basta informar o modelo.</p>
       </div>
       <div class="radio-inline-actions">
+        <button class="secondary-button" data-term-phones-ti="${escapeHtml(stockItem.id)}">🖨 Termo p/ TI</button>
         <button class="danger-button" data-axiagro-phone-new-broken="${escapeHtml(stockItem.id)}">＋ Registrar quebrado</button>
         <button class="secondary-button" data-axiagro-phone-batch="${escapeHtml(stockItem.id)}">＋ Lote de MACs</button>
         <button class="primary-button" data-axiagro-phone-new="${escapeHtml(stockItem.id)}">＋ Cadastrar celular</button>
@@ -1758,17 +1759,150 @@ function exportTrailerChecklistCsv() {
 
 const DEFAULT_TERM_OBSERVATION = "O(s) equipamento(s) mencionado(s) deverá(ão) ser entregue(s) no mesmo estado de conservação, limpo(s) e em conformidade com as especificações técnicas informadas em que foi(ram) retirado(s).";
 
+function updateTermItemsCounter() {
+  const rows = $$("#termItemsList .term-item-row");
+  let validLines = 0;
+  let totalQty = 0;
+  rows.forEach(row => {
+    const desc = String(row.querySelector(".term-item-desc")?.value || "").trim();
+    if (!desc) return;
+    validLines += 1;
+    totalQty += Math.max(1, Math.floor(Number(row.querySelector(".term-item-qty")?.value) || 1));
+  });
+  const el = $("#termItemsCount");
+  if (el) el.textContent = validLines === totalQty ? `${totalQty} item${totalQty === 1 ? "" : "s"}` : `${validLines} linha${validLines === 1 ? "" : "s"} · ${totalQty} un.`;
+}
+
 function addTermItemRow(qty = 1, description = "") {
   const list = $("#termItemsList");
   if (!list) return;
   const row = document.createElement("div");
   row.className = "term-item-row";
   row.innerHTML = `<input type="number" min="1" step="1" class="term-item-qty" value="${escapeHtml(qty || 1)}" aria-label="Quantidade" required><input type="text" class="term-item-desc" value="${escapeHtml(description || "")}" placeholder="Ex.: RÁDIO MOTOROLA – PRO 5100 · Série 103TKYJ318" aria-label="Descrição do equipamento" required><button type="button" class="row-action remove-member" data-remove-term-item title="Remover item">×</button>`;
+  row.querySelector(".term-item-qty")?.addEventListener("input", updateTermItemsCounter);
+  row.querySelector(".term-item-desc")?.addEventListener("input", updateTermItemsCounter);
   row.querySelector("[data-remove-term-item]")?.addEventListener("click", () => {
     if (list.children.length > 1) row.remove();
     else { row.querySelector(".term-item-qty").value = "1"; row.querySelector(".term-item-desc").value = ""; }
+    updateTermItemsCounter();
   });
   list.appendChild(row);
+  updateTermItemsCounter();
+}
+
+function populateTermStockPicker() {
+  const select = $("#termStockPicker");
+  if (!select) return;
+  const axiStock = state.data?.modules?.axiagroEstoque || [];
+  const radioStock = stored(RADIO_STOCK_KEY, []);
+  const groups = [];
+  if (axiStock.length) {
+    groups.push(`<optgroup label="Estoque AXIAGRO">${axiStock.map(item => {
+      const label = [item.equipamento, item.modelo && item.modelo !== "-" ? item.modelo : ""].filter(Boolean).join(" – ");
+      const qtyTxt = !isBlank(item.quantidade) && String(item.quantidade).trim() !== "-" ? ` (disp.: ${item.quantidade})` : "";
+      return `<option value="axi|${escapeHtml(item.id)}">${escapeHtml(label + qtyTxt)}</option>`;
+    }).join("")}</optgroup>`);
+  }
+  if (radioStock.length) {
+    groups.push(`<optgroup label="Estoque de Rádios">${radioStock.map(item => {
+      const label = [item.item, item.modelo, item.tipo ? `(${item.tipo})` : ""].filter(Boolean).join(" – ");
+      return `<option value="rad|${escapeHtml(item.id)}">${escapeHtml(`${label} (disp.: ${Number(item.quantidade) || 0})`)}</option>`;
+    }).join("")}</optgroup>`);
+  }
+  select.innerHTML = `<option value="">Selecione um item do estoque (AXIAGRO ou Rádios)...</option>${groups.join("")}`;
+}
+
+function addTermItemFromStock() {
+  const rawVal = $("#termStockPicker")?.value || "";
+  if (!rawVal) return toast("Selecione um item do estoque antes de incluir.");
+  const [kind, id] = rawVal.split("|");
+  const qty = Math.max(1, Math.floor(Number($("#termStockPickerQty")?.value) || 1));
+  let description = "";
+  if (kind === "axi") {
+    const item = findRecord("axiagroEstoque", id);
+    if (!item) return;
+    description = [item.equipamento, item.modelo && item.modelo !== "-" ? item.modelo : ""].filter(Boolean).join(" – ").toUpperCase();
+  } else if (kind === "rad") {
+    const item = stored(RADIO_STOCK_KEY, []).find(entry => entry.id === id);
+    if (!item) return;
+    description = [item.item, item.modelo, item.tipo ? `(${item.tipo})` : ""].filter(Boolean).join(" – ").toUpperCase();
+  }
+  if (!description) return;
+  const list = $("#termItemsList");
+  if (list && list.children.length === 1 && !String(list.children[0].querySelector(".term-item-desc")?.value || "").trim()) {
+    list.innerHTML = "";
+  }
+  addTermItemRow(qty, description);
+  if ($("#termStockPickerQty")) $("#termStockPickerQty").value = "1";
+}
+
+function buildPhoneTermItems(filterStatus = "Todos", stockId = null) {
+  const targetStockId = stockId || primaryAxiagroPhoneStock()?.id || null;
+  const phones = axiagroPhonesForStock(targetStockId);
+  const filtered = filterStatus === "Todos" ? phones : phones.filter(p => p.status === filterStatus);
+  if (!filtered.length) {
+    if (filterStatus !== "Todos") return [];
+    const stockItem = targetStockId ? findRecord("axiagroEstoque", targetStockId) : null;
+    const qty = Math.max(1, Number(stockItem?.quantidade) || 1);
+    return [{ qty, description: `${(stockItem?.equipamento || "CELULAR AXIAGRO").toUpperCase()}${stockItem?.modelo ? ` – ${stockItem.modelo.toUpperCase()}` : ""}` }];
+  }
+  const statusOrder = { "Disponível": 0, "Instalado": 1, "Em manutenção": 2, "Quebrado": 3 };
+  return filtered
+    .slice()
+    .sort((a, b) => {
+      const diff = (statusOrder[a.status] ?? 9) - (statusOrder[b.status] ?? 9);
+      if (diff !== 0) return diff;
+      const modDiff = String(a.modelo || "").localeCompare(String(b.modelo || ""), "pt-BR");
+      if (modDiff !== 0) return modDiff;
+      return String(a.mac || "").localeCompare(String(b.mac || ""), "pt-BR");
+    })
+    .map(phone => {
+      const parts = [
+        "CELULAR AXIAGRO",
+        phone.modelo ? String(phone.modelo).toUpperCase() : "",
+        phone.mac ? `MAC: ${phone.mac}` : "SEM MAC",
+        phone.patrimonio ? `ID: ${phone.patrimonio}` : "",
+        phone.status === "Quebrado" ? "[QUEBRADO]" : phone.status === "Em manutenção" ? "[EM MANUTENÇÃO]" : phone.status === "Instalado" ? `[FROTA ${phone.frota || "INST."}]` : "[OK]",
+        phone.defeito ? `DEFEITO: ${phone.defeito}` : ""
+      ].filter(Boolean);
+      return { qty: 1, description: parts.join(" · ") };
+    });
+}
+
+function loadPhonesIntoTerm({ filterStatus = "Todos", forTi = false, stockId = null } = {}) {
+  const items = buildPhoneTermItems(filterStatus, stockId);
+  if (!items.length) return toast(`Nenhum celular cadastrado com situação "${filterStatus}".`);
+  if (forTi) {
+    $("#termTitle").value = "TERMO DE ENTREGA DE CELULARES AXIAGRO PARA O TI";
+    $("#termPickupLocation").value = "CONTROLE/AXIAGRO";
+    $("#termDepartment").value = "AGRÍCOLA";
+    $("#termSector").value = "TI";
+    $("#termFleet").value = "";
+    $("#termDestination").value = "DEPARTAMENTO DE TI";
+    $("#termUsageSector").value = "TI (Tecnologia da Informação)";
+  }
+  const list = $("#termItemsList");
+  if (list) {
+    list.innerHTML = "";
+    items.forEach(item => addTermItemRow(item.qty || 1, item.description || ""));
+  }
+  updateTermItemsCounter();
+  const total = items.reduce((sum, i) => sum + (Number(i.qty) || 1), 0);
+  toast(forTi ? `${total} celular(es) carregado(s) no termo para entrega ao TI.` : `${total} celular(es) carregado(s) no termo.`);
+}
+
+function openAxiagroPhonesTiTerm(stockId = null) {
+  const items = buildPhoneTermItems("Todos", stockId);
+  openHandoverTermDialog({
+    title: "TERMO DE ENTREGA DE CELULARES AXIAGRO PARA O TI",
+    pickupLocation: "CONTROLE/AXIAGRO",
+    department: "AGRÍCOLA",
+    sector: "TI",
+    fleet: "",
+    destination: "DEPARTAMENTO DE TI",
+    usageSector: "TI (Tecnologia da Informação)",
+    items
+  });
 }
 
 function autofillTermEmployee(nameInputId, roleInputId, badgeInputId) {
@@ -1820,8 +1954,10 @@ function openHandoverTermDialog(preset = {}) {
     const items = Array.isArray(preset.items) && preset.items.length ? preset.items : [{ qty: 1, description: "" }];
     items.forEach(item => addTermItemRow(item.qty || 1, item.description || ""));
   }
+  populateTermStockPicker();
+  updateTermItemsCounter();
   if ($("#handoverTermDialogTitle")) {
-    $("#handoverTermDialogTitle").textContent = preset.fleet ? `Termo de entrega · Frota ${preset.fleet}` : "Termo de entrega e retirada";
+    $("#handoverTermDialogTitle").textContent = preset.fleet ? `Termo de entrega · Frota ${preset.fleet}` : (preset.destination ? `Termo de entrega · ${preset.destination}` : "Termo de entrega e retirada");
   }
   $("#handoverTermDialog")?.showModal();
 }
@@ -1929,18 +2065,23 @@ function buildHandoverTermHtml(payload) {
   const items = (payload.items || []).filter(i => String(i.description || "").trim());
   const totalQty = items.reduce((sum, item) => sum + (Number(item.qty) || 1), 0);
   const plural = totalQty > 1 || items.length > 1;
+  const isCompact = items.length > 8;
+  const showIndex = items.length > 5;
   const targetLabel = [destination, fleet ? `FROTA ${fleet}` : ""].filter(Boolean).join(" - ") || "EQUIPAMENTO INFORMADO";
   const destHeadline = destination && fleet
-    ? `EQUIPAMENTO DESTINADO A ${destination} - (FROTA ${fleet})`
+    ? `${plural ? "EQUIPAMENTOS DESTINADOS" : "EQUIPAMENTO DESTINADO"} A ${destination} - (FROTA ${fleet})`
     : fleet
-      ? `EQUIPAMENTO DESTINADO À FROTA ${fleet}`
+      ? `${plural ? "EQUIPAMENTOS DESTINADOS" : "EQUIPAMENTO DESTINADO"} À FROTA ${fleet}`
       : destination
-        ? `EQUIPAMENTO DESTINADO A ${destination}`
-        : "EQUIPAMENTO DESTINADO À OPERAÇÃO";
-  const declarationText = `Declaro para os devidos fins que ${plural ? "os equipamentos descritos" : "o equipamento descrito"} neste termo ${plural ? "estão sendo entregues" : "está sendo entregue"} ao Responsável pela retirada, em perfeito estado de conservação, ${plural ? "limpos" : "limpo"} e em conformidade com as especificações técnicas informadas, sendo ${plural ? "conferidos e aceitos" : "conferido e aceito"} conforme as quantidades e descrições acima. Para fins informativos, ${plural ? "os equipamentos acima estão sendo retirados para serem utilizados" : "o equipamento acima está sendo retirado para ser utilizado"} em (${targetLabel}) para o Departamento ${department} no Setor de ${usageSector}.`;
+        ? `${plural ? "EQUIPAMENTOS DESTINADOS" : "EQUIPAMENTO DESTINADO"} A: ${destination}`
+        : `${plural ? "EQUIPAMENTOS DESTINADOS" : "EQUIPAMENTO DESTINADO"} À OPERAÇÃO`;
+  const purposeClause = fleet
+    ? `Para fins informativos, ${plural ? "os equipamentos acima estão sendo retirados para serem utilizados" : "o equipamento acima está sendo retirado para ser utilizado"} em (${targetLabel}) para o Departamento ${department} no Setor de ${usageSector}.`
+    : `Para fins informativos, ${plural ? `todos os ${totalQty} equipamentos listados acima estão sendo entregues` : "o equipamento listado acima está sendo entregue"} para (${targetLabel}) · Departamento ${department} · Setor ${usageSector}.`;
+  const declarationText = `Declaro para os devidos fins que ${plural ? "os equipamentos descritos" : "o equipamento descrito"} neste termo ${plural ? "estão sendo entregues" : "está sendo entregue"} ao Responsável pela retirada/recebimento, conferidos e aceitos conforme as quantidades, modelos, identificações (MAC/Série) e situações descritas acima. ${purposeClause}`;
   const observationText = String(payload.observation || DEFAULT_TERM_OBSERVATION).trim();
   const lineOr = val => String(val || "").trim() ? `<strong>${escapeHtml(val)}</strong>` : `<span class="blank-line"></span>`;
-  const renderCopy = copyLabel => `<section class="sheet">
+  const renderCopy = copyLabel => `<section class="sheet ${isCompact ? "compact-sheet" : ""}">
     ${copyLabel ? `<div class="copy-tag">${escapeHtml(copyLabel)}</div>` : ""}
     <div class="doc-header">
       <div class="unit">${escapeHtml(unit)}</div>
@@ -1957,11 +2098,12 @@ function buildHandoverTermHtml(payload) {
       </tr>
     </table>
     <div class="dest-bar">${escapeHtml(destHeadline)}</div>
-    <table class="items-table">
-      <thead><tr><th style="width:14%;text-align:center">QTD.</th><th>EQUIPAMENTOS / DESCRIÇÃO E IDENTIFICAÇÃO</th></tr></thead>
+    <table class="items-table ${isCompact ? "compact" : ""}">
+      <thead><tr>${showIndex ? `<th style="width:7%;text-align:center">#</th>` : ""}<th style="width:${showIndex ? "10%" : "14%"};text-align:center">QTD.</th><th>EQUIPAMENTOS / DESCRIÇÃO E IDENTIFICAÇÃO</th></tr></thead>
       <tbody>
-        ${items.map(item => `<tr><td class="qty">${escapeHtml(item.qty || 1)}</td><td>${escapeHtml(item.description)}</td></tr>`).join("")}
+        ${items.map((item, idx) => `<tr>${showIndex ? `<td class="idx">${idx + 1}</td>` : ""}<td class="qty">${escapeHtml(item.qty || 1)}</td><td>${escapeHtml(item.description)}</td></tr>`).join("")}
       </tbody>
+      ${items.length > 1 ? `<tfoot><tr><td colspan="${showIndex ? 2 : 1}" class="qty">${totalQty}</td><td>TOTAL GERAL: ${totalQty} EQUIPAMENTO${totalQty === 1 ? "" : "S"} (${items.length} REGISTRO${items.length === 1 ? "" : "S"})</td></tr></tfoot>` : ""}
     </table>
     <div class="section-box">
       <div class="section-title">DECLARAÇÃO</div>
@@ -1977,7 +2119,7 @@ function buildHandoverTermHtml(payload) {
         <div class="sig-field"><span>Data:</span> <strong>${escapeHtml(dateDisplay)}</strong></div>
       </div>
       <div class="sig-card">
-        <div class="sig-role-title">RETIRADO POR</div>
+        <div class="sig-role-title">RETIRADO / RECEBIDO POR</div>
         <div class="sig-line">Assinatura</div>
         <div class="sig-field"><span>Nome:</span> ${lineOr(payload.receivedBy)}</div>
         <div class="sig-field"><span>Cargo:</span> ${lineOr(payload.receivedRole)}</div>
@@ -1996,33 +2138,43 @@ function buildHandoverTermHtml(payload) {
     : renderCopy("");
 
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${escapeHtml(title)}${fleet ? ` · Frota ${escapeHtml(fleet)}` : ""}</title><style>
-    @page { size: A4 portrait; margin: 14mm 15mm; }
+    @page { size: A4 portrait; margin: ${isCompact ? "10mm 11mm" : "14mm 15mm"}; }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #151f1c; font-size: 12px; line-height: 1.5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #151f1c; font-size: ${isCompact ? "10.5px" : "12px"}; line-height: ${isCompact ? "1.35" : "1.5"}; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .sheet { border: 1.5px solid #1e4d41; padding: 18px 20px; border-radius: 4px; position: relative; }
+    .sheet.compact-sheet { border: 0; padding: 0; }
     .copy-tag { position: absolute; top: 8px; right: 12px; font-size: 9px; font-weight: 700; letter-spacing: .06em; color: #1e4d41; background: #eaf3f0; border: 1px solid #bfd6ce; padding: 2px 7px; border-radius: 3px; }
-    .doc-header { text-align: center; padding-bottom: 12px; border-bottom: 2px solid #1e4d41; margin-bottom: 14px; }
-    .unit { font-size: 15px; font-weight: 800; letter-spacing: .12em; color: #1e4d41; }
-    .doc-header h1 { margin: 5px 0 0; font-size: 14px; font-weight: 800; text-transform: uppercase; color: #111; }
-    .meta-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
-    .meta-table td { border: 1px solid #b9c7c2; padding: 7px 10px; font-size: 11.5px; }
+    .compact-sheet .copy-tag { top: 0; right: 0; }
+    .doc-header { text-align: center; padding-bottom: ${isCompact ? "8px" : "12px"}; border-bottom: 2px solid #1e4d41; margin-bottom: ${isCompact ? "9px" : "14px"}; }
+    .unit { font-size: ${isCompact ? "13.5px" : "15px"}; font-weight: 800; letter-spacing: .12em; color: #1e4d41; }
+    .doc-header h1 { margin: 4px 0 0; font-size: ${isCompact ? "12.5px" : "14px"}; font-weight: 800; text-transform: uppercase; color: #111; }
+    .meta-table { width: 100%; border-collapse: collapse; margin-bottom: ${isCompact ? "8px" : "12px"}; }
+    .meta-table td { border: 1px solid #b9c7c2; padding: ${isCompact ? "5px 8px" : "7px 10px"}; font-size: ${isCompact ? "10.5px" : "11.5px"}; }
     .lbl { color: #465852; font-weight: 700; }
-    .dest-bar { background: #1e4d41; color: #fff; text-align: center; font-weight: 800; font-size: 12px; letter-spacing: .04em; padding: 8px 10px; margin-bottom: 12px; text-transform: uppercase; }
-    .items-table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+    .dest-bar { background: #1e4d41; color: #fff; text-align: center; font-weight: 800; font-size: ${isCompact ? "11px" : "12px"}; letter-spacing: .04em; padding: ${isCompact ? "6px 8px" : "8px 10px"}; margin-bottom: ${isCompact ? "8px" : "12px"}; text-transform: uppercase; }
+    .items-table { width: 100%; border-collapse: collapse; margin-bottom: ${isCompact ? "10px" : "14px"}; }
+    .items-table thead { display: table-header-group; }
+    .items-table tr { break-inside: avoid; page-break-inside: avoid; }
     .items-table th { background: #eaf3f0; color: #14382f; border: 1px solid #9eb5ad; padding: 8px 10px; font-size: 11px; text-transform: uppercase; text-align: left; }
     .items-table td { border: 1px solid #9eb5ad; padding: 9px 10px; font-size: 12px; font-weight: 700; }
-    .items-table td.qty { text-align: center; font-size: 13px; }
-    .section-box, .obs-box { border: 1px solid #b9c7c2; border-radius: 3px; padding: 11px 14px; margin-bottom: 14px; background: #fbfdfc; }
+    .items-table td.qty, .items-table td.idx { text-align: center; font-size: 12px; }
+    .items-table td.idx { color: #566862; font-weight: 600; }
+    .items-table tbody tr:nth-child(even) { background: #f9fbfa; }
+    .items-table tfoot td { background: #eaf3f0; color: #14382f; font-weight: 800; }
+    .items-table.compact th { padding: 5px 7px; font-size: 9.5px; }
+    .items-table.compact td { padding: 4px 7px; font-size: 9.5px; font-weight: 600; }
+    .items-table.compact td.qty, .items-table.compact td.idx { font-size: 9.5px; }
+    .section-box, .obs-box { border: 1px solid #b9c7c2; border-radius: 3px; padding: ${isCompact ? "8px 11px" : "11px 14px"}; margin-bottom: ${isCompact ? "10px" : "14px"}; background: #fbfdfc; break-inside: avoid; page-break-inside: avoid; }
     .obs-box { margin-bottom: 0; background: #f5f9f7; }
-    .section-title { font-size: 11px; font-weight: 800; letter-spacing: .08em; color: #1e4d41; margin-bottom: 6px; text-transform: uppercase; }
-    .section-box p, .obs-box p { margin: 0; text-align: justify; font-size: 11.5px; }
-    .sig-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
-    .sig-card { border: 1px solid #b9c7c2; border-radius: 3px; padding: 12px 14px; }
-    .sig-role-title { font-size: 10.5px; font-weight: 800; letter-spacing: .06em; color: #1e4d41; text-align: center; margin-bottom: 28px; }
-    .sig-line { border-top: 1px solid #2c3c37; text-align: center; font-size: 9.5px; color: #566660; padding-top: 3px; margin-bottom: 10px; }
-    .sig-field { display: flex; align-items: baseline; gap: 6px; margin-top: 6px; font-size: 11px; }
+    .section-title { font-size: 10.5px; font-weight: 800; letter-spacing: .08em; color: #1e4d41; margin-bottom: 5px; text-transform: uppercase; }
+    .section-box p, .obs-box p { margin: 0; text-align: justify; font-size: ${isCompact ? "10.5px" : "11.5px"}; }
+    .sig-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: ${isCompact ? "10px" : "14px"}; break-inside: avoid; page-break-inside: avoid; }
+    .sig-card { border: 1px solid #b9c7c2; border-radius: 3px; padding: ${isCompact ? "9px 12px" : "12px 14px"}; }
+    .sig-role-title { font-size: 10px; font-weight: 800; letter-spacing: .06em; color: #1e4d41; text-align: center; margin-bottom: ${isCompact ? "22px" : "28px"}; }
+    .sig-line { border-top: 1px solid #2c3c37; text-align: center; font-size: 9px; color: #566660; padding-top: 3px; margin-bottom: 8px; }
+    .sig-field { display: flex; align-items: baseline; gap: 6px; margin-top: 5px; font-size: ${isCompact ? "10px" : "11px"}; }
     .sig-field span:first-child { color: #465852; font-weight: 700; white-space: nowrap; }
-    .blank-line { flex: 1; border-bottom: 1px solid #6b7c76; height: 12px; display: inline-block; }
+    .blank-line { flex: 1; border-bottom: 1px solid #6b7c76; height: 11px; display: inline-block; }
     .page-break { page-break-before: always; break-before: page; }
   </style></head><body>${bodyContent}</body></html>`;
 }
@@ -2314,6 +2466,7 @@ function bindViewEvents() {
   $$('[data-team-remove]').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); const [teamId,employeeId]=button.dataset.teamRemove.split("|"); removeTeamMember(teamId,employeeId); }));
   $$('[data-trailer-report]').forEach(button => button.addEventListener("click", () => openTrailerReportDialog()));
   $$('[data-term-axiagro-inst]').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); openAxiagroInstallationTerm(button.dataset.termAxiagroInst); }));
+  $$('[data-term-phones-ti]').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); openAxiagroPhonesTiTerm(button.dataset.termPhonesTi); }));
   $$('[data-term-radio-inst]').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); openRadioInstallTerm(button.dataset.termRadioInst); }));
   $$('[data-term-radio-fleet]').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); openRadioFleetTerm(button.dataset.termRadioFleet); }));
   $$('[data-term-new]').forEach(button => button.addEventListener("click", () => {
@@ -3735,6 +3888,12 @@ function bindGlobalEvents() {
   $("#exportTrailerReportCsvButton")?.addEventListener("click", exportTrailerChecklistCsv);
   $("#handoverTermForm")?.addEventListener("submit", printHandoverTerm);
   $("#addTermItemButton")?.addEventListener("click", () => addTermItemRow(1, ""));
+  $("#addTermFromStockButton")?.addEventListener("click", addTermItemFromStock);
+  $("#clearTermItemsButton")?.addEventListener("click", () => { const list = $("#termItemsList"); if (list) { list.innerHTML = ""; addTermItemRow(1, ""); } });
+  $("#termLoadPhonesTiButton")?.addEventListener("click", () => loadPhonesIntoTerm({ filterStatus: "Todos", forTi: true }));
+  $("#termLoadAllPhonesButton")?.addEventListener("click", () => loadPhonesIntoTerm({ filterStatus: "Todos", forTi: false }));
+  $("#termLoadAvailPhonesButton")?.addEventListener("click", () => loadPhonesIntoTerm({ filterStatus: "Disponível", forTi: false }));
+  $("#termLoadBrokenPhonesButton")?.addEventListener("click", () => loadPhonesIntoTerm({ filterStatus: "Quebrado", forTi: false }));
   $("#termDeliveredBy")?.addEventListener("change", () => autofillTermEmployee("#termDeliveredBy", "#termDeliveredRole", "#termDeliveredBadge"));
   $("#termDeliveredBy")?.addEventListener("blur", () => autofillTermEmployee("#termDeliveredBy", "#termDeliveredRole", "#termDeliveredBadge"));
   $("#termReceivedBy")?.addEventListener("change", () => autofillTermEmployee("#termReceivedBy", "#termReceivedRole", "#termReceivedBadge"));
