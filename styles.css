@@ -431,6 +431,19 @@ td:first-child { font-weight: 700; }
 .toast-region { position: fixed; right: 20px; bottom: 20px; display: grid; gap: 8px; z-index: 100; }
 .toast { min-width: 260px; background: var(--green); color: #fff; padding: 12px 14px; border-radius: 9px; box-shadow: var(--shadow); font-size: 12px; animation: toast-in .2s ease; }
 @keyframes toast-in { from { transform: translateY(8px); opacity: 0; } }
+.phone-stock-row { cursor: pointer; }
+.phone-stock-row:hover td { background: var(--green-soft); }
+.phone-mac-sync-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 18px 14px; padding: 12px 15px; border: 1px solid #cddfd8; border-radius: 11px; background: var(--green-soft); font-size: 12px; }
+.phone-mac-sync-bar strong { color: var(--green); display: block; margin-bottom: 2px; }
+.phone-mac-sync-bar small { color: var(--muted); }
+.phone-broken-callout { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 18px 14px; padding: 12px 15px; border: 1px solid #efc2c2; border-radius: 11px; background: var(--red-soft); font-size: 12px; }
+.phone-broken-callout strong { color: var(--red); display: block; margin-bottom: 2px; }
+.phone-broken-callout small { color: var(--ink); opacity: .8; }
+.stock-quick-btn.danger { border-color: #e6b4b4; background: var(--red-soft); color: var(--red); }
+.stock-quick-btn.danger:hover { background: var(--red); border-color: var(--red); color: #fff; }
+.axiagro-phone-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+.axiagro-phone-kpis article.danger { background: var(--red-soft); border-color: #efc2c2; }
+.axiagro-phone-kpis article.danger strong { color: var(--red); }
 
 @media (max-width: 1050px) {
   .metrics { grid-template-columns: repeat(2, 1fr); }
