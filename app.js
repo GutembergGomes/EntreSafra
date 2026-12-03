@@ -49,7 +49,7 @@ const LABELS = {
   ,tipoEquipamento: "Equipamento GPS", identificadorGps: "Identificação GPS", localTrabalho: "Local de trabalho", situacaoGps: "Situação", dataInstalacao: "Data da instalação", quebradoAguardando: "Quebrado / aguardando aprovação"
 };
 
-const state = { data: null, route: "dashboard", query: "", status: "Todos", company: "Todas", page: 1, pageSize: 25, sortBy: "", sortDir: "asc", selected: null, rawSheet: null, viewMode: "table", documentFilter: "Todos", documentView: "cards", axiagroTab: "instalacoes", axiagroFilter: "Todos", axiagroFront: "Todas", selectedAxiagroInstallation: null, axiagroPhoneStockId: null, axiagroPhoneFilter: "Todos", axiagroPhoneModelFilter: "Todos", employeeLocation: "Todos", employeeView: "locations", selectedTeam: null, teamQuery: "", teamStatus: "Todas", gpsTypeFilter: "Todos", purchaseOrderFilter: "Todos", radioTab: "controle", radioFilter: "Todos", notificationTab: "others", activityUser: "Todos", activityModule: "Todos", activityAction: "Todas", curvaSTab: "programacao", curvaSModule: "Todos", curvaSActivity: "Todas", curvaSFilter: "Todos", powerBiForecasts: null };
+const state = { data: null, baseModules: null, pendingCloudRender: false, route: "dashboard", query: "", status: "Todos", company: "Todas", page: 1, pageSize: 25, sortBy: "", sortDir: "asc", selected: null, rawSheet: null, viewMode: "table", documentFilter: "Todos", documentView: "cards", axiagroTab: "instalacoes", axiagroFilter: "Todos", axiagroFront: "Todas", selectedAxiagroInstallation: null, axiagroPhoneStockId: null, axiagroPhoneFilter: "Todos", axiagroPhoneModelFilter: "Todos", employeeLocation: "Todos", employeeView: "locations", selectedTeam: null, teamQuery: "", teamStatus: "Todas", gpsTypeFilter: "Todos", purchaseOrderFilter: "Todos", radioTab: "controle", radioFilter: "Todos", notificationTab: "others", activityUser: "Todos", activityModule: "Todos", activityAction: "Todas", curvaSTab: "programacao", curvaSModule: "Todos", curvaSActivity: "Todas", curvaSFilter: "Todos", powerBiForecasts: null };
 const PATCH_KEY = "entressafra-v1-patches";
 const NEW_KEY = "entressafra-v1-new";
 const DELETE_KEY = "entressafra-v1-deleted";
@@ -1421,7 +1421,51 @@ function renderRaw() {
   return `${pageHeading(sheet.name, `${sheet.rows.length} linhas importadas da aba original.`, false)}<div style="margin-bottom:12px"><button class="secondary-button" data-back-raw>← Voltar às abas</button></div><section class="panel"><div class="table-wrap"><table class="raw-table"><thead><tr><th>Linha</th>${letters.map(l => `<th>${l}</th>`).join("")}</tr></thead><tbody>${sheet.rows.map(row => `<tr><td>${row.row}</td>${letters.map((_, i) => `<td>${formatValue(row.values[i] || "", "raw")}</td>`).join("")}</tr>`).join("")}</tbody></table></div></section>`;
 }
 
+function rebuildDataFromLocal() {
+  if (!state.baseModules || !state.data) return;
+  state.data.modules = Object.fromEntries(
+    Object.entries(state.baseModules).map(([mod, rows]) => [mod, Array.isArray(rows) ? rows.map(row => ({ ...row })) : rows])
+  );
+  applyLocalChanges();
+  ensureAxiagroPhoneStock();
+}
+
+function isUserEditing() {
+  if (document.querySelector("dialog[open]")) return true;
+  const el = document.activeElement;
+  if (!el || el === document.body) return false;
+  return ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName) || Boolean(el.isContentEditable);
+}
+
+function flushPendingCloudRender() {
+  if (!state.pendingCloudRender || isUserEditing()) return;
+  state.pendingCloudRender = false;
+  const scrollY = window.scrollY;
+  render();
+  window.scrollTo(0, scrollY);
+}
+
+window.onCloudSyncUpdate = (incoming = []) => {
+  try {
+    rebuildDataFromLocal();
+    localStorage.removeItem("entressafra-v1-pending-notifications");
+    if (Array.isArray(incoming) && incoming.length) notifyIncomingChanges(incoming);
+    else renderNotificationCenter();
+    if (isUserEditing()) {
+      state.pendingCloudRender = true;
+      return;
+    }
+    state.pendingCloudRender = false;
+    const scrollY = window.scrollY;
+    render();
+    window.scrollTo(0, scrollY);
+  } catch (error) {
+    console.warn("Falha ao atualizar visualização em tempo real:", error);
+  }
+};
+
 function render() {
+  state.pendingCloudRender = false;
   $("#breadcrumb").textContent = MODULES[state.route].label;
   $("#newRecordButton").classList.toggle("hidden", ["dashboard", "analytics", "deadlines", "quality", "search", "axiagro", "radios", "curvaS", "tacografos", "gpsMonitoramento", "frotasBusca", "activity", "raw"].includes(state.route));
   const special = { dashboard: renderDashboard, analytics: renderAnalytics, deadlines: renderDeadlines, quality: renderQuality, search: renderGlobalSearch, caminhoesInfo: renderTruckDocuments, tacografos: renderTacographs, gpsMonitoramento: renderGpsMonitoring, radios: renderRadios, axiagro: renderAxiagro, curvaS: renderCurvaS, funcionarios: renderEmployees, activity: renderActivity, raw: renderRaw };
@@ -3136,6 +3180,8 @@ function bindGlobalEvents() {
   $("#globalSearch").addEventListener("input", event => { state.query = event.target.value; state.route = state.query.trim() ? "search" : "dashboard"; state.page = 1; nav(); render(); });
   document.addEventListener("keydown", event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") { event.preventDefault(); $("#globalSearch").focus(); } });
   window.addEventListener("hashchange", () => { const route = location.hash.slice(1); if (MODULES[route] && route !== state.route) navigate(route); });
+  $$("dialog").forEach(dialog => dialog.addEventListener("close", () => setTimeout(flushPendingCloudRender, 30)));
+  document.addEventListener("focusout", () => setTimeout(flushPendingCloudRender, 120));
 }
 
 async function init() {
@@ -3157,6 +3203,9 @@ async function init() {
       state.data = await response.json();
     }
     try { const fleetResponse = await fetch("frotas_busca.json"); if (fleetResponse.ok) state.data.modules.frotasBusca = await fleetResponse.json(); } catch { state.data.modules.frotasBusca = []; }
+    state.baseModules = Object.fromEntries(
+      Object.entries(state.data.modules || {}).map(([mod, rows]) => [mod, Array.isArray(rows) ? rows.map(row => ({ ...row })) : rows])
+    );
     try { const pbiResponse = await fetch("previsoes_powerbi.json?v=" + Date.now(), { cache: "no-store" }); if (pbiResponse.ok) state.powerBiForecasts = await pbiResponse.json(); } catch { state.powerBiForecasts = null; }
     await Promise.race([window.firebaseSyncReady || Promise.resolve(false), new Promise(resolve => setTimeout(() => resolve(false), 5000))]);
     applyLocalChanges();
