@@ -49,7 +49,7 @@ const LABELS = {
   ,tipoEquipamento: "Equipamento GPS", identificadorGps: "Identificação GPS", localTrabalho: "Local de trabalho", situacaoGps: "Situação", dataInstalacao: "Data da instalação", quebradoAguardando: "Quebrado / aguardando aprovação"
 };
 
-const state = { data: null, route: "dashboard", query: "", status: "Todos", company: "Todas", page: 1, pageSize: 25, sortBy: "", sortDir: "asc", selected: null, rawSheet: null, viewMode: "table", documentFilter: "Todos", documentView: "cards", axiagroTab: "instalacoes", axiagroFilter: "Todos", axiagroFront: "Todas", selectedAxiagroInstallation: null, employeeLocation: "Todos", employeeView: "locations", selectedTeam: null, teamQuery: "", teamStatus: "Todas", gpsTypeFilter: "Todos", purchaseOrderFilter: "Todos", radioTab: "controle", radioFilter: "Todos", notificationTab: "others", activityUser: "Todos", activityModule: "Todos", activityAction: "Todas", curvaSTab: "programacao", curvaSModule: "Todos", curvaSActivity: "Todas", curvaSFilter: "Todos", powerBiForecasts: null };
+const state = { data: null, route: "dashboard", query: "", status: "Todos", company: "Todas", page: 1, pageSize: 25, sortBy: "", sortDir: "asc", selected: null, rawSheet: null, viewMode: "table", documentFilter: "Todos", documentView: "cards", axiagroTab: "instalacoes", axiagroFilter: "Todos", axiagroFront: "Todas", selectedAxiagroInstallation: null, axiagroPhoneStockId: null, axiagroPhoneFilter: "Todos", employeeLocation: "Todos", employeeView: "locations", selectedTeam: null, teamQuery: "", teamStatus: "Todas", gpsTypeFilter: "Todos", purchaseOrderFilter: "Todos", radioTab: "controle", radioFilter: "Todos", notificationTab: "others", activityUser: "Todos", activityModule: "Todos", activityAction: "Todas", curvaSTab: "programacao", curvaSModule: "Todos", curvaSActivity: "Todas", curvaSFilter: "Todos", powerBiForecasts: null };
 const PATCH_KEY = "entressafra-v1-patches";
 const NEW_KEY = "entressafra-v1-new";
 const DELETE_KEY = "entressafra-v1-deleted";
@@ -59,6 +59,8 @@ const DELETED_TEAMS_KEY = "entressafra-v1-deleted-teams";
 const AXIAGRO_INSTALLATIONS_KEY = "entressafra-v1-axiagro-installations";
 const DELETED_AXIAGRO_INSTALLATIONS_KEY = "entressafra-v1-deleted-axiagro-installations";
 const AXIAGRO_INSTALLATIONS_CLEARED_AT_KEY = "entressafra-v1-axiagro-installations-cleared-at";
+const AXIAGRO_PHONES_KEY = "entressafra-v1-axiagro-phones";
+const DELETED_AXIAGRO_PHONES_KEY = "entressafra-v1-deleted-axiagro-phones";
 const AXIAGRO_STOCK_MIGRATION_KEY = "entressafra-v1-axiagro-stock-migrated";
 const AXIAGRO_PHONE_SEED_KEY = "entressafra-v1-axiagro-phone-seeded";
 const GPS_EQUIPMENT_KEY = "entressafra-v1-gps-equipments";
@@ -150,6 +152,8 @@ function navigate(route) {
   state.page = 1; state.status = "Todos"; state.rawSheet = null; state.sortBy = ""; state.sortDir = "asc";
   if (previousRoute !== state.route) {
     state.documentFilter = "Todos";
+    state.axiagroPhoneStockId = null;
+    state.axiagroPhoneFilter = "Todos";
     if (["caminhoesInfo","tacografos","gpsMonitoramento","axiagro","radios","curvaS"].includes(previousRoute) || ["caminhoesInfo","tacografos","gpsMonitoramento","axiagro","radios","curvaS"].includes(state.route)) state.query = "";
   }
   location.hash = state.route;
@@ -1049,6 +1053,130 @@ function renderAxiagroPurchaseOrders(stock){
   return `<div class="purchase-orders-page"><div class="purchase-orders-intro"><div><span class="eyebrow">COMPRAS · AXIAGRO</span><h2>Pedidos e reposição</h2><p>Registre a necessidade, acompanhe cada etapa e receba a quantidade aprovada direto no estoque AXIAGRO.</p></div><button class="primary-button" data-purchase-new>＋ Registrar pedido</button></div><div class="purchase-order-summary"><article><span>Pedidos em aberto</span><strong>${open}</strong><small>aguardando conclusão</small></article><article><span>Em compra / transporte</span><strong>${ordered}</strong><small>pedido realizado ou em trânsito</small></article><article><span>Unidades recebidas</span><strong>${received}</strong><small>somadas ao estoque</small></article></div><div class="toolbar purchase-order-toolbar"><label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar item, fornecedor ou número do pedido"></label><div class="document-filters">${["Todos",...AXIAGRO_ORDER_STAGES].map(value=>`<button class="filter-chip ${state.purchaseOrderFilter===value?'active':''}" data-purchase-filter="${escapeHtml(value)}">${escapeHtml(value)}</button>`).join("")}</div><span class="spacer"></span><span class="badge">${filtered.length} pedidos</span></div>${filtered.length?`<div class="purchase-order-list">${filtered.map(order=>{const stockItem=stockById.get(order.stockId);const stageIndex=AXIAGRO_ORDER_STAGES.indexOf(order.status);const progress=order.status==="Cancelado"?0:Math.max(0,Math.min(100,stageIndex/4*100));const terminal=["Recebido","Cancelado"].includes(order.status);return `<article class="purchase-order-card ${order.status==="Cancelado"?"cancelled":""}"><div class="purchase-order-card-head"><div><span class="eyebrow">${escapeHtml(order.requestNumber||`PED-${String(order.createdAt||"").slice(0,10).replaceAll("-","")}-${String(order.id).slice(-4)}`)}</span><h3>${escapeHtml(order.equipmentName||stockItem?.equipamento||"Item AXIAGRO")}</h3><p>${escapeHtml(order.model||stockItem?.modelo||"Modelo não informado")} · Quantidade: <strong>${escapeHtml(order.quantity)}</strong></p></div><div class="purchase-order-card-actions">${badge(order.status||"Solicitado")}<button class="row-action" data-purchase-edit="${escapeHtml(order.id)}" ${terminal?"disabled title=\"Pedido encerrado\"":"title=\"Editar pedido\""}>✎</button></div></div><div class="purchase-order-progress"><div class="purchase-order-progress-track"><i style="width:${progress}%"></i></div><div class="purchase-order-stages">${AXIAGRO_ORDER_STAGES.slice(0,5).map((stage,index)=>`<span class="${stageIndex>=index&&order.status!=="Cancelado"?"reached":""}">${stage}</span>`).join("")}</div></div><div class="purchase-order-meta"><span><small>Solicitado por</small><strong>${escapeHtml(order.requester||"—")}</strong></span><span><small>Data do pedido</small><strong>${formatValue(order.requestedAt,"dataPedido")}</strong></span><span><small>Previsão de chegada</small><strong>${formatValue(order.expectedDate,"dataPrevisao")}</strong></span><span><small>Fornecedor / OC</small><strong>${escapeHtml([order.supplier,order.orderNumber].filter(Boolean).join(" · ")||"Aguardando cotação")}</strong></span></div>${order.notes?`<p class="purchase-order-notes">${escapeHtml(order.notes)}</p>`:""}<div class="purchase-order-update"><label><span>Atualizar andamento</span><select data-purchase-status="${escapeHtml(order.id)}" ${terminal?"disabled":""}>${AXIAGRO_ORDER_STAGES.map(stage=>`<option ${order.status===stage?"selected":""}>${stage}</option>`).join("")}</select></label>${order.stockReceivedAt?`<small>✓ ${Number(order.quantity)} unidade(s) adicionada(s) ao estoque em ${new Date(order.stockReceivedAt).toLocaleDateString("pt-BR")}</small>`:terminal&&order.status==="Cancelado"?`<small>Pedido cancelado · sem entrada no estoque</small>`:""}</div></article>`}).join("")}</div>`:`<div class="empty-state purchase-order-empty"><strong>${orders.length?"Nenhum pedido encontrado":"Nenhum pedido de compra registrado"}</strong>${orders.length?"Altere a busca ou o filtro de andamento.":"Registre uma necessidade de compra para iniciar o acompanhamento."}<br>${!orders.length?`<button class="primary-button" data-purchase-new>＋ Registrar primeiro pedido</button>`:""}</div>`}</div>`;
 }
 
+function normalizeMac(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  const hex = raw.replace(/[^a-fA-F0-9]/g, "").toUpperCase();
+  if (hex.length === 12) return hex.match(/.{2}/g).join(":");
+  return raw.toUpperCase();
+}
+function macKey(value) {
+  return slug(value).replace(/[^a-f0-9]/g, "");
+}
+function primaryAxiagroPhoneStock() {
+  const stock = state.data?.modules?.axiagroEstoque || [];
+  return stock.find(isAxiagroPhone) || null;
+}
+function axiagroPhonesForStock(stockId = null) {
+  const all = stored(AXIAGRO_PHONES_KEY, []);
+  if (!stockId) return all;
+  const primaryId = primaryAxiagroPhoneStock()?.id || "";
+  return all.filter(phone => phone.stockId === stockId || (!phone.stockId && stockId === primaryId));
+}
+function axiagroPhoneStatsForStock(stockId) {
+  const list = axiagroPhonesForStock(stockId);
+  const avail = list.filter(p => p.status === "Disponível").length;
+  const inst = list.filter(p => p.status === "Instalado").length;
+  const broken = list.filter(p => p.status === "Quebrado").length;
+  const maint = list.filter(p => p.status === "Em manutenção").length;
+  return { list, total: list.length, avail, inst, broken, maint };
+}
+function axiagroDamagedMap(installations, stock) {
+  const damagedByStock = new Map();
+  const brokenMacKeysByStock = new Map();
+  (stock || []).forEach(row => {
+    if (!isAxiagroPhone(row)) return;
+    const brokenPhones = axiagroPhonesForStock(row.id).filter(p => p.status === "Quebrado");
+    if (brokenPhones.length) {
+      damagedByStock.set(row.id, brokenPhones.length);
+      brokenMacKeysByStock.set(row.id, new Set(brokenPhones.map(p => macKey(p.mac)).filter(Boolean)));
+    }
+  });
+  (installations || []).forEach(installation => {
+    (installation.returns || []).filter(entry => slug(entry.status) === "danificado").forEach(entry => {
+      const mKey = macKey(entry.mac);
+      const tracked = brokenMacKeysByStock.get(entry.stockId);
+      if (mKey && tracked?.has(mKey)) return;
+      damagedByStock.set(entry.stockId, (damagedByStock.get(entry.stockId) || 0) + Number(entry.quantity || 0));
+    });
+  });
+  return damagedByStock;
+}
+
+function renderAxiagroPhones(stockItem) {
+  const stats = axiagroPhoneStatsForStock(stockItem.id);
+  const currentStockQty = Number(stockItem.quantidade) || 0;
+  const query = slug(state.query);
+  const installations = stored(AXIAGRO_INSTALLATIONS_KEY, []);
+  const instById = new Map(installations.map(item => [item.id, item]));
+  const instByFleet = new Map(installations.map(item => [String(item.fleet || "").trim(), item]));
+  const rows = stats.list
+    .filter(phone => {
+      if (state.axiagroPhoneFilter !== "Todos" && phone.status !== state.axiagroPhoneFilter) return false;
+      if (!query) return true;
+      return slug(`${phone.mac} ${phone.patrimonio} ${phone.modelo} ${phone.status} ${phone.frota} ${phone.defeito} ${phone.observacao}`).includes(query);
+    })
+    .sort((a, b) => {
+      const order = { "Quebrado": 0, "Em manutenção": 1, "Instalado": 2, "Disponível": 3 };
+      const diff = (order[a.status] ?? 9) - (order[b.status] ?? 9);
+      return diff !== 0 ? diff : (Date.parse(b.updatedAt || b.createdAt || "") || 0) - (Date.parse(a.updatedAt || a.createdAt || "") || 0);
+    });
+  const isBrokenView = state.axiagroPhoneFilter === "Quebrado";
+  const showSyncBar = stats.total > 0 && currentStockQty !== stats.avail;
+  return `<div class="installation-detail">
+    <div class="team-detail-head">
+      <button class="secondary-button" data-axiagro-phone-back>← Voltar ao estoque</button>
+      <div>
+        <span class="eyebrow">Estoque AXIAGRO · Controle individual</span>
+        <h2>${escapeHtml(stockItem.equipamento || "Celular AXIAGRO")} · MACs individuais</h2>
+        <p>${escapeHtml(stockItem.modelo || "Smartphone operacional")} · Cadastre o MAC de cada telefone e controle separadamente os aparelhos quebrados.</p>
+      </div>
+      <div class="radio-inline-actions">
+        <button class="danger-button" data-axiagro-phone-new-broken="${escapeHtml(stockItem.id)}">＋ Registrar quebrado</button>
+        <button class="secondary-button" data-axiagro-phone-batch="${escapeHtml(stockItem.id)}">＋ Lote de MACs</button>
+        <button class="primary-button" data-axiagro-phone-new="${escapeHtml(stockItem.id)}">＋ Cadastrar celular</button>
+      </div>
+    </div>
+    <div class="installation-summary axiagro-phone-kpis">
+      <article><span>MACs cadastrados</span><strong>${stats.total}</strong><small>saldo atual no estoque: ${currentStockQty} un.</small></article>
+      <article><span>Disponíveis (OK)</span><strong>${stats.avail}</strong><small>prontos para instalar em frotas</small></article>
+      <article><span>Instalados em frotas</span><strong>${stats.inst}</strong><small>vinculados às instalações AXIAGRO</small></article>
+      <article class="${stats.broken ? "danger" : ""}"><span>Quebrados / manutenção</span><strong>${stats.broken}</strong><small>${stats.broken} quebrado${stats.broken === 1 ? "" : "s"} · ${stats.maint} em manutenção</small></article>
+    </div>
+    ${showSyncBar ? `<div class="phone-mac-sync-bar"><div><strong>Sincronizar quantidade do estoque com os MACs cadastrados</strong><small>O estoque geral está marcando ${currentStockQty} disponível(is), enquanto há ${stats.avail} celular(es) cadastrado(s) como Disponível (OK).</small></div><button type="button" class="primary-button" data-axiagro-phone-sync="${escapeHtml(stockItem.id)}">↻ Ajustar estoque para ${stats.avail} un.</button></div>` : ""}
+    ${isBrokenView || stats.broken ? `<div class="phone-broken-callout"><div><strong>Área de telefones quebrados (${stats.broken})</strong><small>${isBrokenView ? "Exibindo somente os celulares quebrados com defeito registrado e MAC individual para controle de troca ou descarte." : `Há ${stats.broken} celular(es) quebrado(s) separado(s) do estoque disponível.`}</small></div><div class="radio-inline-actions">${!isBrokenView ? `<button type="button" class="secondary-button" data-axiagro-phone-filter="Quebrado">Ver quebrados (${stats.broken})</button>` : ""}<button type="button" class="danger-button" data-axiagro-phone-new-broken="${escapeHtml(stockItem.id)}">＋ Cadastrar quebrado</button></div></div>` : ""}
+    <div class="toolbar">
+      <label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar MAC, patrimônio, frota, defeito ou observação..."></label>
+      <div class="axiagro-filters">${[["Todos", stats.total], ["Disponível", stats.avail], ["Instalado", stats.inst], ["Quebrado", stats.broken], ["Em manutenção", stats.maint]].map(([statusVal, count]) => `<button class="filter-chip ${state.axiagroPhoneFilter === statusVal ? "active" : ""}" data-axiagro-phone-filter="${escapeHtml(statusVal)}">${statusVal === "Todos" ? "Todos" : statusVal} (${count})</button>`).join("")}</div>
+      <div class="spacer"></div>
+      <span class="badge">${rows.length} celular${rows.length === 1 ? "" : "es"}</span>
+    </div>
+    ${rows.length ? `<div class="table-wrap"><table><thead><tr><th>Endereço MAC</th><th>Identificação / Modelo</th><th>Situação</th><th>Frota vinculada</th><th>Defeito / Observação</th><th>Ações</th></tr></thead><tbody>
+      ${rows.map(phone => {
+        const linkedInst = (phone.installationId && instById.get(phone.installationId)) || (phone.frota && instByFleet.get(String(phone.frota).trim())) || null;
+        const fleetCell = phone.frota
+          ? (linkedInst ? `<button type="button" class="stock-quick-btn" data-axiagro-phone-go-fleet="${escapeHtml(linkedInst.id)}">Frota ${escapeHtml(phone.frota)} →</button>` : `<strong>Frota ${escapeHtml(phone.frota)}</strong>`)
+          : "—";
+        const statusBadge = phone.status === "Quebrado" ? `<span class="badge danger">Quebrado</span>` : phone.status === "Em manutenção" ? `<span class="badge pending">Em manutenção</span>` : phone.status === "Instalado" ? `<span class="badge progress">Instalado</span>` : `<span class="badge done">Disponível</span>`;
+        const details = [phone.defeito ? `Defeito: ${phone.defeito}` : "", phone.observacao || ""].filter(Boolean).join(" · ");
+        return `<tr class="${phone.status === "Quebrado" ? "row-attention" : ""}">
+          <td><span class="asset-identifier"><small>MAC</small>${escapeHtml(phone.mac)}</span></td>
+          <td><strong>${escapeHtml(phone.patrimonio || "Sem etiqueta")}</strong><small class="table-subline">${escapeHtml(phone.modelo || stockItem.modelo || "Smartphone operacional")}</small></td>
+          <td>${statusBadge}</td>
+          <td>${fleetCell}</td>
+          <td><span class="cell-truncate" title="${escapeHtml(details)}">${escapeHtml(details || "—")}</span></td>
+          <td><div class="radio-inline-actions">
+            ${phone.status === "Disponível" ? `<button type="button" class="stock-quick-btn danger" data-axiagro-phone-mark-broken="${escapeHtml(phone.id)}" title="Mover celular para a lista de quebrados">Quebrado</button>` : ""}
+            ${["Quebrado", "Em manutenção"].includes(phone.status) ? `<button type="button" class="stock-quick-btn primary" data-axiagro-phone-mark-ok="${escapeHtml(phone.id)}" title="Marcar celular como OK e devolver ao estoque disponível">Marcar OK</button>` : ""}
+            <button type="button" class="row-action" data-axiagro-phone-edit="${escapeHtml(phone.id)}" title="Editar celular">✎</button>
+            <button type="button" class="row-action remove-member" data-axiagro-phone-delete="${escapeHtml(phone.id)}" title="Excluir celular">×</button>
+          </div></td>
+        </tr>`;
+      }).join("")}
+    </tbody></table></div>` : `<div class="empty-state"><strong>${stats.total ? "Nenhum celular encontrado neste filtro" : "Nenhum MAC de celular cadastrado ainda"}</strong>${stats.total ? "Altere a busca ou clique em outro filtro acima." : "Cadastre cada celular individualmente pelo MAC ou use “＋ Lote de MACs” para colar vários telefones de uma vez. Você também pode registrar telefones quebrados separadamente."}<div class="radio-empty-actions"><button class="primary-button" data-axiagro-phone-new="${escapeHtml(stockItem.id)}">＋ Cadastrar primeiro celular</button><button class="secondary-button" data-axiagro-phone-batch="${escapeHtml(stockItem.id)}">＋ Cadastrar vários MACs</button><button class="danger-button" data-axiagro-phone-new-broken="${escapeHtml(stockItem.id)}">＋ Registrar quebrado</button></div></div>`}
+  </div>`;
+}
+
 function renderAxiagro() {
   const controls = state.data.modules.axiagroControle || [];
   const stock = state.data.modules.axiagroEstoque || [];
@@ -1060,8 +1188,9 @@ function renderAxiagro() {
   const noControl = controls.filter(row => slug(row.statusCelular).includes("no controle")).length;
   const attention = enriched.filter(row => row._issues.length).length;
   const installations=stored(AXIAGRO_INSTALLATIONS_KEY,[]);
-  const damagedByStock=new Map(); const installedByStock=new Map();
-  installations.forEach(installation=>{(installation.items||[]).forEach(entry=>installedByStock.set(entry.stockId,(installedByStock.get(entry.stockId)||0)+Number(entry.quantity||0)));(installation.returns||[]).filter(entry=>slug(entry.status)==='danificado').forEach(entry=>damagedByStock.set(entry.stockId,(damagedByStock.get(entry.stockId)||0)+Number(entry.quantity||0)));});
+  const installedByStock=new Map();
+  installations.forEach(installation=>{(installation.items||[]).forEach(entry=>installedByStock.set(entry.stockId,(installedByStock.get(entry.stockId)||0)+Number(entry.quantity||0)));});
+  const damagedByStock=axiagroDamagedMap(installations,stock);
   const knownStock = stock.filter(row => Number.isFinite(Number(row.quantidade)));
   const totalStock = knownStock.reduce((sum,row) => sum + Number(row.quantidade), 0);
   const lowStock = knownStock.filter(row => Number(row.quantidade) <= 2).length;
@@ -1081,6 +1210,7 @@ function renderAxiagro() {
   const isControl = state.axiagroTab === "controle";
   const isInstallation = state.axiagroTab === "instalacoes";
   const isPurchaseOrders = state.axiagroTab === "pedidos";
+  const selectedPhoneStock = !isInstallation && !isPurchaseOrders && !isControl && state.axiagroPhoneStockId ? stock.find(item => item.id === state.axiagroPhoneStockId) : null;
   const rows = isControl ? controlRows : stockRows;
   const columns = isControl ? controlColumns : stockColumns;
   const module = isControl ? "axiagroControle" : "axiagroEstoque";
@@ -1094,9 +1224,9 @@ function renderAxiagro() {
     </div>
     <section class="panel axiagro-panel">
       <div class="subnav axiagro-subnav"><button class="${isInstallation ? "active" : ""}" data-axiagro-tab="instalacoes"><span>⌘</span><div><strong>Instalações por equipamento</strong><small>${installations.length} frotas</small></div></button><button class="${state.axiagroTab==="estoque" ? "active" : ""}" data-axiagro-tab="estoque"><span>▦</span><div><strong>Estoque AXIAGRO</strong><small>${stock.length} tipos de componente</small></div></button><button class="${isPurchaseOrders ? "active" : ""}" data-axiagro-tab="pedidos"><span>▤</span><div><strong>Pedidos de compra</strong><small>${stored(AXIAGRO_PURCHASE_ORDERS_KEY,[]).filter(order=>!['Recebido','Cancelado'].includes(order.status)).length} em aberto</small></div></button></div>
-      ${isInstallation?renderAxiagroInstallations(stock):isPurchaseOrders?renderAxiagroPurchaseOrders(stock):`<div class="toolbar"><label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar equipamento ou modelo..."></label><div class="axiagro-filters">${["Todos","Sem estoque","Estoque baixo","Disponível"].map(value=>`<button class="filter-chip ${state.axiagroFilter===value?'active':''}" data-axiagro-filter="${value}">${value}</button>`).join('')}</div><div class="spacer"></div><button class="primary-button" data-axiagro-new="${module}">＋ Adicionar item</button></div>
+      ${isInstallation?renderAxiagroInstallations(stock):isPurchaseOrders?renderAxiagroPurchaseOrders(stock):selectedPhoneStock?renderAxiagroPhones(selectedPhoneStock):`<div class="toolbar"><label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar equipamento ou modelo..."></label><div class="axiagro-filters">${["Todos","Sem estoque","Estoque baixo","Disponível"].map(value=>`<button class="filter-chip ${state.axiagroFilter===value?'active':''}" data-axiagro-filter="${value}">${value}</button>`).join('')}</div><div class="spacer"></div><button class="primary-button" data-axiagro-new="${module}">＋ Adicionar item</button></div>
       <div class="table-wrap"><table><thead><tr><th>Equipamento</th><th>Modelo</th><th>Disponível</th><th>Instalado</th><th>Danificado</th><th>Ação</th><th></th></tr></thead><tbody>
-        ${rows.length ? rows.map(row => {const available=Number(row.quantidade)||0;const installed=installedByStock.get(row.id)||0;const damaged=damagedByStock.get(row.id)||0;return `<tr data-open="${module}|${row.id}"><td><strong>${escapeHtml(row.equipamento)}</strong></td><td>${escapeHtml(row.modelo||'—')}</td><td>${badge(available>0?`${available} disponível`:'Sem estoque')}</td><td><span class="badge">${installed} instalado${installed===1?'':'s'}</span></td><td>${damaged?`<span class="badge danger">${damaged} danificado${damaged===1?'':'s'}</span>`:'<span class="badge done">0</span>'}</td><td>${damaged||available<=2?`<button class="purchase-order" data-purchase-new="${row.id}">＋ Registrar pedido</button>`:'<span class="badge done">Regular</span>'}</td><td><button class="row-action" data-edit="${module}|${row.id}" aria-label="Editar">•••</button></td></tr>`}).join("") : `<tr><td colspan="7"><div class="empty-state"><strong>Nenhum registro encontrado</strong>Ajuste sua busca ou o filtro.</div></td></tr>`}
+        ${rows.length ? rows.map(row => {const available=Number(row.quantidade)||0;const installed=installedByStock.get(row.id)||0;const damaged=damagedByStock.get(row.id)||0;const isPhone=isAxiagroPhone(row);const phoneStats=isPhone?axiagroPhoneStatsForStock(row.id):null;const rowAttr=isPhone?`class="phone-stock-row" data-axiagro-phone-open="${escapeHtml(row.id)}"`:`data-open="${module}|${row.id}"`;return `<tr ${rowAttr}><td><strong>${escapeHtml(row.equipamento)}</strong>${isPhone?`<small class="table-subline">📱 ${phoneStats.total} MAC${phoneStats.total===1?'':'s'} cadastrado${phoneStats.total===1?'':'s'}${phoneStats.broken?` · ${phoneStats.broken} quebrado${phoneStats.broken===1?'':'s'}`:''} · clique para gerenciar</small>`:''}</td><td>${escapeHtml(row.modelo||'—')}</td><td>${badge(available>0?`${available} disponível`:'Sem estoque')}</td><td><span class="badge">${installed} instalado${installed===1?'':'s'}</span></td><td>${damaged?`<span class="badge danger">${damaged} danificado${damaged===1?'':'s'}</span>`:'<span class="badge done">0</span>'}</td><td><div class="radio-inline-actions">${isPhone?`<button class="stock-quick-btn primary" data-axiagro-phone-open="${escapeHtml(row.id)}">📱 MACs (${phoneStats.total})</button>${phoneStats.broken?`<button class="stock-quick-btn danger" data-axiagro-phone-open-broken="${escapeHtml(row.id)}">Quebrados (${phoneStats.broken})</button>`:''}`:''}${damaged||available<=2?`<button class="purchase-order" data-purchase-new="${row.id}">＋ Registrar pedido</button>`:(!isPhone?'<span class="badge done">Regular</span>':'')}</div></td><td><button class="row-action" data-edit="${module}|${row.id}" aria-label="Editar">•••</button></td></tr>`}).join("") : `<tr><td colspan="7"><div class="empty-state"><strong>Nenhum registro encontrado</strong>Ajuste sua busca ou o filtro.</div></td></tr>`}
       </tbody></table></div><div class="table-footer"><span>${rows.length} registros exibidos</span><span>${isControl?`${attention} controles exigem revisão`:`${lowStock} itens precisam de reposição`}</span></div>`}
     </section>`;
 }
@@ -1354,11 +1484,10 @@ function renderStockBreakdown(route, rows) {
   if (route === "axiagro" && state.axiagroTab === "estoque") {
     const installations = stored(AXIAGRO_INSTALLATIONS_KEY, []);
     const installedByStock = new Map();
-    const damagedByStock = new Map();
     installations.forEach(inst => {
       (inst.items || []).forEach(e => installedByStock.set(e.stockId, (installedByStock.get(e.stockId) || 0) + (Number(e.quantity) || 0)));
-      (inst.returns || []).filter(e => slug(e.status) === "danificado").forEach(e => damagedByStock.set(e.stockId, (damagedByStock.get(e.stockId) || 0) + (Number(e.quantity) || 0)));
     });
+    const damagedByStock = axiagroDamagedMap(installations, rows);
     const maxQty = Math.max(1, ...rows.map(r => {
       const q = Number(r.quantidade);
       return (Number.isFinite(q) ? q : 0) + (installedByStock.get(r.id) || 0) + (damagedByStock.get(r.id) || 0);
@@ -1513,7 +1642,20 @@ function bindViewEvents() {
   $$('[data-document-view]').forEach(button => button.addEventListener("click", () => { state.documentView=button.dataset.documentView; render(); }));
   $$('[data-sort]').forEach(button => button.addEventListener("click", () => { const column=button.dataset.sort; state.sortDir=state.sortBy===column&&state.sortDir==='asc'?'desc':'asc'; state.sortBy=column; state.page=1; render(); }));
   $("[data-page-size]")?.addEventListener("change", event => { state.pageSize=Number(event.target.value); state.page=1; render(); });
-  $$('[data-axiagro-tab]').forEach(button => button.addEventListener("click", () => { state.axiagroTab = button.dataset.axiagroTab; state.axiagroFilter="Todos"; state.purchaseOrderFilter="Todos"; state.query = ""; render(); }));
+  $$('[data-axiagro-tab]').forEach(button => button.addEventListener("click", () => { state.axiagroTab = button.dataset.axiagroTab; state.axiagroFilter="Todos"; state.purchaseOrderFilter="Todos"; state.axiagroPhoneStockId=null; state.axiagroPhoneFilter="Todos"; state.query = ""; render(); }));
+  $$('[data-axiagro-phone-open]').forEach(el => el.addEventListener("click", event => { if (event.target.closest("[data-edit], [data-purchase-new], [data-axiagro-phone-open-broken]")) return; event.stopPropagation(); state.axiagroPhoneStockId = el.dataset.axiagroPhoneOpen; state.axiagroPhoneFilter = "Todos"; state.query = ""; render(); }));
+  $$('[data-axiagro-phone-open-broken]').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); state.axiagroPhoneStockId = button.dataset.axiagroPhoneOpenBroken; state.axiagroPhoneFilter = "Quebrado"; state.query = ""; render(); }));
+  $('[data-axiagro-phone-back]')?.addEventListener("click", () => { state.axiagroPhoneStockId = null; state.axiagroPhoneFilter = "Todos"; state.query = ""; render(); });
+  $$('[data-axiagro-phone-filter]').forEach(button => button.addEventListener("click", () => { state.axiagroPhoneFilter = button.dataset.axiagroPhoneFilter; render(); }));
+  $$('[data-axiagro-phone-new]').forEach(button => button.addEventListener("click", () => openAxiagroPhoneDialog(null, button.dataset.axiagroPhoneNew, "Disponível")));
+  $$('[data-axiagro-phone-new-broken]').forEach(button => button.addEventListener("click", () => openAxiagroPhoneDialog(null, button.dataset.axiagroPhoneNewBroken, "Quebrado")));
+  $$('[data-axiagro-phone-batch]').forEach(button => button.addEventListener("click", () => openAxiagroPhoneBatchDialog(button.dataset.axiagroPhoneBatch)));
+  $$('[data-axiagro-phone-edit]').forEach(button => button.addEventListener("click", () => openAxiagroPhoneDialog(button.dataset.axiagroPhoneEdit)));
+  $$('[data-axiagro-phone-mark-broken]').forEach(button => button.addEventListener("click", () => openAxiagroPhoneDialog(button.dataset.axiagroPhoneMarkBroken, null, "Quebrado")));
+  $$('[data-axiagro-phone-mark-ok]').forEach(button => button.addEventListener("click", () => markAxiagroPhoneOk(button.dataset.axiagroPhoneMarkOk)));
+  $$('[data-axiagro-phone-delete]').forEach(button => button.addEventListener("click", () => deleteAxiagroPhone(button.dataset.axiagroPhoneDelete)));
+  $$('[data-axiagro-phone-sync]').forEach(button => button.addEventListener("click", () => syncAxiagroPhoneStockQuantity(button.dataset.axiagroPhoneSync)));
+  $$('[data-axiagro-phone-go-fleet]').forEach(button => button.addEventListener("click", () => { state.axiagroTab = "instalacoes"; state.axiagroPhoneStockId = null; state.selectedAxiagroInstallation = button.dataset.axiagroPhoneGoFleet; state.query = ""; render(); }));
   $$('[data-radio-tab]').forEach(button => button.addEventListener("click", () => { state.radioTab = button.dataset.radioTab; state.radioFilter = "Todos"; state.query = ""; state.page = 1; render(); }));
   $$('[data-radio-filter]').forEach(button => button.addEventListener("click", () => { state.radioFilter = button.dataset.radioFilter; state.page = 1; render(); }));
   $$('[data-radio-stock-new]').forEach(button => button.addEventListener("click", () => openRadioStockDialog()));
@@ -1599,7 +1741,7 @@ function deleteInstallation(installationId){
   const installedQty=(target.items||[]).reduce((sum,entry)=>sum+(Number(entry.quantity)||0),0);
   const extra=installedQty?`\n\nOs ${installedQty} componente(s) instalado(s) serão devolvidos automaticamente ao estoque disponível.`:"";
   if(!confirm(`Excluir a frota ${target.fleet} do AXIAGRO?${extra}`)) return;
-  (target.items||[]).forEach(entry=>changeAxiagroStock(entry.stockId,Number(entry.quantity)||0));
+  (target.items||[]).forEach(entry=>{changeAxiagroStock(entry.stockId,Number(entry.quantity)||0);if(entry.mac)releaseAxiagroPhoneFromInstall(entry.stockId,entry.mac,"OK","");});
   const deleted=stored(DELETED_AXIAGRO_INSTALLATIONS_KEY,[]);
   if(!deleted.includes(installationId)) deleted.push(installationId);
   save(DELETED_AXIAGRO_INSTALLATIONS_KEY,deleted);
@@ -1617,7 +1759,7 @@ async function clearAllAxiagroInstallations(){
   const totalItems=installations.reduce((sum,item)=>sum+(item.items||[]).reduce((s,e)=>s+(Number(e.quantity)||0),0),0);
   const extra=totalItems?`\n\nOs ${totalItems} componente(s) instalado(s) voltarão automaticamente ao estoque disponível.`:"";
   if(!confirm(`Excluir todas as ${installations.length} frotas cadastradas no AXIAGRO?${extra}`)) return;
-  installations.forEach(item=>(item.items||[]).forEach(entry=>changeAxiagroStock(entry.stockId,Number(entry.quantity)||0)));
+  installations.forEach(item=>(item.items||[]).forEach(entry=>{changeAxiagroStock(entry.stockId,Number(entry.quantity)||0);if(entry.mac)releaseAxiagroPhoneFromInstall(entry.stockId,entry.mac,"OK","");}));
   localStorage.setItem(AXIAGRO_INSTALLATIONS_CLEARED_AT_KEY,new Date().toISOString());
   localStorage.setItem(AXIAGRO_INSTALLATIONS_KEY,"[]");
   localStorage.setItem(DELETED_AXIAGRO_INSTALLATIONS_KEY,"[]");
@@ -1806,6 +1948,301 @@ function updateAxiagroIdentificationFields(){
   $("#axiagroMacField")?.classList.toggle("hidden",!phone); $("#axiagroSealField")?.classList.toggle("hidden",!cable);
   if($("#axiagroItemMac")) $("#axiagroItemMac").required=phone; if($("#axiagroItemSeal")) $("#axiagroItemSeal").required=cable;
   if(phone||cable){$("#axiagroItemQuantity").value="1";$("#axiagroItemQuantity").max="1";}else $("#axiagroItemQuantity").removeAttribute("max");
+  if(phone && stock){
+    const availablePhones=axiagroPhonesForStock(stock.id).filter(p=>p.status==="Disponível");
+    const list=$("#axiagroAvailableMacOptions");
+    if(list) list.innerHTML=availablePhones.map(p=>`<option value="${escapeHtml(p.mac)}">${escapeHtml([p.patrimonio,p.modelo].filter(Boolean).join(" · ")||"Disponível no estoque")}</option>`).join("");
+    if($("#axiagroMacHelp")) $("#axiagroMacHelp").textContent=availablePhones.length?`${availablePhones.length} MAC(s) disponível(is) no estoque para seleção rápida ou digite um novo.`:"Digite o MAC do celular (ele será registrado automaticamente no controle de celulares).";
+  }
+}
+
+function upsertAxiagroPhoneFromInstall(stockId, mac, fleet, installationId, notes = "") {
+  const formattedMac = normalizeMac(mac);
+  const key = macKey(formattedMac);
+  if (!key) return;
+  const phones = stored(AXIAGRO_PHONES_KEY, []);
+  const now = new Date().toISOString();
+  const existing = phones.find(p => macKey(p.mac) === key);
+  if (existing) {
+    existing.stockId = existing.stockId || stockId;
+    existing.mac = formattedMac;
+    existing.status = "Instalado";
+    existing.frota = String(fleet || "").trim();
+    existing.installationId = installationId || "";
+    if (notes && !existing.observacao) existing.observacao = notes;
+    existing.updatedAt = now;
+  } else {
+    const stock = findRecord("axiagroEstoque", stockId);
+    phones.push({
+      id: `axi-phone-${crypto.randomUUID()}`,
+      stockId,
+      mac: formattedMac,
+      patrimonio: "",
+      modelo: stock?.modelo || "Smartphone operacional",
+      status: "Instalado",
+      frota: String(fleet || "").trim(),
+      installationId: installationId || "",
+      defeito: "",
+      observacao: notes || "",
+      createdAt: now,
+      updatedAt: now
+    });
+  }
+  save(AXIAGRO_PHONES_KEY, phones);
+}
+
+function releaseAxiagroPhoneFromInstall(stockId, mac, returnStatus, returnNotes = "") {
+  const key = macKey(mac);
+  if (!key) return;
+  const phones = stored(AXIAGRO_PHONES_KEY, []);
+  const now = new Date().toISOString();
+  const isOk = slug(returnStatus) === "ok";
+  const nextStatus = isOk ? "Disponível" : "Quebrado";
+  const existing = phones.find(p => macKey(p.mac) === key);
+  if (existing) {
+    existing.status = nextStatus;
+    existing.frota = "";
+    existing.installationId = "";
+    if (!isOk && returnNotes) existing.defeito = returnNotes;
+    else if (isOk) existing.defeito = "";
+    existing.updatedAt = now;
+  } else {
+    const stock = findRecord("axiagroEstoque", stockId);
+    phones.push({
+      id: `axi-phone-${crypto.randomUUID()}`,
+      stockId,
+      mac: normalizeMac(mac),
+      patrimonio: "",
+      modelo: stock?.modelo || "Smartphone operacional",
+      status: nextStatus,
+      frota: "",
+      installationId: "",
+      defeito: !isOk ? (returnNotes || "Retirado danificado de frota") : "",
+      observacao: "",
+      createdAt: now,
+      updatedAt: now
+    });
+  }
+  save(AXIAGRO_PHONES_KEY, phones);
+}
+
+function setAxiagroStockQuantity(stockId, quantity) {
+  const item = findRecord("axiagroEstoque", stockId);
+  if (!item) return false;
+  const next = Math.max(0, Math.floor(Number(quantity) || 0));
+  item.quantidade = next;
+  const patches = stored(PATCH_KEY, {});
+  patches[stockId] = { ...(patches[stockId] || {}), quantidade: next };
+  save(PATCH_KEY, patches);
+  return true;
+}
+
+function openAxiagroPhoneDialog(phoneId = null, stockId = null, presetStatus = null) {
+  const phones = stored(AXIAGRO_PHONES_KEY, []);
+  const phone = phoneId ? phones.find(p => p.id === phoneId) : null;
+  if (phoneId && !phone) return;
+  const targetStockId = phone?.stockId || stockId || state.axiagroPhoneStockId || primaryAxiagroPhoneStock()?.id || "";
+  const stockItem = findRecord("axiagroEstoque", targetStockId);
+  const form = $("#axiagroPhoneForm");
+  form.reset();
+  form.dataset.phoneId = phoneId || "";
+  form.dataset.stockId = targetStockId;
+  const fleetList = $("#axiagroPhoneFleetOptions");
+  if (fleetList) {
+    const instFleets = stored(AXIAGRO_INSTALLATIONS_KEY, []).map(i => `<option value="${escapeHtml(i.fleet)}">${escapeHtml(`AXIAGRO · ${i.description || "Frota"}`)}</option>`);
+    const baseFleets = (state.data.modules.frotasBusca || []).slice(0, 400).map(item => `<option value="${escapeHtml(item.frota)}">${escapeHtml(`${item.equipamento || "Equipamento"}${item.placa ? ` · ${item.placa}` : ""}`)}</option>`);
+    fleetList.innerHTML = [...instFleets, ...baseFleets].join("");
+  }
+  const finalStatus = presetStatus || phone?.status || "Disponível";
+  $("#axiagroPhoneMac").value = phone?.mac || "";
+  $("#axiagroPhoneTag").value = phone?.patrimonio || "";
+  $("#axiagroPhoneModel").value = phone?.modelo || stockItem?.modelo || "Smartphone operacional";
+  $("#axiagroPhoneStatus").value = finalStatus;
+  $("#axiagroPhoneFleet").value = finalStatus === "Instalado" ? (phone?.frota || "") : "";
+  $("#axiagroPhoneDefect").value = phone?.defeito || "";
+  $("#axiagroPhoneNotes").value = phone?.observacao || "";
+  $("#axiagroPhoneDialogTitle").textContent = phoneId ? `Editar celular · ${phone.mac}` : (finalStatus === "Quebrado" ? "Registrar telefone quebrado" : "Cadastrar celular (MAC)");
+  $("#saveAxiagroPhoneButton").textContent = phoneId ? "Salvar alterações" : (finalStatus === "Quebrado" ? "Registrar quebrado" : "Cadastrar celular");
+  $("#deleteAxiagroPhoneButton")?.classList.toggle("hidden", !phoneId);
+  $("#axiagroPhoneDialog").showModal();
+  if (presetStatus === "Quebrado" && phoneId) setTimeout(() => $("#axiagroPhoneDefect")?.focus(), 40);
+}
+
+function saveAxiagroPhone(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const phoneId = form.dataset.phoneId || "";
+  const stockId = form.dataset.stockId || state.axiagroPhoneStockId || primaryAxiagroPhoneStock()?.id || "";
+  const raw = Object.fromEntries(new FormData(form).entries());
+  const formattedMac = normalizeMac(raw.mac);
+  const key = macKey(formattedMac);
+  if (!key) return toast("Informe o endereço MAC do celular.");
+  const phones = stored(AXIAGRO_PHONES_KEY, []);
+  const duplicate = phones.find(p => macKey(p.mac) === key && p.id !== phoneId);
+  if (duplicate) return toast(`O MAC ${formattedMac} já está cadastrado (${duplicate.status}).`);
+  const status = raw.status || "Disponível";
+  const frota = status === "Instalado" ? String(raw.frota || "").trim() : "";
+  const defeito = ["Quebrado", "Em manutenção"].includes(status) ? String(raw.defeito || "").trim() : "";
+  const now = new Date().toISOString();
+  const stockItem = findRecord("axiagroEstoque", stockId);
+  if (phoneId) {
+    const existing = phones.find(p => p.id === phoneId);
+    if (!existing) return toast("Celular não encontrado.");
+    const prevStatus = existing.status;
+    const changes = [];
+    if (existing.mac !== formattedMac) changes.push({ field: "mac", before: existing.mac, after: formattedMac });
+    if (prevStatus !== status) changes.push({ field: "status", before: prevStatus, after: status });
+    Object.assign(existing, {
+      stockId,
+      mac: formattedMac,
+      patrimonio: String(raw.patrimonio || "").trim(),
+      modelo: String(raw.modelo || "").trim(),
+      status,
+      frota,
+      installationId: status === "Instalado" ? (existing.installationId || "") : "",
+      defeito,
+      observacao: String(raw.observacao || "").trim(),
+      updatedAt: now
+    });
+    if (prevStatus === "Disponível" && status !== "Disponível") changeAxiagroStock(stockId, -1);
+    else if (prevStatus !== "Disponível" && status === "Disponível") changeAxiagroStock(stockId, 1);
+    save(AXIAGRO_PHONES_KEY, phones);
+    audit("Edição", "axiagroEstoque", { id: existing.id, equipamento: `Celular ${formattedMac}` }, `MAC ${formattedMac} · ${status}${defeito ? ` (${defeito})` : ""}`, changes);
+    $("#axiagroPhoneDialog").close();
+    toast(`Celular ${formattedMac} atualizado (${status}).`);
+    render();
+    return;
+  }
+  const created = {
+    id: `axi-phone-${crypto.randomUUID()}`,
+    stockId,
+    mac: formattedMac,
+    patrimonio: String(raw.patrimonio || "").trim(),
+    modelo: String(raw.modelo || "").trim() || stockItem?.modelo || "Smartphone operacional",
+    status,
+    frota,
+    installationId: "",
+    defeito,
+    observacao: String(raw.observacao || "").trim(),
+    createdAt: now,
+    updatedAt: now
+  };
+  phones.push(created);
+  save(AXIAGRO_PHONES_KEY, phones);
+  if (status === "Disponível" && stockItem) {
+    const availCount = phones.filter(p => (p.stockId === stockId || !p.stockId) && p.status === "Disponível").length;
+    if (availCount > (Number(stockItem.quantidade) || 0)) setAxiagroStockQuantity(stockId, availCount);
+  }
+  audit("Inclusão", "axiagroEstoque", { id: created.id, equipamento: `Celular ${formattedMac}` }, `Celular cadastrado · MAC ${formattedMac} (${status})${defeito ? ` · ${defeito}` : ""}`, [{ field: "mac", before: "", after: formattedMac }, { field: "status", before: "", after: status }]);
+  $("#axiagroPhoneDialog").close();
+  toast(status === "Quebrado" ? `Telefone quebrado (${formattedMac}) registrado.` : `Celular ${formattedMac} cadastrado.`);
+  render();
+}
+
+function markAxiagroPhoneOk(phoneId) {
+  const phones = stored(AXIAGRO_PHONES_KEY, []);
+  const phone = phones.find(p => p.id === phoneId);
+  if (!phone || phone.status === "Disponível") return;
+  const prevStatus = phone.status;
+  phone.status = "Disponível";
+  phone.frota = "";
+  phone.installationId = "";
+  phone.defeito = "";
+  phone.updatedAt = new Date().toISOString();
+  save(AXIAGRO_PHONES_KEY, phones);
+  if (phone.stockId) changeAxiagroStock(phone.stockId, 1);
+  audit("Edição", "axiagroEstoque", { id: phone.id, equipamento: `Celular ${phone.mac}` }, `MAC ${phone.mac}: ${prevStatus} → Disponível`, [{ field: "status", before: prevStatus, after: "Disponível" }]);
+  toast(`Celular ${phone.mac} marcado como Disponível (OK) e somado ao estoque.`);
+  render();
+}
+
+function deleteAxiagroPhone(phoneId) {
+  if (!phoneId) return;
+  const phones = stored(AXIAGRO_PHONES_KEY, []);
+  const target = phones.find(p => p.id === phoneId);
+  if (!target) return;
+  if (!confirm(`Excluir o celular MAC ${target.mac} (${target.status}) do controle individual?`)) return;
+  const deleted = stored(DELETED_AXIAGRO_PHONES_KEY, []);
+  if (!deleted.includes(phoneId)) deleted.push(phoneId);
+  save(DELETED_AXIAGRO_PHONES_KEY, deleted);
+  save(AXIAGRO_PHONES_KEY, phones.filter(p => p.id !== phoneId));
+  audit("Exclusão", "axiagroEstoque", { id: phoneId, equipamento: `Celular ${target.mac}` }, `MAC ${target.mac} (${target.status}) removido do controle individual`);
+  if ($("#axiagroPhoneDialog")?.open) $("#axiagroPhoneDialog").close();
+  toast(`Celular ${target.mac} excluído.`);
+  render();
+}
+
+function openAxiagroPhoneBatchDialog(stockId) {
+  const targetStockId = stockId || state.axiagroPhoneStockId || primaryAxiagroPhoneStock()?.id || "";
+  const stockItem = findRecord("axiagroEstoque", targetStockId);
+  const form = $("#axiagroPhoneBatchForm");
+  form.reset();
+  form.dataset.stockId = targetStockId;
+  $("#axiagroPhoneBatchStatus").value = state.axiagroPhoneFilter === "Quebrado" ? "Quebrado" : "Disponível";
+  $("#axiagroPhoneBatchModel").value = stockItem?.modelo || "Smartphone operacional";
+  $("#axiagroPhoneBatchDialog").showModal();
+}
+
+function saveAxiagroPhoneBatch(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const stockId = form.dataset.stockId || state.axiagroPhoneStockId || primaryAxiagroPhoneStock()?.id || "";
+  const raw = Object.fromEntries(new FormData(form).entries());
+  const defaultStatus = raw.status || "Disponível";
+  const defaultModel = String(raw.modelo || "").trim() || "Smartphone operacional";
+  const defaultDefect = ["Quebrado", "Em manutenção"].includes(defaultStatus) ? String(raw.defeito || "").trim() : "";
+  const lines = String(raw.list || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  if (!lines.length) return toast("Informe pelo menos um MAC na lista.");
+  const phones = stored(AXIAGRO_PHONES_KEY, []);
+  const existingKeys = new Set(phones.map(p => macKey(p.mac)).filter(Boolean));
+  const now = new Date().toISOString();
+  let added = 0;
+  let skipped = 0;
+  lines.forEach(line => {
+    const parts = line.split(/[;\t]/).map(s => s.trim());
+    const formattedMac = normalizeMac(parts[0] || "");
+    const key = macKey(formattedMac);
+    if (!key || existingKeys.has(key)) { skipped += 1; return; }
+    existingKeys.add(key);
+    phones.push({
+      id: `axi-phone-${crypto.randomUUID()}`,
+      stockId,
+      mac: formattedMac,
+      patrimonio: parts[1] || "",
+      modelo: defaultModel,
+      status: defaultStatus,
+      frota: "",
+      installationId: "",
+      defeito: parts[2] || defaultDefect,
+      observacao: "",
+      createdAt: now,
+      updatedAt: now
+    });
+    added += 1;
+  });
+  if (!added) return toast("Nenhum MAC novo encontrado (todos já estavam cadastrados ou inválidos).");
+  save(AXIAGRO_PHONES_KEY, phones);
+  const stockItem = findRecord("axiagroEstoque", stockId);
+  if (defaultStatus === "Disponível" && stockItem) {
+    const availCount = phones.filter(p => (p.stockId === stockId || !p.stockId) && p.status === "Disponível").length;
+    if (availCount > (Number(stockItem.quantidade) || 0)) setAxiagroStockQuantity(stockId, availCount);
+  }
+  audit("Inclusão", "axiagroEstoque", { id: `axi-phone-batch-${Date.now()}`, equipamento: "Celular AXIAGRO" }, `${added} celular(es) cadastrado(s) em lote (${defaultStatus})${skipped ? ` · ${skipped} duplicado(s) ignorado(s)` : ""}`);
+  $("#axiagroPhoneBatchDialog").close();
+  toast(`${added} celular(es) cadastrado(s) como ${defaultStatus}${skipped ? ` (${skipped} duplicado(s) ignorado(s))` : ""}.`, 4000);
+  render();
+}
+
+function syncAxiagroPhoneStockQuantity(stockId) {
+  const stats = axiagroPhoneStatsForStock(stockId);
+  const stockItem = findRecord("axiagroEstoque", stockId);
+  if (!stockItem) return;
+  const before = Number(stockItem.quantidade) || 0;
+  if (!confirm(`Ajustar o saldo disponível de "${stockItem.equipamento}" no estoque de ${before} para ${stats.avail} unidade(s) (conforme os MACs cadastrados como Disponível)?`)) return;
+  setAxiagroStockQuantity(stockId, stats.avail);
+  audit("Edição", "axiagroEstoque", stockItem, `Saldo sincronizado com controle de MACs: ${before} → ${stats.avail}`, [{ field: "quantidade", before: String(before), after: String(stats.avail) }]);
+  toast(`Saldo de ${stockItem.equipamento} ajustado para ${stats.avail} disponível(is).`);
+  render();
 }
 
 function installAxiagroItem(installationId){
@@ -1817,12 +2254,23 @@ function installAxiagroItem(installationId){
 function saveAxiagroItem(event){
   event.preventDefault(); const values=Object.fromEntries(new FormData(event.currentTarget).entries()); const quantity=Number(values.quantity)||0; const stock=findRecord("axiagroEstoque",values.stockId);
   if(!stock||quantity<1||Number(stock.quantidade)<quantity)return toast("Quantidade indisponível no estoque.");
-  if(isAxiagroPhone(stock)&&!values.mac?.trim())return toast("Informe o MAC do celular."); if(isAxiagroUsbCable(stock)&&!values.seal?.trim())return toast("Informe o número do lacre do cabo USB.");
+  const isPhone = isAxiagroPhone(stock);
+  if(isPhone&&!values.mac?.trim())return toast("Informe o MAC do celular."); if(isAxiagroUsbCable(stock)&&!values.seal?.trim())return toast("Informe o número do lacre do cabo USB.");
   const installations=stored(AXIAGRO_INSTALLATIONS_KEY,[]); const installation=installations.find(item=>item.id===event.currentTarget.dataset.installationId); if(!installation)return;
-  const normalizedMac=slug(values.mac).replace(/[^a-f0-9]/g,''); const duplicate=installations.flatMap(item=>item.items||[]).find(item=>normalizedMac&&slug(item.mac).replace(/[^a-f0-9]/g,'')===normalizedMac);
+  const formattedMac = isPhone ? normalizeMac(values.mac) : "";
+  const normalizedMac = macKey(formattedMac);
+  const duplicate=installations.flatMap(item=>item.items||[]).find(item=>normalizedMac&&macKey(item.mac)===normalizedMac);
   if(duplicate)return toast("Este MAC já está instalado em outra frota.");
-  installation.items||=[]; installation.items.push({entryId:`axi-item-${Date.now()}`,stockId:values.stockId,quantity,status:values.status||"OK",mac:values.mac?.trim()||"",seal:values.seal?.trim()||"",notes:values.notes?.trim()||"",installedAt:new Date().toISOString()});
-  changeAxiagroStock(values.stockId,-quantity); installation.updatedAt=new Date().toISOString(); save(AXIAGRO_INSTALLATIONS_KEY,installations); audit("Movimentação","axiagroEstoque",stock,`${quantity} instalado na frota ${installation.fleet}${values.mac?` · MAC ${values.mac}`:''}${values.seal?` · lacre ${values.seal}`:''}`); $("#axiagroItemDialog").close(); toast("Componente identificado e instalado. Estoque atualizado."); render();
+  if (isPhone && normalizedMac) {
+    const trackedPhone = stored(AXIAGRO_PHONES_KEY, []).find(p => macKey(p.mac) === normalizedMac);
+    if (trackedPhone && ["Quebrado", "Em manutenção"].includes(trackedPhone.status)) {
+      return toast(`Este celular (${formattedMac}) está marcado como "${trackedPhone.status}" no estoque e não pode ser instalado.`, 4500);
+    }
+  }
+  installation.items||=[]; installation.items.push({entryId:`axi-item-${Date.now()}`,stockId:values.stockId,quantity,status:values.status||"OK",mac:formattedMac,seal:values.seal?.trim()||"",notes:values.notes?.trim()||"",installedAt:new Date().toISOString()});
+  changeAxiagroStock(values.stockId,-quantity);
+  if (isPhone && formattedMac) upsertAxiagroPhoneFromInstall(values.stockId, formattedMac, installation.fleet, installation.id, values.notes?.trim() || "");
+  installation.updatedAt=new Date().toISOString(); save(AXIAGRO_INSTALLATIONS_KEY,installations); audit("Movimentação","axiagroEstoque",stock,`${quantity} instalado na frota ${installation.fleet}${formattedMac?` · MAC ${formattedMac}`:''}${values.seal?` · lacre ${values.seal}`:''}`); $("#axiagroItemDialog").close(); toast("Componente identificado e instalado. Estoque atualizado."); render();
 }
 
 function openAxiagroReturnDialog(installationId,entryId){
@@ -1835,8 +2283,9 @@ function removeAxiagroItem(event){
   event.preventDefault(); const installationId=event.currentTarget.dataset.installationId; const entryId=event.currentTarget.dataset.entryId; const values=Object.fromEntries(new FormData(event.currentTarget).entries());
   const installations=stored(AXIAGRO_INSTALLATIONS_KEY,[]); const installation=installations.find(item=>item.id===installationId); const index=installation?.items?.findIndex(item=>(item.entryId||item.stockId)===entryId); if(index===undefined||index<0)return;
   const entry=installation.items[index]; const stock=findRecord("axiagroEstoque",entry.stockId); const returnedOk=slug(values.status)==="ok"; if(returnedOk)changeAxiagroStock(entry.stockId,Number(entry.quantity));
+  if (entry.mac || isAxiagroPhone(stock)) releaseAxiagroPhoneFromInstall(entry.stockId, entry.mac, values.status, values.notes?.trim() || "");
   installation.items.splice(index,1); installation.returns||=[]; installation.returns.push({...entry,status:values.status,returnNotes:values.notes?.trim()||"",returnedAt:new Date().toISOString()}); installation.updatedAt=new Date().toISOString(); save(AXIAGRO_INSTALLATIONS_KEY,installations);
-  audit("Movimentação","axiagroEstoque",stock||{id:entry.stockId},`${entry.quantity} retirado da frota ${installation.fleet} · ${values.status}`); $("#axiagroReturnDialog").close(); toast(returnedOk?"Item OK devolvido ao estoque disponível.":"Item danificado separado. Estoque marcado para fazer pedido."); render();
+  audit("Movimentação","axiagroEstoque",stock||{id:entry.stockId},`${entry.quantity} retirado da frota ${installation.fleet} · ${values.status}`); $("#axiagroReturnDialog").close(); toast(returnedOk?"Item OK devolvido ao estoque disponível.":"Item danificado separado na lista de quebrados."); render();
 }
 
 function openRadioStockDialog(stockId = null) {
@@ -2359,6 +2808,14 @@ function exportCsv(module) {
     const csv="\ufeff"+[columns.map(column=>csvValue(labels[column])).join(";"),...rows.map(row=>columns.map(column=>csvValue(row[column])).join(";"))].join("\r\n");
     download(new Blob([csv],{type:"text/csv;charset=utf-8"}),`pedidos-axiagro-${new Date().toISOString().slice(0,10)}.csv`);return;
   }
+  if (module === "axiagro" && state.axiagroTab === "estoque" && state.axiagroPhoneStockId) {
+    const rows = axiagroPhonesForStock(state.axiagroPhoneStockId);
+    const columns = ["mac", "patrimonio", "modelo", "status", "frota", "defeito", "observacao", "updatedAt"];
+    const labels = { mac: "MAC", patrimonio: "Identificação / Patrimônio", modelo: "Modelo", status: "Situação", frota: "Frota", defeito: "Defeito", observacao: "Observação", updatedAt: "Atualizado em" };
+    const csv = "\ufeff" + [columns.map(column => csvValue(labels[column])).join(";"), ...rows.map(row => columns.map(column => csvValue(row[column])).join(";"))].join("\r\n");
+    download(new Blob([csv], { type: "text/csv;charset=utf-8" }), `celulares-axiagro-macs-${new Date().toISOString().slice(0, 10)}.csv`);
+    return;
+  }
   if (module === "axiagro") module = state.axiagroTab === "controle" ? "axiagroControle" : "axiagroEstoque";
   const config = MODULES[module]; if (!config?.columns) return;
   const rows = module==="gpsMonitoramento" ? stored(GPS_EQUIPMENT_KEY,[]) : filteredRows(module); const columns = config.columns;
@@ -2370,7 +2827,7 @@ let pendingBackupImport = null;
 function isPlainObject(value) { return Boolean(value) && typeof value === "object" && !Array.isArray(value); }
 function normalizeBackupPayload(raw) {
   if (!isPlainObject(raw)) return null;
-  const recognized = ["patches", "additions", "deleted", "deletedTeams", "deletedRadioStock", "teams", "axiagroInstallations", "installations", "axiagroPurchaseOrders", "purchaseOrders", "gpsEquipment", "radioStock", "radioInstallations", "audit"];
+  const recognized = ["patches", "additions", "deleted", "deletedTeams", "deletedRadioStock", "deletedAxiagroPhones", "teams", "axiagroInstallations", "installations", "axiagroPurchaseOrders", "purchaseOrders", "axiagroPhones", "gpsEquipment", "radioStock", "radioInstallations", "audit"];
   if (!recognized.some(key => key in raw)) return null;
   const patches = isPlainObject(raw.patches) ? raw.patches : {};
   const additions = {};
@@ -2390,9 +2847,11 @@ function normalizeBackupPayload(raw) {
     deleted: asIds(raw.deleted),
     deletedTeams: asIds(raw.deletedTeams),
     deletedRadioStock: asIds(raw.deletedRadioStock),
+    deletedAxiagroPhones: asIds(raw.deletedAxiagroPhones),
     teams: asObjects(raw.teams),
     axiagroInstallations: asObjects(raw.axiagroInstallations ?? raw.installations),
     axiagroPurchaseOrders: asObjects(raw.axiagroPurchaseOrders ?? raw.purchaseOrders),
+    axiagroPhones: asObjects(raw.axiagroPhones),
     gpsEquipment: asObjects(raw.gpsEquipment),
     radioStock: asObjects(raw.radioStock),
     radioInstallations: asObjects(raw.radioInstallations),
@@ -2422,7 +2881,7 @@ function mergeBackupById(current = [], incoming = [], deleted = new Set(), stamp
   return [...result.values()];
 }
 function backup() {
-  const payload = { version: 6, generatedAt: new Date().toISOString(), source: state.data.meta, patches: stored(PATCH_KEY, {}), additions: stored(NEW_KEY, {}), deleted: stored(DELETE_KEY, []), deletedTeams: stored(DELETED_TEAMS_KEY, []), deletedRadioStock: stored(DELETED_RADIO_STOCK_KEY, []), teams: stored(TEAMS_KEY, []), axiagroInstallations: stored(AXIAGRO_INSTALLATIONS_KEY, []), axiagroPurchaseOrders: stored(AXIAGRO_PURCHASE_ORDERS_KEY, []), gpsEquipment: stored(GPS_EQUIPMENT_KEY, []), radioStock: stored(RADIO_STOCK_KEY, []), radioInstallations: stored(RADIO_INSTALLATIONS_KEY, []), audit: stored(AUDIT_KEY, []) };
+  const payload = { version: 7, generatedAt: new Date().toISOString(), source: state.data.meta, patches: stored(PATCH_KEY, {}), additions: stored(NEW_KEY, {}), deleted: stored(DELETE_KEY, []), deletedTeams: stored(DELETED_TEAMS_KEY, []), deletedRadioStock: stored(DELETED_RADIO_STOCK_KEY, []), deletedAxiagroPhones: stored(DELETED_AXIAGRO_PHONES_KEY, []), teams: stored(TEAMS_KEY, []), axiagroInstallations: stored(AXIAGRO_INSTALLATIONS_KEY, []), axiagroPurchaseOrders: stored(AXIAGRO_PURCHASE_ORDERS_KEY, []), axiagroPhones: stored(AXIAGRO_PHONES_KEY, []), gpsEquipment: stored(GPS_EQUIPMENT_KEY, []), radioStock: stored(RADIO_STOCK_KEY, []), radioInstallations: stored(RADIO_INSTALLATIONS_KEY, []), audit: stored(AUDIT_KEY, []) };
   download(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }), `backup-entressafra-${new Date().toISOString().slice(0, 10)}.json`); toast("Backup dos dados gerado.");
 }
 function openBackupImport() {
@@ -2448,10 +2907,11 @@ async function handleBackupFile(event) {
       ["Novos cadastros", additionsCount],
       ["Equipes", data.teams.length],
       ["Instalações AXIAGRO", data.axiagroInstallations.length],
+      ["Celulares AXIAGRO (MACs)", data.axiagroPhones.length],
       ["Pedidos AXIAGRO", data.axiagroPurchaseOrders.length],
       ["Equipamentos GPS", data.gpsEquipment.length],
       ["Estoque / inst. rádios", `${data.radioStock.length} / ${data.radioInstallations.length}`],
-      ["Exclusões registradas", data.deleted.length + data.deletedTeams.length + data.deletedRadioStock.length],
+      ["Exclusões registradas", data.deleted.length + data.deletedTeams.length + data.deletedRadioStock.length + data.deletedAxiagroPhones.length],
       ["Eventos no histórico", data.audit.length]
     ].map(([label, count]) => `<div class="backup-stat"><span>${label}</span><strong>${count}</strong></div>`).join("");
     const mergeRadio = $("#importBackupForm input[name='importMode'][value='merge']");
@@ -2476,19 +2936,22 @@ async function confirmBackupImport(event) {
     const { fileName, data } = pendingBackupImport;
     const now = new Date().toISOString();
     const stampedIncomingPatches = stampImportedPatches(data.patches, now);
-    let nextPatches, nextAdditions, nextDeleted, nextDeletedTeams, nextDeletedRadioStock, nextTeams, nextInstallations, nextPurchaseOrders, nextGps, nextRadioStock, nextRadioInstallations, nextAudit;
+    let nextPatches, nextAdditions, nextDeleted, nextDeletedTeams, nextDeletedRadioStock, nextDeletedAxiagroPhones, nextTeams, nextInstallations, nextPurchaseOrders, nextAxiagroPhones, nextGps, nextRadioStock, nextRadioInstallations, nextAudit;
     if (mode === "replace") {
       nextDeleted = [...data.deleted];
       nextDeletedTeams = [...data.deletedTeams];
       nextDeletedRadioStock = [...data.deletedRadioStock];
+      nextDeletedAxiagroPhones = [...data.deletedAxiagroPhones];
       const deletedSet = new Set(nextDeleted);
       const deletedTeamsSet = new Set(nextDeletedTeams);
       const deletedRadioStockSet = new Set(nextDeletedRadioStock);
+      const deletedAxiagroPhonesSet = new Set(nextDeletedAxiagroPhones);
       nextPatches = stampedIncomingPatches;
       nextAdditions = Object.fromEntries(Object.entries(data.additions).map(([module, rows]) => [module, rows.filter(item => !deletedSet.has(item.id)).map(item => ({ ...item, updatedAt: now }))]));
       nextTeams = data.teams.filter(item => !deletedTeamsSet.has(item.id)).map(item => ({ ...item, updatedAt: now }));
       nextInstallations = data.axiagroInstallations.map(item => ({ ...item, updatedAt: now }));
       nextPurchaseOrders = data.axiagroPurchaseOrders.map(item => ({ ...item, updatedAt: now }));
+      nextAxiagroPhones = data.axiagroPhones.filter(item => !deletedAxiagroPhonesSet.has(item.id)).map(item => ({ ...item, updatedAt: now }));
       nextGps = data.gpsEquipment.map(item => ({ ...item, updatedAt: now }));
       nextRadioStock = data.radioStock.filter(item => !deletedRadioStockSet.has(item.id)).map(item => ({ ...item, updatedAt: now }));
       nextRadioInstallations = data.radioInstallations.map(item => ({ ...item, updatedAt: now }));
@@ -2497,9 +2960,11 @@ async function confirmBackupImport(event) {
       nextDeleted = [...new Set([...stored(DELETE_KEY, []), ...data.deleted])];
       nextDeletedTeams = [...new Set([...stored(DELETED_TEAMS_KEY, []), ...data.deletedTeams])];
       nextDeletedRadioStock = [...new Set([...stored(DELETED_RADIO_STOCK_KEY, []), ...data.deletedRadioStock])];
+      nextDeletedAxiagroPhones = [...new Set([...stored(DELETED_AXIAGRO_PHONES_KEY, []), ...data.deletedAxiagroPhones])];
       const deletedSet = new Set(nextDeleted);
       const deletedTeamsSet = new Set(nextDeletedTeams);
       const deletedRadioStockSet = new Set(nextDeletedRadioStock);
+      const deletedAxiagroPhonesSet = new Set(nextDeletedAxiagroPhones);
       const currentPatches = stored(PATCH_KEY, {});
       nextPatches = { ...currentPatches };
       Object.entries(stampedIncomingPatches).forEach(([id, patch]) => {
@@ -2512,6 +2977,7 @@ async function confirmBackupImport(event) {
       nextTeams = mergeBackupById(stored(TEAMS_KEY, []), data.teams, deletedTeamsSet, now);
       nextInstallations = mergeBackupById(stored(AXIAGRO_INSTALLATIONS_KEY, []), data.axiagroInstallations, new Set(), now);
       nextPurchaseOrders = mergeBackupById(stored(AXIAGRO_PURCHASE_ORDERS_KEY, []), data.axiagroPurchaseOrders, new Set(), now);
+      nextAxiagroPhones = mergeBackupById(stored(AXIAGRO_PHONES_KEY, []), data.axiagroPhones, deletedAxiagroPhonesSet, now);
       nextGps = mergeBackupById(stored(GPS_EQUIPMENT_KEY, []), data.gpsEquipment, new Set(), now);
       nextRadioStock = mergeBackupById(stored(RADIO_STOCK_KEY, []), data.radioStock, deletedRadioStockSet, now);
       nextRadioInstallations = mergeBackupById(stored(RADIO_INSTALLATIONS_KEY, []), data.radioInstallations, new Set(), now);
@@ -2526,9 +2992,11 @@ async function confirmBackupImport(event) {
     localStorage.setItem(DELETE_KEY, JSON.stringify(nextDeleted));
     localStorage.setItem(DELETED_TEAMS_KEY, JSON.stringify(nextDeletedTeams));
     localStorage.setItem(DELETED_RADIO_STOCK_KEY, JSON.stringify(nextDeletedRadioStock));
+    localStorage.setItem(DELETED_AXIAGRO_PHONES_KEY, JSON.stringify(nextDeletedAxiagroPhones));
     localStorage.setItem(TEAMS_KEY, JSON.stringify(nextTeams));
     localStorage.setItem(AXIAGRO_INSTALLATIONS_KEY, JSON.stringify(nextInstallations));
     localStorage.setItem(AXIAGRO_PURCHASE_ORDERS_KEY, JSON.stringify(nextPurchaseOrders));
+    localStorage.setItem(AXIAGRO_PHONES_KEY, JSON.stringify(nextAxiagroPhones));
     localStorage.setItem(GPS_EQUIPMENT_KEY, JSON.stringify(nextGps));
     localStorage.setItem(RADIO_STOCK_KEY, JSON.stringify(nextRadioStock));
     localStorage.setItem(RADIO_INSTALLATIONS_KEY, JSON.stringify(nextRadioInstallations));
@@ -2591,6 +3059,9 @@ function bindGlobalEvents() {
   $("#axiagroItemForm").addEventListener("submit", saveAxiagroItem);
   $("#axiagroItemStock").addEventListener("change", updateAxiagroIdentificationFields);
   $("#axiagroReturnForm").addEventListener("submit", removeAxiagroItem);
+  $("#axiagroPhoneForm")?.addEventListener("submit", saveAxiagroPhone);
+  $("#deleteAxiagroPhoneButton")?.addEventListener("click", () => deleteAxiagroPhone($("#axiagroPhoneForm").dataset.phoneId));
+  $("#axiagroPhoneBatchForm")?.addEventListener("submit", saveAxiagroPhoneBatch);
   $("#radioStockForm").addEventListener("submit", saveRadioStock);
   $("#deleteRadioStockButton").addEventListener("click", deleteRadioStock);
   $("#radioInstallForm").addEventListener("submit", saveRadioInstall);

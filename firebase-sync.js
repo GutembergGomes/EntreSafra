@@ -21,6 +21,8 @@ const KEYS = {
   deletedInstallations: "entressafra-v1-deleted-axiagro-installations",
   installationsClearedAt: "entressafra-v1-axiagro-installations-cleared-at",
   purchaseOrders: "entressafra-v1-axiagro-purchase-orders",
+  axiagroPhones: "entressafra-v1-axiagro-phones",
+  deletedAxiagroPhones: "entressafra-v1-deleted-axiagro-phones",
   gpsEquipment: "entressafra-v1-gps-equipments",
   radioStock: "entressafra-v1-radio-stock",
   deletedRadioStock: "entressafra-v1-deleted-radio-stock",
@@ -139,6 +141,7 @@ function mergeWorkspace(remote = {}, local = {}) {
   const deleted = [...new Set([...(remote.deleted || []), ...(local.deleted || [])])];
   const deletedTeams = [...new Set([...(remote.deletedTeams || []), ...(local.deletedTeams || [])])];
   const deletedRadioStock = [...new Set([...(remote.deletedRadioStock || []), ...(local.deletedRadioStock || [])])];
+  const deletedAxiagroPhones = [...new Set([...(remote.deletedAxiagroPhones || []), ...(local.deletedAxiagroPhones || [])])];
   const remoteInstClearedMs = Date.parse(remote.installationsClearedAt || "") || 0;
   const localInstClearedMs = Date.parse(local.installationsClearedAt || "") || 0;
   const instClearedMs = Math.max(remoteInstClearedMs, localInstClearedMs);
@@ -165,6 +168,7 @@ function mergeWorkspace(remote = {}, local = {}) {
     deleted,
     deletedTeams,
     deletedRadioStock,
+    deletedAxiagroPhones,
     deletedInstallations,
     installationsClearedAt,
     deletedAudit,
@@ -172,6 +176,7 @@ function mergeWorkspace(remote = {}, local = {}) {
     teams: mergeById(remote.teams, local.teams, new Set(deletedTeams)),
     installations: mergeById((remote.installations || []).filter(keepInstallation), (local.installations || []).filter(keepInstallation)),
     purchaseOrders: mergeById(remote.purchaseOrders, local.purchaseOrders),
+    axiagroPhones: mergeById(remote.axiagroPhones, local.axiagroPhones, new Set(deletedAxiagroPhones)),
     gpsEquipment: mergeById(remote.gpsEquipment, local.gpsEquipment),
     radioStock: mergeById(remote.radioStock, local.radioStock, new Set(deletedRadioStock)),
     radioInstallations: mergeById(remote.radioInstallations, local.radioInstallations),
@@ -186,9 +191,11 @@ function hasLocalData(local) {
     (local.deleted || []).length ||
     (local.deletedTeams || []).length ||
     (local.deletedRadioStock || []).length ||
+    (local.deletedAxiagroPhones || []).length ||
     (local.teams || []).length ||
     (local.installations || []).length ||
     (local.purchaseOrders || []).length ||
+    (local.axiagroPhones || []).length ||
     (local.gpsEquipment || []).length ||
     (local.radioStock || []).length ||
     (local.radioInstallations || []).length ||
