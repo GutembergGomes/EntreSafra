@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261203-2">
+  <link rel="stylesheet" href="styles.css?v=20261203-3">
 </head>
 <body>
   <div class="app-shell">
@@ -307,6 +307,47 @@
     </form>
   </dialog>
 
+  <dialog id="handoverTermDialog" class="dialog trailer-report-dialog">
+    <form method="dialog" id="handoverTermForm">
+      <div class="dialog-header"><div><span class="eyebrow">USINA CAMBUÍ · DOCUMENTO OFICIAL</span><h2 id="handoverTermDialogTitle">Termo de entrega e retirada</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
+      <div class="dialog-body">
+        <div class="form-grid">
+          <div class="form-field"><label for="termUnit">Unidade</label><input id="termUnit" name="unit" value="USINA CAMBUÍ" required></div>
+          <div class="form-field"><label for="termDate">Data (deixe vazio p/ preencher à mão)</label><input id="termDate" name="date" type="date"></div>
+          <div class="form-field wide"><label for="termTitle">Título do termo</label><input id="termTitle" name="title" list="termTitleSuggestions" required placeholder="TERMO DE RETIRADA DE CONTROLADORA E RÁDIO COMUNICADOR"><datalist id="termTitleSuggestions"><option value="TERMO DE RETIRADA DE CONTROLADORA E RÁDIO COMUNICADOR"></option><option value="TERMO DE ENTREGA E RETIRADA DE EQUIPAMENTOS AXIAGRO"></option><option value="TERMO DE ENTREGA DE RÁDIO COMUNICADOR"></option><option value="TERMO DE ENTREGA DE CELULAR E KIT AXIAGRO"></option></datalist></div>
+          <div class="form-field"><label for="termPickupLocation">Local da retirada</label><input id="termPickupLocation" name="pickupLocation" value="CONTROLE/AXIAGRO"></div>
+          <div class="form-field"><label for="termDepartment">Departamento</label><input id="termDepartment" name="department" value="AGRÍCOLA"></div>
+          <div class="form-field"><label for="termSector">Setor</label><input id="termSector" name="sector" value="CCT" placeholder="Ex.: CCT, Tratos Culturais"></div>
+          <div class="form-field"><label for="termFleet">Frota</label><input id="termFleet" name="fleet" placeholder="Ex.: 0432"></div>
+          <div class="form-field"><label for="termDestination">Equipamento destinado a</label><input id="termDestination" name="destination" placeholder="Ex.: ÁREA DE VIVÊNCIA, COLHEDORA, CAMINHÃO"></div>
+          <div class="form-field"><label for="termUsageSector">Setor / área de utilização (na declaração)</label><input id="termUsageSector" name="usageSector" placeholder="Ex.: Tratos Culturais (Preparo de Solo)"></div>
+        </div>
+        <div class="term-items-box">
+          <div class="term-items-head">
+            <strong>Equipamentos incluídos no termo</strong>
+            <button type="button" class="stock-quick-btn primary" id="addTermItemButton">＋ Adicionar item</button>
+          </div>
+          <div id="termItemsList" class="term-items-list"></div>
+        </div>
+        <div class="form-grid" style="margin-top:14px">
+          <div class="form-field"><label for="termDeliveredBy">Entregue por (nome)</label><input id="termDeliveredBy" name="deliveredBy" list="termEmployeeOptions" placeholder="Digite ou selecione um funcionário"><datalist id="termEmployeeOptions"></datalist></div>
+          <div class="form-field"><label for="termDeliveredRole">Cargo (quem entrega)</label><input id="termDeliveredRole" name="deliveredRole" placeholder="Ex.: Assistente de Controle"></div>
+          <div class="form-field"><label for="termDeliveredBadge">Matrícula (quem entrega)</label><input id="termDeliveredBadge" name="deliveredBadge" placeholder="Opcional"></div>
+          <div class="form-field"><label for="termReceivedBy">Retirado por (nome)</label><input id="termReceivedBy" name="receivedBy" list="termEmployeeOptions" placeholder="Deixe vazio para preencher à mão"></div>
+          <div class="form-field"><label for="termReceivedRole">Cargo (quem retira)</label><input id="termReceivedRole" name="receivedRole" placeholder="Ex.: Operador / Encarregado"></div>
+          <div class="form-field"><label for="termReceivedBadge">Matrícula (quem retira)</label><input id="termReceivedBadge" name="receivedBadge" placeholder="Opcional"></div>
+          <div class="form-field wide"><label for="termObservation">Observação</label><textarea id="termObservation" name="observation" rows="2"></textarea></div>
+          <div class="form-field wide"><label class="term-copy-check"><input type="checkbox" id="termTwoCopies"> Imprimir 2 vias (1ª Via Controle/AXIAGRO · 2ª Via Responsável)</label></div>
+        </div>
+      </div>
+      <div class="dialog-footer">
+        <div class="spacer"></div>
+        <button value="cancel" class="secondary-button">Fechar</button>
+        <button type="submit" value="default" class="primary-button">🖨 Imprimir termo / Salvar PDF</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="importBackupDialog" class="dialog import-backup-dialog">
     <form method="dialog" id="importBackupForm">
       <div class="dialog-header"><div><span class="eyebrow">BACKUP DOS DADOS</span><h2>Importar backup</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
@@ -332,6 +373,6 @@
   <script>window.firebaseSyncReady = new Promise(resolve => window.__resolveFirebaseSync = resolve); window.firebaseAuthReady = new Promise(resolve => window.__resolveFirebaseAuth = resolve);</script>
   <script type="module" src="firebase-sync.js?v=20261203-2"></script>
   <script src="data.js?v=20261202-8" defer></script>
-  <script src="app.js?v=20261203-4" defer></script>
+  <script src="app.js?v=20261203-5" defer></script>
 </body>
 </html>

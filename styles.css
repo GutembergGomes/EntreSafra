@@ -457,6 +457,13 @@ td:first-child { font-weight: 700; }
 .trailer-report-preview table { font-size: 11px; }
 .trailer-report-preview th, .trailer-report-preview td { padding: 7px 8px; }
 .progress-checklist-head-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.term-items-box { margin-top: 16px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 11px; background: var(--canvas); }
+.term-items-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; font-size: 12px; }
+.term-items-list { display: grid; gap: 8px; }
+.term-item-row { display: grid; grid-template-columns: 78px 1fr 34px; gap: 8px; align-items: center; }
+.term-item-row input { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--surface); color: var(--ink); font-size: 12px; }
+.term-copy-check { display: flex !important; align-items: center; gap: 8px; text-transform: none !important; letter-spacing: 0 !important; font-size: 12px !important; font-weight: 500 !important; color: var(--ink) !important; cursor: pointer; }
+.term-copy-check input { width: auto !important; }
 
 @media (max-width: 1050px) {
   .metrics { grid-template-columns: repeat(2, 1fr); }

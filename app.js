@@ -1025,7 +1025,7 @@ function renderAxiagroInstallations(stock) {
   const stockById = new Map(stock.map(item=>[item.id,item]));
   if(selected){
     const items=(selected.items||[]).map(entry=>({...entry,stock:stockById.get(entry.stockId)})).filter(entry=>entry.stock);
-    return `<div class="installation-detail"><div class="team-detail-head"><button class="secondary-button" data-installation-back>← Todos os equipamentos</button><div><span class="eyebrow">Kit AXIAGRO instalado</span><h2>Frota ${escapeHtml(selected.fleet)}</h2><p>${escapeHtml(selected.description||'Equipamento')} · Frente ${escapeHtml(selected.front||'—')} · ${escapeHtml(selected.location||'Local não informado')}</p></div><div class="radio-inline-actions"><button class="secondary-button" data-installation-edit="${selected.id}">Editar equipamento</button><button class="danger-button" data-installation-delete="${selected.id}">Excluir frota</button></div></div><div class="installation-summary"><article><span>Itens instalados</span><strong>${items.reduce((sum,item)=>sum+Number(item.quantity),0)}</strong></article><article><span>Tipos de componente</span><strong>${items.length}</strong></article><article><span>Identificados</span><strong>${items.filter(item=>item.mac||item.seal).length}</strong><small>com MAC ou lacre registrado</small></article></div><div class="team-add"><div><h3>Instalar componente</h3><p>Celulares recebem MAC e cabos USB recebem número de lacre.</p></div><button class="primary-button" data-install-item="${selected.id}">＋ Instalar componente</button></div><div class="team-members"><div class="panel-header"><div><h3>Componentes instalados</h3><p>Inventário identificado e vinculado a esta frota</p></div></div>${items.length?`<div class="table-wrap"><table><thead><tr><th>Componente</th><th>Identificação</th><th>Situação</th><th>Qtd.</th><th>Instalado em</th><th></th></tr></thead><tbody>${items.map(item=>`<tr><td><strong>${escapeHtml(item.stock.equipamento)}</strong><small class="table-subline">${escapeHtml(item.stock.modelo||'')}</small></td><td>${item.mac?`<span class="asset-identifier"><small>MAC</small>${escapeHtml(item.mac)}</span>`:item.seal?`<span class="asset-identifier"><small>Lacre</small>${escapeHtml(item.seal)}</span>`:'—'}</td><td>${badge(item.status||'OK')}</td><td>${item.quantity}</td><td>${new Date(item.installedAt).toLocaleDateString('pt-BR')}</td><td><button class="row-action remove-member" data-remove-install-item="${selected.id}|${item.entryId||item.stockId}" title="Retirar componente">×</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="empty-state"><strong>Nenhum componente instalado</strong>Instale um item do estoque para montar o kit deste equipamento.</div>`}</div></div>`;
+    return `<div class="installation-detail"><div class="team-detail-head"><button class="secondary-button" data-installation-back>← Todos os equipamentos</button><div><span class="eyebrow">Kit AXIAGRO instalado</span><h2>Frota ${escapeHtml(selected.fleet)}</h2><p>${escapeHtml(selected.description||'Equipamento')} · Frente ${escapeHtml(selected.front||'—')} · ${escapeHtml(selected.location||'Local não informado')}</p></div><div class="radio-inline-actions"><button class="primary-button" data-term-axiagro-inst="${escapeHtml(selected.id)}">🖨 Termo de entrega</button><button class="secondary-button" data-installation-edit="${selected.id}">Editar equipamento</button><button class="danger-button" data-installation-delete="${selected.id}">Excluir frota</button></div></div><div class="installation-summary"><article><span>Itens instalados</span><strong>${items.reduce((sum,item)=>sum+Number(item.quantity),0)}</strong></article><article><span>Tipos de componente</span><strong>${items.length}</strong></article><article><span>Identificados</span><strong>${items.filter(item=>item.mac||item.seal).length}</strong><small>com MAC ou lacre registrado</small></article></div><div class="team-add"><div><h3>Instalar componente</h3><p>Celulares recebem MAC e cabos USB recebem número de lacre.</p></div><button class="primary-button" data-install-item="${selected.id}">＋ Instalar componente</button></div><div class="team-members"><div class="panel-header"><div><h3>Componentes instalados</h3><p>Inventário identificado e vinculado a esta frota</p></div></div>${items.length?`<div class="table-wrap"><table><thead><tr><th>Componente</th><th>Identificação</th><th>Situação</th><th>Qtd.</th><th>Instalado em</th><th></th></tr></thead><tbody>${items.map(item=>`<tr><td><strong>${escapeHtml(item.stock.equipamento)}</strong><small class="table-subline">${escapeHtml(item.stock.modelo||'')}</small></td><td>${item.mac?`<span class="asset-identifier"><small>MAC</small>${escapeHtml(item.mac)}</span>`:item.seal?`<span class="asset-identifier"><small>Lacre</small>${escapeHtml(item.seal)}</span>`:'—'}</td><td>${badge(item.status||'OK')}</td><td>${item.quantity}</td><td>${new Date(item.installedAt).toLocaleDateString('pt-BR')}</td><td><button class="row-action remove-member" data-remove-install-item="${selected.id}|${item.entryId||item.stockId}" title="Retirar componente">×</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="empty-state"><strong>Nenhum componente instalado</strong>Instale um item do estoque para montar o kit deste equipamento.</div>`}</div></div>`;
   }
   const totalInstalled=installations.reduce((sum,item)=>sum+(item.items||[]).reduce((s,entry)=>s+Number(entry.quantity),0),0);
   const installedTypes=new Set(installations.flatMap(item=>(item.items||[]).map(entry=>entry.stockId))).size;
@@ -1038,7 +1038,7 @@ function renderAxiagroInstallations(stock) {
     (state.axiagroFront==="Todas"||String(item.front||"Não definida")===state.axiagroFront)&&
     (!query||slug(`${item.fleet} ${item.front} ${item.description} ${item.location} ${item.operationalStatus} ${(item.items||[]).map(entry=>`${stockById.get(entry.stockId)?.equipamento||""} ${entry.mac||""} ${entry.seal||""}`).join(" ")}`).includes(query))
   );
-  return `<div class="installations-overview"><div class="installation-overview-head"><div><span class="eyebrow">Patrimônio instalado</span><h2>Frotas e equipamentos AXIAGRO</h2><p>Consulte a situação e a localização de cada frota, veja os componentes instalados e acompanhe o estoque em tempo real.</p></div><div class="radio-inline-actions">${installations.length?`<button class="danger-button" data-installation-clear-all>Limpar frotas</button>`:""}<button class="primary-button" data-installation-new>＋ Cadastrar frota</button></div></div><div class="installation-summary"><article class="installation-kpi"><span class="installation-kpi-icon">▣</span><div><small>Frotas cadastradas</small><strong>${installations.length}</strong><span>equipamentos monitorados</span></div></article><article class="installation-kpi"><span class="installation-kpi-icon green">⌁</span><div><small>Componentes instalados</small><strong>${totalInstalled}</strong><span>${installedTypes} tipos de componente em uso</span></div></article><article class="installation-kpi"><span class="installation-kpi-icon blue">▦</span><div><small>Unidades disponíveis</small><strong>${availableUnits}</strong><span>${stock.length} itens no catálogo</span></div></article><article class="installation-kpi ${damagedUnits||lowStockTypes?"attention":""}"><span class="installation-kpi-icon amber">!</span><div><small>Itens para reposição</small><strong>${damagedUnits}</strong><span>danificados · ${lowStockTypes} tipos com estoque baixo</span></div></article></div><section class="installation-fleet-panel"><div class="installation-fleet-heading"><div><span class="eyebrow">VISÃO DA OPERAÇÃO</span><h3>Equipamentos por frota</h3><p>Filtre por frente ou pesquise identificação, local e componente.</p></div><span class="badge">${visible.length} de ${installations.length} frotas</span></div><div class="installation-toolbar"><label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar frota, local, MAC ou lacre"></label><div class="document-filters">${["Todas",...fronts].map(front=>`<button class="filter-chip ${state.axiagroFront===front?'active':''}" data-axiagro-front="${escapeHtml(front)}">${front==="Todas"?"Todas":`Frente ${escapeHtml(front)}`}</button>`).join("")}</div></div>${visible.length?`<div class="installation-grid">${visible.map(item=>{const entries=item.items||[];const count=entries.reduce((sum,entry)=>sum+Number(entry.quantity),0);const componentNames=[...new Set(entries.map(entry=>stockById.get(entry.stockId)?.equipamento).filter(Boolean))];const status=item.operationalStatus||"Em operação";const statusClass=slug(status).includes("manutenc")?"pending":slug(status).includes("indispon")?"danger":"done";return `<div class="installation-card-wrap"><button class="installation-card" data-installation-open="${escapeHtml(item.id)}"><span class="installation-card-icon">${escapeHtml(String(item.fleet).slice(-2))}</span><span class="installation-card-main"><span class="installation-card-eyebrow">AXIAGRO · FRENTE ${escapeHtml(item.front||"—")}</span><strong>Frota ${escapeHtml(item.fleet)}</strong><small>${escapeHtml(item.description||"Equipamento não informado")}</small><span class="installation-card-status ${statusClass}">${badge(status)}<span>⌖ ${escapeHtml(item.location||"Local não informado")}</span></span><span class="installation-component-list">${componentNames.length?componentNames.slice(0,3).map(name=>`<i>${escapeHtml(name)}</i>`).join(""):`<i class="empty-component">Nenhum componente instalado</i>`}${componentNames.length>3?`<i>+${componentNames.length-3}</i>`:""}</span></span><span class="installation-card-count ${count?"has-items":""}"><strong>${count}</strong><small>peças</small></span><span class="installation-card-arrow">›</span></button><button type="button" class="installation-card-delete" data-installation-delete="${escapeHtml(item.id)}" title="Excluir frota do AXIAGRO" aria-label="Excluir frota ${escapeHtml(item.fleet)}">×</button></div>`}).join("")}</div>`:`<div class="empty-state"><strong>${installations.length?"Nenhuma frota encontrada":"Nenhum equipamento cadastrado"}</strong>${installations.length?"Altere a busca ou selecione outra frente.":"Cadastre a frota para começar a acompanhar os componentes AXIAGRO."}</div>`}</section></div>`;
+  return `<div class="installations-overview"><div class="installation-overview-head"><div><span class="eyebrow">Patrimônio instalado</span><h2>Frotas e equipamentos AXIAGRO</h2><p>Consulte a situação e a localização de cada frota, veja os componentes instalados e acompanhe o estoque em tempo real.</p></div><div class="radio-inline-actions"><button class="secondary-button" data-term-new="axiagro">🖨 Termo de entrega</button>${installations.length?`<button class="danger-button" data-installation-clear-all>Limpar frotas</button>`:""}<button class="primary-button" data-installation-new>＋ Cadastrar frota</button></div></div><div class="installation-summary"><article class="installation-kpi"><span class="installation-kpi-icon">▣</span><div><small>Frotas cadastradas</small><strong>${installations.length}</strong><span>equipamentos monitorados</span></div></article><article class="installation-kpi"><span class="installation-kpi-icon green">⌁</span><div><small>Componentes instalados</small><strong>${totalInstalled}</strong><span>${installedTypes} tipos de componente em uso</span></div></article><article class="installation-kpi"><span class="installation-kpi-icon blue">▦</span><div><small>Unidades disponíveis</small><strong>${availableUnits}</strong><span>${stock.length} itens no catálogo</span></div></article><article class="installation-kpi ${damagedUnits||lowStockTypes?"attention":""}"><span class="installation-kpi-icon amber">!</span><div><small>Itens para reposição</small><strong>${damagedUnits}</strong><span>danificados · ${lowStockTypes} tipos com estoque baixo</span></div></article></div><section class="installation-fleet-panel"><div class="installation-fleet-heading"><div><span class="eyebrow">VISÃO DA OPERAÇÃO</span><h3>Equipamentos por frota</h3><p>Filtre por frente ou pesquise identificação, local e componente.</p></div><span class="badge">${visible.length} de ${installations.length} frotas</span></div><div class="installation-toolbar"><label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar frota, local, MAC ou lacre"></label><div class="document-filters">${["Todas",...fronts].map(front=>`<button class="filter-chip ${state.axiagroFront===front?'active':''}" data-axiagro-front="${escapeHtml(front)}">${front==="Todas"?"Todas":`Frente ${escapeHtml(front)}`}</button>`).join("")}</div></div>${visible.length?`<div class="installation-grid">${visible.map(item=>{const entries=item.items||[];const count=entries.reduce((sum,entry)=>sum+Number(entry.quantity),0);const componentNames=[...new Set(entries.map(entry=>stockById.get(entry.stockId)?.equipamento).filter(Boolean))];const status=item.operationalStatus||"Em operação";const statusClass=slug(status).includes("manutenc")?"pending":slug(status).includes("indispon")?"danger":"done";return `<div class="installation-card-wrap"><button class="installation-card" data-installation-open="${escapeHtml(item.id)}"><span class="installation-card-icon">${escapeHtml(String(item.fleet).slice(-2))}</span><span class="installation-card-main"><span class="installation-card-eyebrow">AXIAGRO · FRENTE ${escapeHtml(item.front||"—")}</span><strong>Frota ${escapeHtml(item.fleet)}</strong><small>${escapeHtml(item.description||"Equipamento não informado")}</small><span class="installation-card-status ${statusClass}">${badge(status)}<span>⌖ ${escapeHtml(item.location||"Local não informado")}</span></span><span class="installation-component-list">${componentNames.length?componentNames.slice(0,3).map(name=>`<i>${escapeHtml(name)}</i>`).join(""):`<i class="empty-component">Nenhum componente instalado</i>`}${componentNames.length>3?`<i>+${componentNames.length-3}</i>`:""}</span></span><span class="installation-card-count ${count?"has-items":""}"><strong>${count}</strong><small>peças</small></span><span class="installation-card-arrow">›</span></button><button type="button" class="installation-card-delete" data-installation-delete="${escapeHtml(item.id)}" title="Excluir frota do AXIAGRO" aria-label="Excluir frota ${escapeHtml(item.fleet)}">×</button></div>`}).join("")}</div>`:`<div class="empty-state"><strong>${installations.length?"Nenhuma frota encontrada":"Nenhum equipamento cadastrado"}</strong>${installations.length?"Altere a busca ou selecione outra frente.":"Cadastre a frota para começar a acompanhar os componentes AXIAGRO."}</div>`}</section></div>`;
 }
 
 const AXIAGRO_ORDER_STAGES=["Solicitado","Aprovado","Pedido realizado","Em trânsito","Recebido","Cancelado"];
@@ -1235,7 +1235,7 @@ function renderAxiagro() {
     </div>
     <section class="panel axiagro-panel">
       <div class="subnav axiagro-subnav"><button class="${isInstallation ? "active" : ""}" data-axiagro-tab="instalacoes"><span>⌘</span><div><strong>Instalações por equipamento</strong><small>${installations.length} frotas</small></div></button><button class="${state.axiagroTab==="estoque" ? "active" : ""}" data-axiagro-tab="estoque"><span>▦</span><div><strong>Estoque AXIAGRO</strong><small>${stock.length} tipos de componente</small></div></button><button class="${isPurchaseOrders ? "active" : ""}" data-axiagro-tab="pedidos"><span>▤</span><div><strong>Pedidos de compra</strong><small>${stored(AXIAGRO_PURCHASE_ORDERS_KEY,[]).filter(order=>!['Recebido','Cancelado'].includes(order.status)).length} em aberto</small></div></button></div>
-      ${isInstallation?renderAxiagroInstallations(stock):isPurchaseOrders?renderAxiagroPurchaseOrders(stock):selectedPhoneStock?renderAxiagroPhones(selectedPhoneStock):`<div class="toolbar"><label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar equipamento ou modelo..."></label><div class="axiagro-filters">${["Todos","Sem estoque","Estoque baixo","Disponível"].map(value=>`<button class="filter-chip ${state.axiagroFilter===value?'active':''}" data-axiagro-filter="${value}">${value}</button>`).join('')}</div><div class="spacer"></div><button class="primary-button" data-axiagro-new="${module}">＋ Adicionar item</button></div>
+      ${isInstallation?renderAxiagroInstallations(stock):isPurchaseOrders?renderAxiagroPurchaseOrders(stock):selectedPhoneStock?renderAxiagroPhones(selectedPhoneStock):`<div class="toolbar"><label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar equipamento ou modelo..."></label><div class="axiagro-filters">${["Todos","Sem estoque","Estoque baixo","Disponível"].map(value=>`<button class="filter-chip ${state.axiagroFilter===value?'active':''}" data-axiagro-filter="${value}">${value}</button>`).join('')}</div><div class="spacer"></div><button class="secondary-button" data-term-new="axiagro">🖨 Termo de entrega</button><button class="primary-button" data-axiagro-new="${module}">＋ Adicionar item</button></div>
       <div class="table-wrap"><table><thead><tr><th>Equipamento</th><th>Modelo</th><th>Disponível</th><th>Instalado</th><th>Danificado</th><th>Ação</th><th></th></tr></thead><tbody>
         ${rows.length ? rows.map(row => {const available=Number(row.quantidade)||0;const installed=installedByStock.get(row.id)||0;const damaged=damagedByStock.get(row.id)||0;const isPhone=isAxiagroPhone(row);const phoneStats=isPhone?axiagroPhoneStatsForStock(row.id):null;const rowAttr=isPhone?`class="phone-stock-row" data-axiagro-phone-open="${escapeHtml(row.id)}"`:`data-open="${module}|${row.id}"`;return `<tr ${rowAttr}><td><strong>${escapeHtml(row.equipamento)}</strong>${isPhone?`<small class="table-subline">📱 ${phoneStats.total} MAC${phoneStats.total===1?'':'s'} cadastrado${phoneStats.total===1?'':'s'}${phoneStats.broken?` · ${phoneStats.broken} quebrado${phoneStats.broken===1?'':'s'}`:''} · clique para gerenciar</small>`:''}</td><td>${escapeHtml(row.modelo||'—')}</td><td>${badge(available>0?`${available} disponível`:'Sem estoque')}</td><td><span class="badge">${installed} instalado${installed===1?'':'s'}</span></td><td>${damaged?`<span class="badge danger">${damaged} danificado${damaged===1?'':'s'}</span>`:'<span class="badge done">0</span>'}</td><td><div class="radio-inline-actions">${isPhone?`<button class="stock-quick-btn primary" data-axiagro-phone-open="${escapeHtml(row.id)}">📱 MACs (${phoneStats.total})</button>${phoneStats.broken?`<button class="stock-quick-btn danger" data-axiagro-phone-open-broken="${escapeHtml(row.id)}">Quebrados (${phoneStats.broken})</button>`:''}`:''}${damaged||available<=2?`<button class="purchase-order" data-purchase-new="${row.id}">＋ Registrar pedido</button>`:(!isPhone?'<span class="badge done">Regular</span>':'')}</div></td><td><button class="row-action" data-edit="${module}|${row.id}" aria-label="Editar">•••</button></td></tr>`}).join("") : `<tr><td colspan="7"><div class="empty-state"><strong>Nenhum registro encontrado</strong>Ajuste sua busca ou o filtro.</div></td></tr>`}
       </tbody></table></div><div class="table-footer"><span>${rows.length} registros exibidos</span><span>${isControl?`${attention} controles exigem revisão`:`${lowStock} itens precisam de reposição`}</span></div>`}
@@ -1280,7 +1280,7 @@ function renderRadios() {
     if (state.radioFilter === "Sem estoque") stockRows = stockRows.filter(item => (Number(item.quantidade) || 0) === 0);
     if (state.radioFilter === "Em manutenção") stockRows = stockRows.filter(item => (Number(item.emManutencao) || 0) > 0);
     if (state.radioFilter === "Quebrado / aguardando") stockRows = stockRows.filter(item => (Number(item.quebradoAguardando) || 0) > 0);
-    tabBody = `<div class="toolbar"><label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar item, tipo ou modelo..."></label><div class="axiagro-filters">${["Todos", "Disponível", "Estoque baixo", "Sem estoque", "Em manutenção", "Quebrado / aguardando"].map(value => `<button class="filter-chip ${state.radioFilter === value ? "active" : ""}" data-radio-filter="${escapeHtml(value)}">${escapeHtml(value)}</button>`).join("")}</div><div class="spacer"></div><button class="primary-button" data-radio-stock-new>＋ Cadastrar item</button></div>
+    tabBody = `<div class="toolbar"><label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar item, tipo ou modelo..."></label><div class="axiagro-filters">${["Todos", "Disponível", "Estoque baixo", "Sem estoque", "Em manutenção", "Quebrado / aguardando"].map(value => `<button class="filter-chip ${state.radioFilter === value ? "active" : ""}" data-radio-filter="${escapeHtml(value)}">${escapeHtml(value)}</button>`).join("")}</div><div class="spacer"></div><button class="secondary-button" data-term-new="radio">🖨 Termo de entrega</button><button class="primary-button" data-radio-stock-new>＋ Cadastrar item</button></div>
       <div class="table-wrap"><table><thead><tr><th>Item</th><th>Tipo</th><th>Modelo</th><th>Disponível</th><th>Instalado</th><th>Em manutenção</th><th>Quebrado / aguard. aprovação</th><th>Ações</th></tr></thead><tbody>
         ${stockRows.length ? stockRows.map(item => {
           const available = Number(item.quantidade) || 0;
@@ -1306,7 +1306,7 @@ function renderRadios() {
     if (state.radioFilter === "Retirado (OK)") rows = rows.filter(entry => entry.situacao !== "Instalado" && retKind(entry) === "ok");
     if (state.radioFilter === "Em manutenção") rows = rows.filter(entry => entry.situacao !== "Instalado" && retKind(entry) === "manutencao");
     if (state.radioFilter === "Quebrado / aguardando") rows = rows.filter(entry => entry.situacao !== "Instalado" && retKind(entry) === "quebrado");
-    tabBody = `<div class="toolbar"><label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar frota, item, identificador ou setor..."></label><div class="axiagro-filters">${["Todos", "Instalado", "Retirado (OK)", "Em manutenção", "Quebrado / aguardando"].map(value => `<button class="filter-chip ${state.radioFilter === value ? "active" : ""}" data-radio-filter="${escapeHtml(value)}">${escapeHtml(value)}</button>`).join("")}</div><div class="spacer"></div><button class="primary-button" data-radio-install>＋ Instalar do estoque</button></div>
+    tabBody = `<div class="toolbar"><label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar frota, item, identificador ou setor..."></label><div class="axiagro-filters">${["Todos", "Instalado", "Retirado (OK)", "Em manutenção", "Quebrado / aguardando"].map(value => `<button class="filter-chip ${state.radioFilter === value ? "active" : ""}" data-radio-filter="${escapeHtml(value)}">${escapeHtml(value)}</button>`).join("")}</div><div class="spacer"></div><button class="secondary-button" data-term-new="radio">🖨 Termo de entrega</button><button class="primary-button" data-radio-install>＋ Instalar do estoque</button></div>
       <div class="table-wrap"><table><thead><tr><th>Frota</th><th>Item do estoque</th><th>Identificador</th><th>Setor</th><th>Qtd.</th><th>Situação</th><th>Data</th><th>Ação</th></tr></thead><tbody>
         ${rows.length ? rows.map(entry => {
           const isInstalled = entry.situacao === "Instalado";
@@ -1314,7 +1314,7 @@ function renderRadios() {
           const dateLabel = isInstalled ? (entry.installedAt ? new Date(entry.installedAt).toLocaleDateString("pt-BR") : "—") : (entry.returnedAt ? `Ret. ${new Date(entry.returnedAt).toLocaleDateString("pt-BR")}` : "—");
           const statusBadge = isInstalled ? `<span class="badge done">Instalado</span>` : kind === "manutencao" ? `<span class="badge progress">Em manutenção</span>` : kind === "quebrado" ? `<span class="badge danger">Quebrado / aguard. aprovação</span>` : `<span class="badge">Devolvido OK</span>`;
           const destLabel = kind === "ok" ? "Voltou ao estoque" : kind === "manutencao" ? "Em manutenção" : "Aguardando aprovação";
-          return `<tr><td><strong>${escapeHtml(entry.frota || "—")}</strong>${entry.descricao ? `<small class="table-subline">${escapeHtml(entry.descricao)}</small>` : ""}</td><td><strong>${escapeHtml(entry.itemName || "Item de rádio")}</strong>${entry.modelo || entry.tipo ? `<small class="table-subline">${escapeHtml([entry.tipo, entry.modelo].filter(Boolean).join(" · "))}</small>` : ""}</td><td>${entry.identificador ? `<span class="asset-identifier"><small>ID</small>${escapeHtml(entry.identificador)}</span>` : "—"}</td><td>${escapeHtml(entry.setor || "—")}</td><td>${escapeHtml(entry.quantidade || 1)}</td><td>${statusBadge}${entry.returnNotes ? `<small class="table-subline">${escapeHtml(entry.returnNotes)}</small>` : ""}</td><td>${escapeHtml(dateLabel)}</td><td>${isInstalled ? `<button class="stock-quick-btn danger" data-radio-return="${escapeHtml(entry.id)}">Retirar / Devolver</button>` : `<span class="badge">${destLabel}</span>`}</td></tr>`;
+          return `<tr><td><strong>${escapeHtml(entry.frota || "—")}</strong>${entry.descricao ? `<small class="table-subline">${escapeHtml(entry.descricao)}</small>` : ""}</td><td><strong>${escapeHtml(entry.itemName || "Item de rádio")}</strong>${entry.modelo || entry.tipo ? `<small class="table-subline">${escapeHtml([entry.tipo, entry.modelo].filter(Boolean).join(" · "))}</small>` : ""}</td><td>${entry.identificador ? `<span class="asset-identifier"><small>ID</small>${escapeHtml(entry.identificador)}</span>` : "—"}</td><td>${escapeHtml(entry.setor || "—")}</td><td>${escapeHtml(entry.quantidade || 1)}</td><td>${statusBadge}${entry.returnNotes ? `<small class="table-subline">${escapeHtml(entry.returnNotes)}</small>` : ""}</td><td>${escapeHtml(dateLabel)}</td><td><div class="radio-inline-actions"><button class="stock-quick-btn" data-term-radio-inst="${escapeHtml(entry.id)}" title="Gerar termo de entrega/retirada">🖨 Termo</button>${isInstalled ? `<button class="stock-quick-btn danger" data-radio-return="${escapeHtml(entry.id)}">Retirar / Devolver</button>` : `<span class="badge">${destLabel}</span>`}</div></td></tr>`;
         }).join("") : `<tr><td colspan="8"><div class="empty-state"><strong>${installations.length ? "Nenhuma movimentação encontrada" : "Nenhuma instalação feita a partir do estoque"}</strong>${installations.length ? "Altere a busca ou o filtro." : "Cadastre itens no Estoque de rádios e clique em Instalar do estoque para dar baixa automática."}</div></td></tr>`}
       </tbody></table></div><div class="table-footer"><span>${rows.length} movimentações exibidas</span><span>${activeInstallations.length} instalações ativas</span></div>`;
   } else {
@@ -1327,12 +1327,12 @@ function renderRadios() {
     const pages = Math.max(1, Math.ceil(rows.length / pageSize));
     if (state.page > pages) state.page = pages;
     const visible = rows.slice((state.page - 1) * pageSize, state.page * pageSize);
-    tabBody = `<div class="toolbar"><label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar frota, identificador, setor ou descrição..."></label><div class="axiagro-filters">${["Todos", "Pendentes", "Instalados", "Veicular", "Portátil"].map(value => `<button class="filter-chip ${state.radioFilter === value ? "active" : ""}" data-radio-filter="${escapeHtml(value)}">${escapeHtml(value)}</button>`).join("")}</div><div class="spacer"></div><button class="secondary-button" data-radio-record-new>＋ Novo registro</button><button class="primary-button" data-radio-install>＋ Instalar do estoque</button></div>
+    tabBody = `<div class="toolbar"><label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar frota, identificador, setor ou descrição..."></label><div class="axiagro-filters">${["Todos", "Pendentes", "Instalados", "Veicular", "Portátil"].map(value => `<button class="filter-chip ${state.radioFilter === value ? "active" : ""}" data-radio-filter="${escapeHtml(value)}">${escapeHtml(value)}</button>`).join("")}</div><div class="spacer"></div><button class="secondary-button" data-term-new="radio">🖨 Termo de entrega</button><button class="secondary-button" data-radio-record-new>＋ Novo registro</button><button class="primary-button" data-radio-install>＋ Instalar do estoque</button></div>
       <div class="table-wrap"><table><thead><tr><th>Frota</th><th>Identificador</th><th>Descrição</th><th>Setor</th><th>Possui rádio</th><th>Carregador</th><th>Tipo</th><th>Estoque</th><th>Ações</th></tr></thead><tbody>
         ${visible.length ? visible.map(row => {
           const fleetKey = String(row.frota || "").trim();
           const stockCount = activeByFleet.get(fleetKey) || 0;
-          return `<tr data-open="radios|${escapeHtml(row.id)}"><td><strong>${escapeHtml(row.frota || "—")}</strong></td><td>${escapeHtml(row.identificador || "—")}</td><td>${escapeHtml(row.descricao || "—")}</td><td>${escapeHtml(row.setor || "—")}</td><td>${badge(row.possuiRadio || "Não")}</td><td>${escapeHtml(row.carregador || "—")}</td><td>${escapeHtml(row.tipo || "—")}</td><td>${stockCount ? `<span class="badge done">${stockCount} item${stockCount === 1 ? "" : "s"}</span>` : `<span class="badge">—</span>`}</td><td><div class="radio-inline-actions"><button class="stock-quick-btn primary" data-radio-install-fleet="${escapeHtml(row.id)}" title="Retirar item do estoque e instalar nesta frota">Instalar</button><button class="row-action" data-edit="radios|${escapeHtml(row.id)}" aria-label="Editar">•••</button></div></td></tr>`;
+          return `<tr data-open="radios|${escapeHtml(row.id)}"><td><strong>${escapeHtml(row.frota || "—")}</strong></td><td>${escapeHtml(row.identificador || "—")}</td><td>${escapeHtml(row.descricao || "—")}</td><td>${escapeHtml(row.setor || "—")}</td><td>${badge(row.possuiRadio || "Não")}</td><td>${escapeHtml(row.carregador || "—")}</td><td>${escapeHtml(row.tipo || "—")}</td><td>${stockCount ? `<span class="badge done">${stockCount} item${stockCount === 1 ? "" : "s"}</span>` : `<span class="badge">—</span>`}</td><td><div class="radio-inline-actions"><button class="stock-quick-btn" data-term-radio-fleet="${escapeHtml(row.id)}" title="Gerar termo de entrega/retirada desta frota">🖨 Termo</button><button class="stock-quick-btn primary" data-radio-install-fleet="${escapeHtml(row.id)}" title="Retirar item do estoque e instalar nesta frota">Instalar</button><button class="row-action" data-edit="radios|${escapeHtml(row.id)}" aria-label="Editar">•••</button></div></td></tr>`;
         }).join("") : `<tr><td colspan="9"><div class="empty-state"><strong>Nenhum registro encontrado</strong>Ajuste sua busca ou o filtro.</div></td></tr>`}
       </tbody></table></div>
       <div class="table-footer"><span>Exibindo ${rows.length ? (state.page - 1) * pageSize + 1 : 0}–${Math.min(state.page * pageSize, rows.length)} de ${rows.length}</span><div class="pagination"><select data-page-size>${[25, 50, 100].map(size => `<option value="${size}" ${pageSize === size ? "selected" : ""}>${size}/pág</option>`).join("")}</select><button data-page="${state.page - 1}" ${state.page <= 1 ? "disabled" : ""}>‹</button><span class="badge">${state.page} / ${pages}</span><button data-page="${state.page + 1}" ${state.page >= pages ? "disabled" : ""}>›</button></div></div>`;
@@ -1756,6 +1756,331 @@ function exportTrailerChecklistCsv() {
   toast(`Planilha exportada com ${rows.length} reboque(s) e todas as 7 etapas.`);
 }
 
+const DEFAULT_TERM_OBSERVATION = "O(s) equipamento(s) mencionado(s) deverá(ão) ser entregue(s) no mesmo estado de conservação, limpo(s) e em conformidade com as especificações técnicas informadas em que foi(ram) retirado(s).";
+
+function addTermItemRow(qty = 1, description = "") {
+  const list = $("#termItemsList");
+  if (!list) return;
+  const row = document.createElement("div");
+  row.className = "term-item-row";
+  row.innerHTML = `<input type="number" min="1" step="1" class="term-item-qty" value="${escapeHtml(qty || 1)}" aria-label="Quantidade" required><input type="text" class="term-item-desc" value="${escapeHtml(description || "")}" placeholder="Ex.: RÁDIO MOTOROLA – PRO 5100 · Série 103TKYJ318" aria-label="Descrição do equipamento" required><button type="button" class="row-action remove-member" data-remove-term-item title="Remover item">×</button>`;
+  row.querySelector("[data-remove-term-item]")?.addEventListener("click", () => {
+    if (list.children.length > 1) row.remove();
+    else { row.querySelector(".term-item-qty").value = "1"; row.querySelector(".term-item-desc").value = ""; }
+  });
+  list.appendChild(row);
+}
+
+function autofillTermEmployee(nameInputId, roleInputId, badgeInputId) {
+  const nameVal = String($(nameInputId)?.value || "").trim();
+  if (!nameVal) return;
+  const employees = state.data?.modules?.funcionarios || [];
+  const match = employees.find(e => slug(e.nome) === slug(nameVal) || String(e.cadastro || "").trim() === nameVal);
+  if (!match) return;
+  if ($(nameInputId) && match.nome) $(nameInputId).value = match.nome;
+  if ($(roleInputId) && !$(roleInputId).value.trim() && match.cargo) $(roleInputId).value = match.cargo;
+  if ($(badgeInputId) && !$(badgeInputId).value.trim() && match.cadastro) $(badgeInputId).value = String(match.cadastro);
+}
+
+function openHandoverTermDialog(preset = {}) {
+  const form = $("#handoverTermForm");
+  if (!form) return;
+  form.reset();
+  const employees = state.data?.modules?.funcionarios || [];
+  const empList = $("#termEmployeeOptions");
+  if (empList) {
+    empList.innerHTML = employees
+      .filter(e => e.nome)
+      .map(e => `<option value="${escapeHtml(e.nome)}">${escapeHtml([e.cadastro ? `Mat. ${e.cadastro}` : "", e.cargo, e.local].filter(Boolean).join(" · "))}</option>`)
+      .join("");
+  }
+  const today = new Date();
+  today.setMinutes(today.getMinutes() - today.getTimezoneOffset());
+  const todayStr = today.toISOString().slice(0, 10);
+  $("#termUnit").value = preset.unit || "USINA CAMBUÍ";
+  $("#termTitle").value = preset.title || "TERMO DE RETIRADA DE CONTROLADORA E RÁDIO COMUNICADOR";
+  $("#termPickupLocation").value = preset.pickupLocation || "CONTROLE/AXIAGRO";
+  $("#termDepartment").value = preset.department || "AGRÍCOLA";
+  $("#termSector").value = preset.sector || "CCT";
+  $("#termDate").value = preset.date !== undefined ? preset.date : todayStr;
+  $("#termFleet").value = preset.fleet || "";
+  $("#termDestination").value = preset.destination || "";
+  $("#termUsageSector").value = preset.usageSector || preset.sector || "CCT";
+  $("#termDeliveredBy").value = preset.deliveredBy || "";
+  $("#termDeliveredRole").value = preset.deliveredRole || "";
+  $("#termDeliveredBadge").value = preset.deliveredBadge || "";
+  $("#termReceivedBy").value = preset.receivedBy || "";
+  $("#termReceivedRole").value = preset.receivedRole || "";
+  $("#termReceivedBadge").value = preset.receivedBadge || "";
+  $("#termObservation").value = preset.observation || DEFAULT_TERM_OBSERVATION;
+  if ($("#termTwoCopies")) $("#termTwoCopies").checked = Boolean(preset.twoCopies);
+  const list = $("#termItemsList");
+  if (list) {
+    list.innerHTML = "";
+    const items = Array.isArray(preset.items) && preset.items.length ? preset.items : [{ qty: 1, description: "" }];
+    items.forEach(item => addTermItemRow(item.qty || 1, item.description || ""));
+  }
+  if ($("#handoverTermDialogTitle")) {
+    $("#handoverTermDialogTitle").textContent = preset.fleet ? `Termo de entrega · Frota ${preset.fleet}` : "Termo de entrega e retirada";
+  }
+  $("#handoverTermDialog")?.showModal();
+}
+
+function openAxiagroInstallationTerm(installationId) {
+  const installations = stored(AXIAGRO_INSTALLATIONS_KEY, []);
+  const inst = installations.find(item => item.id === installationId);
+  if (!inst) return toast("Frota AXIAGRO não encontrada.");
+  const stockById = new Map((state.data?.modules?.axiagroEstoque || []).map(s => [s.id, s]));
+  const phonesByMac = new Map(stored(AXIAGRO_PHONES_KEY, []).map(p => [macKey(p.mac), p]));
+  const items = (inst.items || []).map(entry => {
+    const stock = stockById.get(entry.stockId);
+    const phone = entry.mac ? phonesByMac.get(macKey(entry.mac)) : null;
+    const model = phone?.modelo || stock?.modelo || "";
+    const parts = [
+      (stock?.equipamento || "EQUIPAMENTO AXIAGRO").toUpperCase(),
+      model ? model.toUpperCase() : "",
+      entry.mac ? `MAC: ${entry.mac}` : "",
+      entry.seal ? `LACRE: ${entry.seal}` : "",
+      entry.notes || ""
+    ].filter(Boolean);
+    return { qty: Number(entry.quantity) || 1, description: parts.join(" · ") };
+  });
+  openHandoverTermDialog({
+    title: "TERMO DE ENTREGA E RETIRADA DE EQUIPAMENTOS AXIAGRO",
+    pickupLocation: "CONTROLE/AXIAGRO",
+    department: "AGRÍCOLA",
+    sector: inst.front ? `FRENTE ${inst.front}` : "CCT",
+    fleet: String(inst.fleet || ""),
+    destination: (inst.description || "EQUIPAMENTO OPERACIONAL").toUpperCase(),
+    usageSector: [inst.front ? `Frente ${inst.front}` : "", inst.location || ""].filter(Boolean).join(" · ") || "CCT",
+    items: items.length ? items : [{ qty: 1, description: "" }]
+  });
+}
+
+function openRadioInstallTerm(installId) {
+  const entry = stored(RADIO_INSTALLATIONS_KEY, []).find(item => item.id === installId);
+  if (!entry) return toast("Movimentação de rádio não encontrada.");
+  const descParts = [
+    (entry.itemName || "RÁDIO COMUNICADOR").toUpperCase(),
+    entry.modelo ? entry.modelo.toUpperCase() : "",
+    entry.tipo ? `(${entry.tipo.toUpperCase()})` : "",
+    entry.identificador ? `SÉRIE/ID: ${entry.identificador}` : "",
+    entry.carregador && entry.carregador !== "-" ? `CARREGADOR: ${entry.carregador.toUpperCase()}` : ""
+  ].filter(Boolean);
+  openHandoverTermDialog({
+    title: "TERMO DE RETIRADA DE CONTROLADORA E RÁDIO COMUNICADOR",
+    pickupLocation: "CONTROLE/AXIAGRO",
+    department: "AGRÍCOLA",
+    sector: (entry.setor || "CCT").toUpperCase(),
+    fleet: String(entry.frota || ""),
+    destination: (entry.descricao || "EQUIPAMENTO OPERACIONAL").toUpperCase(),
+    usageSector: entry.setor || "CCT",
+    items: [{ qty: Number(entry.quantidade) || 1, description: descParts.join(" – ") }]
+  });
+}
+
+function openRadioFleetTerm(recordId) {
+  const row = findRecord("radios", recordId);
+  if (!row) return toast("Registro de frota não encontrado.");
+  const fleetKey = String(row.frota || "").trim();
+  const activeStockItems = stored(RADIO_INSTALLATIONS_KEY, []).filter(e => e.situacao === "Instalado" && String(e.frota || "").trim() === fleetKey);
+  let items = activeStockItems.map(entry => {
+    const descParts = [
+      (entry.itemName || "RÁDIO COMUNICADOR").toUpperCase(),
+      entry.modelo ? entry.modelo.toUpperCase() : "",
+      entry.identificador ? `SÉRIE/ID: ${entry.identificador}` : "",
+      entry.carregador && entry.carregador !== "-" ? `CARREGADOR: ${entry.carregador.toUpperCase()}` : ""
+    ].filter(Boolean);
+    return { qty: Number(entry.quantidade) || 1, description: descParts.join(" – ") };
+  });
+  if (!items.length) {
+    const fallbackDesc = [
+      "RÁDIO COMUNICADOR",
+      row.tipo ? String(row.tipo).toUpperCase() : "",
+      row.identificador ? `SÉRIE/ID: ${row.identificador}` : "",
+      row.carregador && !["-", "não", "nao"].includes(slug(row.carregador)) ? `CARREGADOR: ${String(row.carregador).toUpperCase()}` : ""
+    ].filter(Boolean).join(" – ");
+    items = [{ qty: 1, description: fallbackDesc }];
+  }
+  openHandoverTermDialog({
+    title: "TERMO DE RETIRADA DE CONTROLADORA E RÁDIO COMUNICADOR",
+    pickupLocation: "CONTROLE/AXIAGRO",
+    department: "AGRÍCOLA",
+    sector: (row.setor || "CCT").toUpperCase(),
+    fleet: fleetKey,
+    destination: (row.descricao || "EQUIPAMENTO OPERACIONAL").toUpperCase(),
+    usageSector: row.setor || "CCT",
+    items
+  });
+}
+
+function buildHandoverTermHtml(payload) {
+  const unit = String(payload.unit || "USINA CAMBUÍ").trim();
+  const title = String(payload.title || "TERMO DE RETIRADA DE CONTROLADORA E RÁDIO COMUNICADOR").trim();
+  const pickupLocation = String(payload.pickupLocation || "CONTROLE/AXIAGRO").trim();
+  const department = String(payload.department || "AGRÍCOLA").trim();
+  const sector = String(payload.sector || "CCT").trim();
+  const fleet = String(payload.fleet || "").trim();
+  const destination = String(payload.destination || "").trim();
+  const usageSector = String(payload.usageSector || sector || "CCT").trim();
+  const dateDisplay = payload.date && /^\d{4}-\d{2}-\d{2}/.test(payload.date)
+    ? payload.date.slice(0, 10).split("-").reverse().join("/")
+    : "____/____/________";
+  const items = (payload.items || []).filter(i => String(i.description || "").trim());
+  const totalQty = items.reduce((sum, item) => sum + (Number(item.qty) || 1), 0);
+  const plural = totalQty > 1 || items.length > 1;
+  const targetLabel = [destination, fleet ? `FROTA ${fleet}` : ""].filter(Boolean).join(" - ") || "EQUIPAMENTO INFORMADO";
+  const destHeadline = destination && fleet
+    ? `EQUIPAMENTO DESTINADO A ${destination} - (FROTA ${fleet})`
+    : fleet
+      ? `EQUIPAMENTO DESTINADO À FROTA ${fleet}`
+      : destination
+        ? `EQUIPAMENTO DESTINADO A ${destination}`
+        : "EQUIPAMENTO DESTINADO À OPERAÇÃO";
+  const declarationText = `Declaro para os devidos fins que ${plural ? "os equipamentos descritos" : "o equipamento descrito"} neste termo ${plural ? "estão sendo entregues" : "está sendo entregue"} ao Responsável pela retirada, em perfeito estado de conservação, ${plural ? "limpos" : "limpo"} e em conformidade com as especificações técnicas informadas, sendo ${plural ? "conferidos e aceitos" : "conferido e aceito"} conforme as quantidades e descrições acima. Para fins informativos, ${plural ? "os equipamentos acima estão sendo retirados para serem utilizados" : "o equipamento acima está sendo retirado para ser utilizado"} em (${targetLabel}) para o Departamento ${department} no Setor de ${usageSector}.`;
+  const observationText = String(payload.observation || DEFAULT_TERM_OBSERVATION).trim();
+  const lineOr = val => String(val || "").trim() ? `<strong>${escapeHtml(val)}</strong>` : `<span class="blank-line"></span>`;
+  const renderCopy = copyLabel => `<section class="sheet">
+    ${copyLabel ? `<div class="copy-tag">${escapeHtml(copyLabel)}</div>` : ""}
+    <div class="doc-header">
+      <div class="unit">${escapeHtml(unit)}</div>
+      <h1>${escapeHtml(title)}</h1>
+    </div>
+    <table class="meta-table">
+      <tr>
+        <td><span class="lbl">Local da Retirada:</span> <strong>${escapeHtml(pickupLocation)}</strong></td>
+        <td style="width:32%"><span class="lbl">Data:</span> <strong>${escapeHtml(dateDisplay)}</strong></td>
+      </tr>
+      <tr>
+        <td><span class="lbl">Departamento:</span> <strong>${escapeHtml(department)}</strong></td>
+        <td><span class="lbl">Setor:</span> <strong>${escapeHtml(sector)}</strong></td>
+      </tr>
+    </table>
+    <div class="dest-bar">${escapeHtml(destHeadline)}</div>
+    <table class="items-table">
+      <thead><tr><th style="width:14%;text-align:center">QTD.</th><th>EQUIPAMENTOS / DESCRIÇÃO E IDENTIFICAÇÃO</th></tr></thead>
+      <tbody>
+        ${items.map(item => `<tr><td class="qty">${escapeHtml(item.qty || 1)}</td><td>${escapeHtml(item.description)}</td></tr>`).join("")}
+      </tbody>
+    </table>
+    <div class="section-box">
+      <div class="section-title">DECLARAÇÃO</div>
+      <p>${escapeHtml(declarationText)}</p>
+    </div>
+    <div class="sig-grid">
+      <div class="sig-card">
+        <div class="sig-role-title">ENTREGUE POR</div>
+        <div class="sig-line">Assinatura</div>
+        <div class="sig-field"><span>Nome:</span> ${lineOr(payload.deliveredBy)}</div>
+        <div class="sig-field"><span>Cargo:</span> ${lineOr(payload.deliveredRole)}</div>
+        <div class="sig-field"><span>Matrícula:</span> ${lineOr(payload.deliveredBadge)}</div>
+        <div class="sig-field"><span>Data:</span> <strong>${escapeHtml(dateDisplay)}</strong></div>
+      </div>
+      <div class="sig-card">
+        <div class="sig-role-title">RETIRADO POR</div>
+        <div class="sig-line">Assinatura</div>
+        <div class="sig-field"><span>Nome:</span> ${lineOr(payload.receivedBy)}</div>
+        <div class="sig-field"><span>Cargo:</span> ${lineOr(payload.receivedRole)}</div>
+        <div class="sig-field"><span>Matrícula:</span> ${lineOr(payload.receivedBadge)}</div>
+        <div class="sig-field"><span>Data:</span> <strong>${escapeHtml(dateDisplay)}</strong></div>
+      </div>
+    </div>
+    <div class="obs-box">
+      <div class="section-title">OBSERVAÇÃO</div>
+      <p>${escapeHtml(observationText)}</p>
+    </div>
+  </section>`;
+
+  const bodyContent = payload.twoCopies
+    ? `${renderCopy("1ª VIA · CONTROLE / AXIAGRO")}<div class="page-break"></div>${renderCopy("2ª VIA · RESPONSÁVEL PELA RETIRADA")}`
+    : renderCopy("");
+
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${escapeHtml(title)}${fleet ? ` · Frota ${escapeHtml(fleet)}` : ""}</title><style>
+    @page { size: A4 portrait; margin: 14mm 15mm; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #151f1c; font-size: 12px; line-height: 1.5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .sheet { border: 1.5px solid #1e4d41; padding: 18px 20px; border-radius: 4px; position: relative; }
+    .copy-tag { position: absolute; top: 8px; right: 12px; font-size: 9px; font-weight: 700; letter-spacing: .06em; color: #1e4d41; background: #eaf3f0; border: 1px solid #bfd6ce; padding: 2px 7px; border-radius: 3px; }
+    .doc-header { text-align: center; padding-bottom: 12px; border-bottom: 2px solid #1e4d41; margin-bottom: 14px; }
+    .unit { font-size: 15px; font-weight: 800; letter-spacing: .12em; color: #1e4d41; }
+    .doc-header h1 { margin: 5px 0 0; font-size: 14px; font-weight: 800; text-transform: uppercase; color: #111; }
+    .meta-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+    .meta-table td { border: 1px solid #b9c7c2; padding: 7px 10px; font-size: 11.5px; }
+    .lbl { color: #465852; font-weight: 700; }
+    .dest-bar { background: #1e4d41; color: #fff; text-align: center; font-weight: 800; font-size: 12px; letter-spacing: .04em; padding: 8px 10px; margin-bottom: 12px; text-transform: uppercase; }
+    .items-table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+    .items-table th { background: #eaf3f0; color: #14382f; border: 1px solid #9eb5ad; padding: 8px 10px; font-size: 11px; text-transform: uppercase; text-align: left; }
+    .items-table td { border: 1px solid #9eb5ad; padding: 9px 10px; font-size: 12px; font-weight: 700; }
+    .items-table td.qty { text-align: center; font-size: 13px; }
+    .section-box, .obs-box { border: 1px solid #b9c7c2; border-radius: 3px; padding: 11px 14px; margin-bottom: 14px; background: #fbfdfc; }
+    .obs-box { margin-bottom: 0; background: #f5f9f7; }
+    .section-title { font-size: 11px; font-weight: 800; letter-spacing: .08em; color: #1e4d41; margin-bottom: 6px; text-transform: uppercase; }
+    .section-box p, .obs-box p { margin: 0; text-align: justify; font-size: 11.5px; }
+    .sig-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+    .sig-card { border: 1px solid #b9c7c2; border-radius: 3px; padding: 12px 14px; }
+    .sig-role-title { font-size: 10.5px; font-weight: 800; letter-spacing: .06em; color: #1e4d41; text-align: center; margin-bottom: 28px; }
+    .sig-line { border-top: 1px solid #2c3c37; text-align: center; font-size: 9.5px; color: #566660; padding-top: 3px; margin-bottom: 10px; }
+    .sig-field { display: flex; align-items: baseline; gap: 6px; margin-top: 6px; font-size: 11px; }
+    .sig-field span:first-child { color: #465852; font-weight: 700; white-space: nowrap; }
+    .blank-line { flex: 1; border-bottom: 1px solid #6b7c76; height: 12px; display: inline-block; }
+    .page-break { page-break-before: always; break-before: page; }
+  </style></head><body>${bodyContent}</body></html>`;
+}
+
+function printHandoverTerm(event) {
+  event.preventDefault();
+  const rows = $$("#termItemsList .term-item-row").map(row => ({
+    qty: Math.max(1, Math.floor(Number(row.querySelector(".term-item-qty")?.value) || 1)),
+    description: String(row.querySelector(".term-item-desc")?.value || "").trim()
+  })).filter(item => item.description);
+  if (!rows.length) return toast("Adicione pelo menos 1 equipamento no termo antes de imprimir.");
+  const payload = {
+    unit: $("#termUnit")?.value,
+    title: $("#termTitle")?.value,
+    pickupLocation: $("#termPickupLocation")?.value,
+    department: $("#termDepartment")?.value,
+    sector: $("#termSector")?.value,
+    date: $("#termDate")?.value,
+    fleet: $("#termFleet")?.value,
+    destination: $("#termDestination")?.value,
+    usageSector: $("#termUsageSector")?.value,
+    deliveredBy: $("#termDeliveredBy")?.value,
+    deliveredRole: $("#termDeliveredRole")?.value,
+    deliveredBadge: $("#termDeliveredBadge")?.value,
+    receivedBy: $("#termReceivedBy")?.value,
+    receivedRole: $("#termReceivedRole")?.value,
+    receivedBadge: $("#termReceivedBadge")?.value,
+    observation: $("#termObservation")?.value,
+    twoCopies: Boolean($("#termTwoCopies")?.checked),
+    items: rows
+  };
+  const html = buildHandoverTermHtml(payload);
+  let frame = $("#printReportFrame");
+  if (!frame) {
+    frame = document.createElement("iframe");
+    frame.id = "printReportFrame";
+    frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;";
+    document.body.appendChild(frame);
+  }
+  const doc = frame.contentDocument || frame.contentWindow?.document;
+  if (doc && frame.contentWindow) {
+    doc.open();
+    doc.write(html);
+    doc.close();
+    setTimeout(() => {
+      try { frame.contentWindow.focus(); frame.contentWindow.print(); }
+      catch { toast("Não foi possível abrir a janela de impressão."); }
+    }, 180);
+    return;
+  }
+  const popup = window.open("", "_blank");
+  if (!popup) return toast("Libere pop-ups no navegador para imprimir o termo.");
+  popup.document.open();
+  popup.document.write(html);
+  popup.document.close();
+  setTimeout(() => { popup.focus(); popup.print(); }, 200);
+}
+
 function renderStockBreakdown(route, rows) {
   if (!rows.length) return "";
   if (route === "axiagro" && state.axiagroTab === "estoque") {
@@ -1893,7 +2218,7 @@ function renderProgressInsights(route){
 function bindViewEvents() {
   $$('[data-route]', $("#app")).forEach(button => button.addEventListener("click", () => navigate(button.dataset.route)));
   $$('[data-open]').forEach(element => element.addEventListener("click", event => {
-    if (event.target.closest("[data-edit], [data-team-remove], [data-radio-install-fleet]")) return;
+    if (event.target.closest("[data-edit], [data-team-remove], [data-radio-install-fleet], [data-term-radio-fleet]")) return;
     const [module, id] = element.dataset.open.split("|"); openDetails(module, id);
   }));
   $$('[data-edit]').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); const [module, id] = button.dataset.edit.split("|"); openForm(module, id); }));
@@ -1988,6 +2313,19 @@ function bindViewEvents() {
   $("[data-team-status]")?.addEventListener("change", event => { state.teamStatus = event.target.value; render(); });
   $$('[data-team-remove]').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); const [teamId,employeeId]=button.dataset.teamRemove.split("|"); removeTeamMember(teamId,employeeId); }));
   $$('[data-trailer-report]').forEach(button => button.addEventListener("click", () => openTrailerReportDialog()));
+  $$('[data-term-axiagro-inst]').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); openAxiagroInstallationTerm(button.dataset.termAxiagroInst); }));
+  $$('[data-term-radio-inst]').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); openRadioInstallTerm(button.dataset.termRadioInst); }));
+  $$('[data-term-radio-fleet]').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); openRadioFleetTerm(button.dataset.termRadioFleet); }));
+  $$('[data-term-new]').forEach(button => button.addEventListener("click", () => {
+    const isAxi = button.dataset.termNew === "axiagro";
+    openHandoverTermDialog({
+      title: isAxi ? "TERMO DE ENTREGA E RETIRADA DE EQUIPAMENTOS AXIAGRO" : "TERMO DE RETIRADA DE CONTROLADORA E RÁDIO COMUNICADOR",
+      pickupLocation: "CONTROLE/AXIAGRO",
+      department: "AGRÍCOLA",
+      sector: "CCT",
+      items: [{ qty: 1, description: isAxi ? "" : "RÁDIO MOTOROLA – " }]
+    });
+  }));
   $$('[data-action="print"]').forEach(button => button.addEventListener("click", () => state.route === "carretasReforma" ? openTrailerReportDialog() : print()));
   $$('[data-action="export-csv"]').forEach(button => button.addEventListener("click", () => exportCsv(state.route)));
   $$('[data-raw-sheet]').forEach(button => button.addEventListener("click", () => { state.rawSheet = { index: Number(button.dataset.rawSheet) }; render(); }));
@@ -3395,6 +3733,12 @@ function bindGlobalEvents() {
   $("#trailerReportShowCheckboxes")?.addEventListener("change", renderTrailerReportPreview);
   $("#printTrailerReportButton")?.addEventListener("click", printTrailerChecklistReport);
   $("#exportTrailerReportCsvButton")?.addEventListener("click", exportTrailerChecklistCsv);
+  $("#handoverTermForm")?.addEventListener("submit", printHandoverTerm);
+  $("#addTermItemButton")?.addEventListener("click", () => addTermItemRow(1, ""));
+  $("#termDeliveredBy")?.addEventListener("change", () => autofillTermEmployee("#termDeliveredBy", "#termDeliveredRole", "#termDeliveredBadge"));
+  $("#termDeliveredBy")?.addEventListener("blur", () => autofillTermEmployee("#termDeliveredBy", "#termDeliveredRole", "#termDeliveredBadge"));
+  $("#termReceivedBy")?.addEventListener("change", () => autofillTermEmployee("#termReceivedBy", "#termReceivedRole", "#termReceivedBadge"));
+  $("#termReceivedBy")?.addEventListener("blur", () => autofillTermEmployee("#termReceivedBy", "#termReceivedRole", "#termReceivedBadge"));
   $("#deleteButton").addEventListener("click", deleteSelected);
   $$('[data-close-detail]').forEach(button => button.addEventListener("click", () => $("#detailDialog").close()));
   $("#editFromDetail").addEventListener("click", () => { const selected = { ...state.selected }; $("#detailDialog").close(); openForm(selected.module, selected.id); });
