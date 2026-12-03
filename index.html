@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261203-1">
+  <link rel="stylesheet" href="styles.css?v=20261203-2">
 </head>
 <body>
   <div class="app-shell">
@@ -275,6 +275,38 @@
     </form>
   </dialog>
 
+  <dialog id="trailerReportDialog" class="dialog trailer-report-dialog">
+    <form method="dialog" id="trailerReportForm">
+      <div class="dialog-header"><div><span class="eyebrow">REBOQUES · RELATÓRIO DE ACOMPANHAMENTO</span><h2>Relatório impresso das etapas</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
+      <div class="dialog-body">
+        <div class="trailer-report-controls">
+          <div class="form-field">
+            <label for="trailerReportScope">Frotas incluídas no relatório</label>
+            <select id="trailerReportScope">
+              <option value="fazendo">Sendo feitas (Em andamento ou com etapas preenchidas)</option>
+              <option value="andamento">Somente Em andamento</option>
+              <option value="abertas">Em aberto (Em andamento + Pendentes)</option>
+              <option value="concluidas">Somente Concluídas (Feito)</option>
+              <option value="todas">Todas as frotas (prancheta completa)</option>
+            </select>
+          </div>
+          <div class="trailer-report-checks">
+            <label><input type="checkbox" id="trailerReportShowCheckboxes" checked> Exibir quadradinho <code>☐</code> nas etapas vazias (para marcar à caneta)</label>
+            <label><input type="checkbox" id="trailerReportSignatures" checked> Incluir rodapé com espaço para assinaturas</label>
+          </div>
+        </div>
+        <div id="trailerReportSummary" class="trailer-report-summary"></div>
+        <div id="trailerReportPreview" class="trailer-report-preview"></div>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="secondary-button" id="exportTrailerReportCsvButton">Exportar CSV das etapas</button>
+        <div class="spacer"></div>
+        <button value="cancel" class="secondary-button">Fechar</button>
+        <button type="button" class="primary-button" id="printTrailerReportButton">🖨 Imprimir / Salvar PDF</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="importBackupDialog" class="dialog import-backup-dialog">
     <form method="dialog" id="importBackupForm">
       <div class="dialog-header"><div><span class="eyebrow">BACKUP DOS DADOS</span><h2>Importar backup</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
@@ -300,6 +332,6 @@
   <script>window.firebaseSyncReady = new Promise(resolve => window.__resolveFirebaseSync = resolve); window.firebaseAuthReady = new Promise(resolve => window.__resolveFirebaseAuth = resolve);</script>
   <script type="module" src="firebase-sync.js?v=20261203-2"></script>
   <script src="data.js?v=20261202-8" defer></script>
-  <script src="app.js?v=20261203-3" defer></script>
+  <script src="app.js?v=20261203-4" defer></script>
 </body>
 </html>

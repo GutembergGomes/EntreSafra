@@ -1531,7 +1531,229 @@ function renderChecklistBreakdown(route, rows) {
     if (counts.unknown) metaParts.push(`${counts.unknown} sem info`);
     return `<article class="progress-checklist-card"><div class="progress-checklist-top"><span>${escapeHtml(LABELS[field] || field)}</span><strong>${donePct}%</strong></div><div class="progress-stacked-bar"><i class="done" style="width:${donePct}%"></i><i class="progress" style="width:${progPct}%"></i><i class="pending" style="width:${pendPct}%"></i></div><div class="progress-checklist-meta">${metaParts.join(" · ")}</div></article>`;
   }).join("");
-  return `<div class="progress-checklist"><div class="progress-checklist-head"><strong>Andamento por etapa e itens preenchidos</strong><span>${fields.length} ${fields.length === 1 ? "item monitorado" : "itens monitorados"}</span></div><div class="progress-checklist-grid">${cards}</div></div>`;
+  const reportBtn = route === "carretasReforma"
+    ? `<button type="button" class="stock-quick-btn primary" data-trailer-report>🖨 Relatório impresso das etapas</button>`
+    : "";
+  return `<div class="progress-checklist"><div class="progress-checklist-head"><strong>Andamento por etapa e itens preenchidos</strong><div class="progress-checklist-head-actions"><span>${fields.length} ${fields.length === 1 ? "item monitorado" : "itens monitorados"}</span>${reportBtn}</div></div><div class="progress-checklist-grid">${cards}</div></div>`;
+}
+
+const TRAILER_REPORT_STAGES = [
+  { field: "limpezaSeco", short: "Limp. Seco", label: "Limpeza a seco" },
+  { field: "limpezaPipa", short: "Limp. Pipa", label: "Limpeza com pipa" },
+  { field: "porcasFaltantes", short: "Porcas", label: "Porcas de roda faltantes" },
+  { field: "parafusosFaltantes", short: "Parafusos", label: "Parafusos faltantes" },
+  { field: "lubrificacao", short: "Lubrif.", label: "Lubrificação" },
+  { field: "calibracao", short: "Calibr.", label: "Calibração" },
+  { field: "pneus", short: "Pneus", label: "Pneus" }
+];
+
+const TRAILER_REPORT_SCOPE_LABELS = {
+  fazendo: "Frotas sendo feitas (Em andamento ou com etapas preenchidas)",
+  andamento: "Somente frotas Em andamento",
+  abertas: "Frotas em aberto (Em andamento + Pendentes)",
+  concluidas: "Somente frotas Concluídas (Feito)",
+  todas: "Todas as frotas de reboques (completo)"
+};
+
+function trailerHasAnyStage(row) {
+  return TRAILER_REPORT_STAGES.some(stage => !isBlank(row[stage.field]) && String(row[stage.field]).trim() !== "-");
+}
+
+function trailerReportRows(scope = "fazendo") {
+  const all = (state.data?.modules?.carretasReforma || []).slice();
+  const filtered = all.filter(row => {
+    const st = normalizeStatus(row);
+    if (scope === "andamento") return st === "Em andamento";
+    if (scope === "abertas") return st !== "Concluído";
+    if (scope === "concluidas") return st === "Concluído";
+    if (scope === "todas") return true;
+    return st === "Em andamento" || trailerHasAnyStage(row);
+  });
+  return filtered.sort((a, b) => {
+    const order = { "Em andamento": 0, "Pendente": 1, "Não informado": 2, "Concluído": 3 };
+    const diff = (order[normalizeStatus(a)] ?? 9) - (order[normalizeStatus(b)] ?? 9);
+    if (diff !== 0) return diff;
+    return String(a.frota || "").localeCompare(String(b.frota || ""), "pt-BR", { numeric: true });
+  });
+}
+
+function formatTrailerStageText(field, value, showCheckboxes) {
+  if (isBlank(value) || String(value).trim() === "-") {
+    return { cls: "empty", text: showCheckboxes ? "☐" : "—" };
+  }
+  const kind = classifyChecklistField(field, value);
+  const raw = String(value).trim();
+  const isCounter = ["porcasFaltantes", "parafusosFaltantes"].includes(field);
+  if (isCounter && Number.isFinite(Number(raw.replace(",", ".")))) {
+    const num = Number(raw.replace(",", "."));
+    return { cls: num === 0 ? "done" : "pending", text: num === 0 ? "✓ 0 (OK)" : `${num} falta(s)` };
+  }
+  return { cls: kind, text: kind === "done" ? `✓ ${raw}` : raw };
+}
+
+function renderTrailerReportPreview() {
+  const scope = $("#trailerReportScope")?.value || "fazendo";
+  const showCheckboxes = Boolean($("#trailerReportShowCheckboxes")?.checked);
+  const rows = trailerReportRows(scope);
+  const total = rows.length;
+  const summaryEl = $("#trailerReportSummary");
+  if (summaryEl) {
+    const stageCards = TRAILER_REPORT_STAGES.map(stage => {
+      const done = rows.filter(r => classifyChecklistField(stage.field, r[stage.field]) === "done").length;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      return `<article><span>${escapeHtml(stage.short)}</span><strong>${done}/${total} (${pct}%)</strong></article>`;
+    }).join("");
+    summaryEl.innerHTML = `<article><span>Frotas no relatório</span><strong>${total}</strong></article>${stageCards}`;
+  }
+  const previewEl = $("#trailerReportPreview");
+  if (!previewEl) return;
+  if (!rows.length) {
+    previewEl.innerHTML = `<div class="empty-state"><strong>Nenhuma frota neste filtro</strong>Selecione outra opção em “Frotas incluídas no relatório” (por exemplo, “Em aberto” ou “Todas as frotas”).</div>`;
+    return;
+  }
+  previewEl.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Frota</th><th>Placa</th><th>Situação</th>${TRAILER_REPORT_STAGES.map(s => `<th>${escapeHtml(s.short)}</th>`).join("")}<th>Pendências</th></tr></thead><tbody>
+    ${rows.map(row => {
+      const stageCells = TRAILER_REPORT_STAGES.map(stage => {
+        const cell = formatTrailerStageText(stage.field, row[stage.field], showCheckboxes);
+        const badgeCls = cell.cls === "done" ? "done" : cell.cls === "progress" ? "progress" : cell.cls === "pending" ? "danger" : "";
+        return `<td>${cell.cls === "empty" ? escapeHtml(cell.text) : `<span class="badge ${badgeCls}">${escapeHtml(cell.text)}</span>`}</td>`;
+      }).join("");
+      return `<tr><td><strong>${escapeHtml(row.frota || "—")}</strong></td><td>${escapeHtml(row.placa || "—")}</td><td>${badge(row.status || normalizeStatus(row))}</td>${stageCells}<td><span class="cell-truncate" title="${escapeHtml(row.pendencias)}">${escapeHtml(row.pendencias || "—")}</span></td></tr>`;
+    }).join("")}
+  </tbody></table></div>`;
+}
+
+function openTrailerReportDialog() {
+  const scopeSelect = $("#trailerReportScope");
+  if (scopeSelect) {
+    const makingCount = trailerReportRows("fazendo").length;
+    scopeSelect.value = makingCount ? "fazendo" : "abertas";
+  }
+  renderTrailerReportPreview();
+  $("#trailerReportDialog")?.showModal();
+}
+
+function buildTrailerReportHtml({ scope = "fazendo", showCheckboxes = true, includeSignatures = true } = {}) {
+  const rows = trailerReportRows(scope);
+  const total = rows.length;
+  const generatedAt = new Date().toLocaleString("pt-BR");
+  const scopeLabel = TRAILER_REPORT_SCOPE_LABELS[scope] || TRAILER_REPORT_SCOPE_LABELS.fazendo;
+  const stageStatsHtml = TRAILER_REPORT_STAGES.map(stage => {
+    const done = rows.filter(r => classifyChecklistField(stage.field, r[stage.field]) === "done").length;
+    const pend = rows.filter(r => classifyChecklistField(stage.field, r[stage.field]) === "pending").length;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+    return `<div class="kpi"><span>${escapeHtml(stage.label)}</span><strong>${done}/${total} <small>(${pct}%)</small></strong>${pend ? `<em>${pend} pend.</em>` : ""}</div>`;
+  }).join("");
+  const bodyRows = rows.map(row => {
+    const notes = [row.pendencias, row.obsLubrificacao ? `Lubrif.: ${row.obsLubrificacao}` : ""].filter(Boolean).join(" · ");
+    const stageTds = TRAILER_REPORT_STAGES.map(stage => {
+      const cell = formatTrailerStageText(stage.field, row[stage.field], showCheckboxes);
+      return `<td class="st ${cell.cls}">${escapeHtml(cell.text)}</td>`;
+    }).join("");
+    const stNorm = normalizeStatus(row);
+    const stCls = stNorm === "Concluído" ? "done" : stNorm === "Em andamento" ? "progress" : stNorm === "Pendente" ? "pending" : "empty";
+    return `<tr>
+      <td class="fleet"><strong>${escapeHtml(row.frota || "—")}</strong></td>
+      <td>${escapeHtml(row.placa || "—")}${row.funcao ? `<br><small>${escapeHtml(row.funcao)}</small>` : ""}</td>
+      <td class="st ${stCls}">${escapeHtml(row.status || stNorm)}</td>
+      <td>${escapeHtml(row.localizacao || "—")}</td>
+      ${stageTds}
+      <td class="notes">${escapeHtml(notes || "—")}</td>
+    </tr>`;
+  }).join("");
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório de Reboques · Etapas de Reforma</title><style>
+    @page { size: A4 landscape; margin: 9mm; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #16231f; font-size: 10px; line-height: 1.3; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; padding-bottom: 8px; border-bottom: 2px solid #1e564a; margin-bottom: 10px; }
+    .head h1 { margin: 2px 0 0; font-size: 16px; color: #153c34; }
+    .eyebrow { font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #1e564a; }
+    .meta { text-align: right; font-size: 9.5px; color: #4a5a55; }
+    .meta strong { color: #16231f; display: block; }
+    .kpis { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 10px; }
+    .kpi { border: 1px solid #cfd9d5; border-radius: 6px; padding: 6px 7px; background: #f6faf8; }
+    .kpi span { display: block; font-size: 8.5px; color: #4d5f59; font-weight: 700; }
+    .kpi strong { display: block; font-size: 12px; color: #153c34; margin-top: 2px; }
+    .kpi small { font-weight: 600; color: #4d5f59; font-size: 9px; }
+    .kpi em { display: block; font-style: normal; font-size: 8px; color: #b43c3c; margin-top: 1px; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    thead { display: table-header-group; }
+    tr { break-inside: avoid; page-break-inside: avoid; }
+    th, td { border: 1px solid #cbd5d1; padding: 4.5px 5px; vertical-align: middle; word-wrap: break-word; }
+    th { background: #1e564a; color: #fff; font-size: 8.5px; text-transform: uppercase; letter-spacing: .03em; text-align: left; }
+    tbody tr:nth-child(even) { background: #f9fbfa; }
+    td.fleet { font-size: 11px; white-space: nowrap; }
+    td small { color: #5c6d67; font-size: 8.5px; }
+    td.st { text-align: center; font-weight: 700; font-size: 8.5px; }
+    td.st.done { background: #e6f4ee; color: #175c45; }
+    td.st.progress { background: #e9f1fa; color: #1e548a; }
+    td.st.pending { background: #fdecec; color: #a82828; }
+    td.st.empty { color: #7a8a84; font-size: 12px; font-weight: 400; }
+    td.notes { font-size: 8.5px; color: #364540; }
+    .sigs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 20px; padding-top: 6px; break-inside: avoid; }
+    .sig { border-top: 1px solid #3c4d48; padding-top: 4px; text-align: center; font-size: 9px; color: #4a5a55; }
+    .foot { margin-top: 8px; display: flex; justify-content: space-between; font-size: 8.5px; color: #64746f; }
+  </style></head><body>
+    <div class="head">
+      <div><div class="eyebrow">Ggomes Log · Controle EntreSafra</div><h1>Relatório de Acompanhamento de Reboques (Etapas da Reforma)</h1></div>
+      <div class="meta"><strong>${escapeHtml(scopeLabel)}</strong>${total} frota${total === 1 ? "" : "s"} · Gerado em ${escapeHtml(generatedAt)}</div>
+    </div>
+    <div class="kpis">${stageStatsHtml}</div>
+    <table>
+      <colgroup>
+        <col style="width:6%"><col style="width:9%"><col style="width:9%"><col style="width:8%">
+        <col style="width:8%"><col style="width:8%"><col style="width:7%"><col style="width:7%"><col style="width:8%"><col style="width:7%"><col style="width:7%">
+        <col style="width:16%">
+      </colgroup>
+      <thead><tr><th>Frota</th><th>Placa / Função</th><th>Situação</th><th>Local</th>${TRAILER_REPORT_STAGES.map(s => `<th style="text-align:center">${escapeHtml(s.short)}</th>`).join("")}<th>Pendências / Obs.</th></tr></thead>
+      <tbody>${bodyRows}</tbody>
+    </table>
+    ${includeSignatures ? `<div class="sigs"><div class="sig">Responsável pela oficina / execução</div><div class="sig">Encarregado / conferência</div><div class="sig">Data da conferência: _____/_____/________</div></div>` : ""}
+    <div class="foot"><span>Legenda: ✓ Concluído/OK · ☐ Pendente de conferência manual</span><span>Sistema EntreSafra · Reforma de carretas (reboques)</span></div>
+  </body></html>`;
+}
+
+function printTrailerChecklistReport() {
+  const scope = $("#trailerReportScope")?.value || "fazendo";
+  const showCheckboxes = Boolean($("#trailerReportShowCheckboxes")?.checked);
+  const includeSignatures = Boolean($("#trailerReportSignatures")?.checked);
+  const rows = trailerReportRows(scope);
+  if (!rows.length) return toast("Não há frotas neste filtro para imprimir.");
+  const html = buildTrailerReportHtml({ scope, showCheckboxes, includeSignatures });
+  let frame = $("#printReportFrame");
+  if (!frame) {
+    frame = document.createElement("iframe");
+    frame.id = "printReportFrame";
+    frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;";
+    document.body.appendChild(frame);
+  }
+  const doc = frame.contentDocument || frame.contentWindow?.document;
+  if (doc && frame.contentWindow) {
+    doc.open();
+    doc.write(html);
+    doc.close();
+    setTimeout(() => {
+      try { frame.contentWindow.focus(); frame.contentWindow.print(); }
+      catch { toast("Não foi possível abrir a janela de impressão."); }
+    }, 180);
+    return;
+  }
+  const popup = window.open("", "_blank");
+  if (!popup) return toast("Libere pop-ups no navegador para imprimir o relatório.");
+  popup.document.open();
+  popup.document.write(html);
+  popup.document.close();
+  setTimeout(() => { popup.focus(); popup.print(); }, 200);
+}
+
+function exportTrailerChecklistCsv() {
+  const scope = $("#trailerReportScope")?.value || "fazendo";
+  const rows = trailerReportRows(scope);
+  if (!rows.length) return toast("Não há frotas neste filtro para exportar.");
+  const columns = ["frota", "placa", "funcao", "localizacao", "status", ...TRAILER_REPORT_STAGES.map(s => s.field), "obsLubrificacao", "pendencias", "inicio", "fim"];
+  const csv = "\ufeff" + [columns.map(c => csvValue(LABELS[c] || c)).join(";"), ...rows.map(row => columns.map(c => csvValue(row[c])).join(";"))].join("\r\n");
+  download(new Blob([csv], { type: "text/csv;charset=utf-8" }), `relatorio-reboques-etapas-${new Date().toISOString().slice(0, 10)}.csv`);
+  toast(`Planilha exportada com ${rows.length} reboque(s) e todas as 7 etapas.`);
 }
 
 function renderStockBreakdown(route, rows) {
@@ -1765,7 +1987,8 @@ function bindViewEvents() {
   $("[data-team-member-search]")?.addEventListener("input", event => { state.teamQuery = event.target.value; render(); requestAnimationFrame(() => { const input=$("[data-team-member-search]"); input?.focus(); input?.setSelectionRange(input.value.length,input.value.length); }); });
   $("[data-team-status]")?.addEventListener("change", event => { state.teamStatus = event.target.value; render(); });
   $$('[data-team-remove]').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); const [teamId,employeeId]=button.dataset.teamRemove.split("|"); removeTeamMember(teamId,employeeId); }));
-  $$('[data-action="print"]').forEach(button => button.addEventListener("click", () => print()));
+  $$('[data-trailer-report]').forEach(button => button.addEventListener("click", () => openTrailerReportDialog()));
+  $$('[data-action="print"]').forEach(button => button.addEventListener("click", () => state.route === "carretasReforma" ? openTrailerReportDialog() : print()));
   $$('[data-action="export-csv"]').forEach(button => button.addEventListener("click", () => exportCsv(state.route)));
   $$('[data-raw-sheet]').forEach(button => button.addEventListener("click", () => { state.rawSheet = { index: Number(button.dataset.rawSheet) }; render(); }));
   $("[data-back-raw]")?.addEventListener("click", () => { state.rawSheet = null; render(); });
@@ -3168,6 +3391,10 @@ function bindGlobalEvents() {
   $("#radioInstallFleet").addEventListener("blur", autofillRadioFleetDetails);
   $("#radioReturnForm").addEventListener("submit", confirmRadioReturn);
   $("#curvaSForm").addEventListener("submit", saveCurvaS);
+  $("#trailerReportScope")?.addEventListener("change", renderTrailerReportPreview);
+  $("#trailerReportShowCheckboxes")?.addEventListener("change", renderTrailerReportPreview);
+  $("#printTrailerReportButton")?.addEventListener("click", printTrailerChecklistReport);
+  $("#exportTrailerReportCsvButton")?.addEventListener("click", exportTrailerChecklistCsv);
   $("#deleteButton").addEventListener("click", deleteSelected);
   $$('[data-close-detail]').forEach(button => button.addEventListener("click", () => $("#detailDialog").close()));
   $("#editFromDetail").addEventListener("click", () => { const selected = { ...state.selected }; $("#detailDialog").close(); openForm(selected.module, selected.id); });

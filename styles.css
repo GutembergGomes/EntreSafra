@@ -444,6 +444,19 @@ td:first-child { font-weight: 700; }
 .axiagro-phone-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
 .axiagro-phone-kpis article.danger { background: var(--red-soft); border-color: #efc2c2; }
 .axiagro-phone-kpis article.danger strong { color: var(--red); }
+.trailer-report-dialog { width: min(980px, calc(100vw - 24px)); }
+.trailer-report-controls { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(240px, 1fr); gap: 14px; align-items: end; margin-bottom: 14px; }
+.trailer-report-checks { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--canvas); font-size: 12px; }
+.trailer-report-checks label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.trailer-report-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.trailer-report-summary article { padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--canvas); }
+.trailer-report-summary span { display: block; font-size: 10px; color: var(--muted); }
+.trailer-report-summary strong { display: block; font-size: 14px; margin-top: 2px; color: var(--ink); }
+.trailer-report-preview { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.trailer-report-preview .table-wrap { max-height: 330px; }
+.trailer-report-preview table { font-size: 11px; }
+.trailer-report-preview th, .trailer-report-preview td { padding: 7px 8px; }
+.progress-checklist-head-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
 @media (max-width: 1050px) {
   .metrics { grid-template-columns: repeat(2, 1fr); }
