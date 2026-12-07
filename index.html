@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261203-4">
+  <link rel="stylesheet" href="styles.css?v=20261207-1">
 </head>
 <body>
   <div class="app-shell">
@@ -360,6 +360,25 @@
     </form>
   </dialog>
 
+  <dialog id="checklistStageDialog" class="dialog trailer-report-dialog">
+    <div class="dialog-header">
+      <div><span class="eyebrow" id="checklistStageEyebrow">ANDAMENTO POR ETAPA</span><h2 id="checklistStageTitle">Etapa</h2></div>
+      <button type="button" class="icon-button" id="closeChecklistStageTop" aria-label="Fechar">×</button>
+    </div>
+    <div class="dialog-body">
+      <div class="checklist-stage-toolbar">
+        <label class="field-inline"><span>⌕</span><input id="checklistStageSearch" type="search" placeholder="Buscar frota, placa, local ou pendência..."></label>
+        <div id="checklistStageFilters" class="axiagro-filters"></div>
+      </div>
+      <div id="checklistStageBody" class="trailer-report-preview"></div>
+    </div>
+    <div class="dialog-footer">
+      <span class="badge" id="checklistStageCounter">0 frotas</span>
+      <div class="spacer"></div>
+      <button type="button" class="secondary-button" id="closeChecklistStageButton">Fechar</button>
+    </div>
+  </dialog>
+
   <dialog id="importBackupDialog" class="dialog import-backup-dialog">
     <form method="dialog" id="importBackupForm">
       <div class="dialog-header"><div><span class="eyebrow">BACKUP DOS DADOS</span><h2>Importar backup</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
@@ -385,6 +404,6 @@
   <script>window.firebaseSyncReady = new Promise(resolve => window.__resolveFirebaseSync = resolve); window.firebaseAuthReady = new Promise(resolve => window.__resolveFirebaseAuth = resolve);</script>
   <script type="module" src="firebase-sync.js?v=20261203-2"></script>
   <script src="data.js?v=20261202-8" defer></script>
-  <script src="app.js?v=20261203-6" defer></script>
+  <script src="app.js?v=20261207-1" defer></script>
 </body>
 </html>
