@@ -49,7 +49,7 @@ const LABELS = {
   ,tipoEquipamento: "Equipamento GPS", identificadorGps: "Identificação GPS", localTrabalho: "Local de trabalho", situacaoGps: "Situação", dataInstalacao: "Data da instalação", quebradoAguardando: "Quebrado / aguardando aprovação"
 };
 
-const state = { data: null, baseModules: null, pendingCloudRender: false, route: "dashboard", query: "", status: "Todos", company: "Todas", page: 1, pageSize: 25, sortBy: "", sortDir: "asc", selected: null, rawSheet: null, viewMode: "table", documentFilter: "Todos", documentView: "cards", axiagroTab: "instalacoes", axiagroFilter: "Todos", axiagroFront: "Todas", selectedAxiagroInstallation: null, axiagroPhoneStockId: null, axiagroPhoneFilter: "Todos", axiagroPhoneModelFilter: "Todos", employeeLocation: "Todos", employeeView: "locations", selectedTeam: null, teamQuery: "", teamStatus: "Todas", gpsTypeFilter: "Todos", purchaseOrderFilter: "Todos", radioTab: "controle", radioFilter: "Todos", notificationTab: "others", activityUser: "Todos", activityModule: "Todos", activityAction: "Todas", curvaSTab: "programacao", curvaSModule: "Todos", curvaSActivity: "Todas", curvaSFilter: "Todos", powerBiForecasts: null };
+const state = { data: null, baseModules: null, pendingCloudRender: false, checklistStage: null, route: "dashboard", query: "", status: "Todos", company: "Todas", page: 1, pageSize: 25, sortBy: "", sortDir: "asc", selected: null, rawSheet: null, viewMode: "table", documentFilter: "Todos", documentView: "cards", axiagroTab: "instalacoes", axiagroFilter: "Todos", axiagroFront: "Todas", selectedAxiagroInstallation: null, axiagroPhoneStockId: null, axiagroPhoneFilter: "Todos", axiagroPhoneModelFilter: "Todos", employeeLocation: "Todos", employeeView: "locations", selectedTeam: null, teamQuery: "", teamStatus: "Todas", gpsTypeFilter: "Todos", purchaseOrderFilter: "Todos", radioTab: "controle", radioFilter: "Todos", notificationTab: "others", activityUser: "Todos", activityModule: "Todos", activityAction: "Todas", curvaSTab: "programacao", curvaSModule: "Todos", curvaSActivity: "Todas", curvaSFilter: "Todos", powerBiForecasts: null };
 const PATCH_KEY = "entressafra-v1-patches";
 const NEW_KEY = "entressafra-v1-new";
 const DELETE_KEY = "entressafra-v1-deleted";
@@ -1477,6 +1477,7 @@ function render() {
   }
   bindViewEvents();
   renderNotificationCenter();
+  if (state.checklistStage && $("#checklistStageDialog")?.open) renderChecklistStageModal();
 }
 
 const MODULE_CHECKLIST_FIELDS = {
@@ -1530,12 +1531,98 @@ function renderChecklistBreakdown(route, rows) {
     if (counts.progress) metaParts.push(`${counts.progress} em and.`);
     if (counts.pending) metaParts.push(`${counts.pending} ${isMissingCounter ? "com falta" : "pend."}`);
     if (counts.unknown) metaParts.push(`${counts.unknown} sem info`);
-    return `<article class="progress-checklist-card"><div class="progress-checklist-top"><span>${escapeHtml(LABELS[field] || field)}</span><strong>${donePct}%</strong></div><div class="progress-stacked-bar"><i class="done" style="width:${donePct}%"></i><i class="progress" style="width:${progPct}%"></i><i class="pending" style="width:${pendPct}%"></i></div><div class="progress-checklist-meta">${metaParts.join(" · ")}</div></article>`;
+    return `<button type="button" class="progress-checklist-card" data-checklist-stage="${escapeHtml(route)}|${escapeHtml(field)}"><div class="progress-checklist-top"><span>${escapeHtml(LABELS[field] || field)}</span><strong>${donePct}%</strong></div><div class="progress-stacked-bar"><i class="done" style="width:${donePct}%"></i><i class="progress" style="width:${progPct}%"></i><i class="pending" style="width:${pendPct}%"></i></div><div class="progress-checklist-meta">${metaParts.join(" · ")}</div><span class="progress-checklist-hint">Clique para ver frotas →</span></button>`;
   }).join("");
   const reportBtn = route === "carretasReforma"
     ? `<button type="button" class="stock-quick-btn primary" data-trailer-report>🖨 Relatório impresso das etapas</button>`
     : "";
   return `<div class="progress-checklist"><div class="progress-checklist-head"><strong>Andamento por etapa e itens preenchidos</strong><div class="progress-checklist-head-actions"><span>${fields.length} ${fields.length === 1 ? "item monitorado" : "itens monitorados"}</span>${reportBtn}</div></div><div class="progress-checklist-grid">${cards}</div></div>`;
+}
+
+function checklistStageRows(route, field, bucket = "done", queryText = "") {
+  const source = state.data?.modules?.[route] || [];
+  const counts = { done: 0, progress: 0, pending: 0, unknown: 0, all: source.length };
+  const classified = source.map(row => {
+    const kind = classifyChecklistField(field, row[field]);
+    counts[kind] += 1;
+    return { row, kind };
+  });
+  const q = slug(queryText);
+  const rows = classified
+    .filter(({ row, kind }) => {
+      if (bucket !== "all" && kind !== bucket) return false;
+      if (!q) return true;
+      return slug(`${row.frota} ${row.placa} ${row.funcao} ${row.localizacao} ${row.setor} ${row.status} ${row[field]} ${row.pendencias}`).includes(q);
+    })
+    .sort((a, b) => String(a.row.frota || "").localeCompare(String(b.row.frota || ""), "pt-BR", { numeric: true }));
+  return { counts, rows };
+}
+
+function openChecklistStageModal(route, field) {
+  if (!route || !field) return;
+  state.checklistStage = { route, field, bucket: "done", query: "" };
+  if ($("#checklistStageSearch")) $("#checklistStageSearch").value = "";
+  renderChecklistStageModal();
+  $("#checklistStageDialog")?.showModal();
+}
+
+function renderChecklistStageModal() {
+  const ctx = state.checklistStage;
+  if (!ctx) return;
+  const { route, field, bucket, query } = ctx;
+  const moduleLabel = MODULES[route]?.label || route;
+  const fieldLabel = LABELS[field] || field;
+  const isMissingCounter = ["porcasFaltantes", "parafusosFaltantes"].includes(field);
+  const { counts, rows } = checklistStageRows(route, field, bucket, query);
+
+  if ($("#checklistStageEyebrow")) $("#checklistStageEyebrow").textContent = `ANDAMENTO POR ETAPA · ${moduleLabel.toUpperCase()}`;
+  if ($("#checklistStageTitle")) $("#checklistStageTitle").textContent = fieldLabel;
+  if ($("#checklistStageCounter")) $("#checklistStageCounter").textContent = `${rows.length} de ${counts.all} frotas`;
+
+  const filterDefs = [
+    ["done", isMissingCounter ? `OK (${counts.done})` : `Feitas (${counts.done})`],
+    ["progress", `Em andamento (${counts.progress})`],
+    ["pending", isMissingCounter ? `Com falta (${counts.pending})` : `Pendentes (${counts.pending})`],
+    ["unknown", `Sem info (${counts.unknown})`],
+    ["all", `Todas (${counts.all})`]
+  ];
+  const filtersEl = $("#checklistStageFilters");
+  if (filtersEl) {
+    filtersEl.innerHTML = filterDefs.map(([key, label]) =>
+      `<button type="button" class="filter-chip ${bucket === key ? "active" : ""}" data-stage-bucket="${key}">${escapeHtml(label)}</button>`
+    ).join("");
+  }
+
+  const bodyEl = $("#checklistStageBody");
+  if (!bodyEl) return;
+  if (!rows.length) {
+    const emptyHint = bucket === "done" && counts.all
+      ? `Nenhuma frota marcada como ${isMissingCounter ? "OK" : "feita"} em "${fieldLabel}" ainda.<br><button type="button" class="primary-button" style="margin-top:12px" data-stage-bucket="all">Ver todas as ${counts.all} frotas para editar</button>`
+      : "Altere o filtro acima ou limpe a busca para visualizar outras frotas.";
+    bodyEl.innerHTML = `<div class="empty-state"><strong>Nenhuma frota encontrada neste filtro</strong>${emptyHint}</div>`;
+    return;
+  }
+
+  const showStatusCol = rows.some(({ row }) => "status" in row);
+  bodyEl.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Frota</th><th>Placa / Descrição</th><th>Local / Setor</th><th>${escapeHtml(fieldLabel)}</th>${showStatusCol ? `<th>Situação geral</th>` : ""}<th>Pendências / Obs.</th><th>Ação</th></tr></thead><tbody>
+    ${rows.map(({ row, kind }) => {
+      const rawVal = isBlank(row[field]) ? "" : String(row[field]).trim();
+      const stageBadgeCls = kind === "done" ? "done" : kind === "progress" ? "progress" : kind === "pending" ? "danger" : "";
+      const stageDisplay = rawVal ? `<span class="badge ${stageBadgeCls}">${escapeHtml(rawVal)}</span>` : `<span class="badge">Sem info</span>`;
+      const info = [row.placa, row.funcao || row.descricao || row.grupo].filter(Boolean).join(" · ");
+      const loc = row.localizacao || row.setor || "—";
+      const notes = row.pendencias || row.observacao || "";
+      return `<tr>
+        <td><strong>${escapeHtml(row.frota || "—")}</strong></td>
+        <td>${escapeHtml(info || "—")}</td>
+        <td>${escapeHtml(loc)}</td>
+        <td>${stageDisplay}</td>
+        ${showStatusCol ? `<td>${badge(row.status || normalizeStatus(row))}</td>` : ""}
+        <td><span class="cell-truncate" title="${escapeHtml(notes)}">${escapeHtml(notes || "—")}</span></td>
+        <td><button type="button" class="stock-quick-btn primary" data-stage-edit="${escapeHtml(route)}|${escapeHtml(row.id)}">✎ Editar</button></td>
+      </tr>`;
+    }).join("")}
+  </tbody></table></div>`;
 }
 
 const TRAILER_REPORT_STAGES = [
@@ -2464,6 +2551,7 @@ function bindViewEvents() {
   $("[data-team-member-search]")?.addEventListener("input", event => { state.teamQuery = event.target.value; render(); requestAnimationFrame(() => { const input=$("[data-team-member-search]"); input?.focus(); input?.setSelectionRange(input.value.length,input.value.length); }); });
   $("[data-team-status]")?.addEventListener("change", event => { state.teamStatus = event.target.value; render(); });
   $$('[data-team-remove]').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); const [teamId,employeeId]=button.dataset.teamRemove.split("|"); removeTeamMember(teamId,employeeId); }));
+  $$('[data-checklist-stage]').forEach(button => button.addEventListener("click", () => { const [route, field] = button.dataset.checklistStage.split("|"); openChecklistStageModal(route, field); }));
   $$('[data-trailer-report]').forEach(button => button.addEventListener("click", () => openTrailerReportDialog()));
   $$('[data-term-axiagro-inst]').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); openAxiagroInstallationTerm(button.dataset.termAxiagroInst); }));
   $$('[data-term-phones-ti]').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); openAxiagroPhonesTiTerm(button.dataset.termPhonesTi); }));
@@ -3898,6 +3986,23 @@ function bindGlobalEvents() {
   $("#termDeliveredBy")?.addEventListener("blur", () => autofillTermEmployee("#termDeliveredBy", "#termDeliveredRole", "#termDeliveredBadge"));
   $("#termReceivedBy")?.addEventListener("change", () => autofillTermEmployee("#termReceivedBy", "#termReceivedRole", "#termReceivedBadge"));
   $("#termReceivedBy")?.addEventListener("blur", () => autofillTermEmployee("#termReceivedBy", "#termReceivedRole", "#termReceivedBadge"));
+  $("#closeChecklistStageTop")?.addEventListener("click", () => $("#checklistStageDialog")?.close());
+  $("#closeChecklistStageButton")?.addEventListener("click", () => $("#checklistStageDialog")?.close());
+  $("#checklistStageDialog")?.addEventListener("close", () => { state.checklistStage = null; });
+  $("#checklistStageSearch")?.addEventListener("input", event => { if (!state.checklistStage) return; state.checklistStage.query = event.target.value; renderChecklistStageModal(); });
+  $("#checklistStageDialog")?.addEventListener("click", event => {
+    const bucketBtn = event.target.closest("[data-stage-bucket]");
+    if (bucketBtn && state.checklistStage) {
+      state.checklistStage.bucket = bucketBtn.dataset.stageBucket;
+      renderChecklistStageModal();
+      return;
+    }
+    const editBtn = event.target.closest("[data-stage-edit]");
+    if (editBtn) {
+      const [mod, id] = editBtn.dataset.stageEdit.split("|");
+      openForm(mod, id);
+    }
+  });
   $("#deleteButton").addEventListener("click", deleteSelected);
   $$('[data-close-detail]').forEach(button => button.addEventListener("click", () => $("#detailDialog").close()));
   $("#editFromDetail").addEventListener("click", () => { const selected = { ...state.selected }; $("#detailDialog").close(); openForm(selected.module, selected.id); });
