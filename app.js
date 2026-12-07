@@ -1015,7 +1015,7 @@ function renderGpsMonitoring() {
   const installed=all.filter(item=>item.situacaoGps==="Instalado").length;
   const inMaintenance=all.filter(item=>item.situacaoGps==="Em manutenção").length;
   const fleetCount=new Set(all.filter(item=>item.frota).map(item=>String(item.frota))).size;
-  return `${pageHeading(MODULES.gpsMonitoramento.title,MODULES.gpsMonitoramento.description)}<div class="metrics"><article class="metric"><span class="label">Equipamentos cadastrados</span><strong>${all.length}</strong><small>identificadores GPS únicos</small></article><article class="metric"><span class="label">Instalados</span><strong>${installed}</strong><small>em ${fleetCount} frotas</small></article><article class="metric warning"><span class="label">Em manutenção</span><strong>${inMaintenance}</strong><small>aguardando retorno à operação</small></article><article class="metric"><span class="label">Tipos monitorados</span><strong>${new Set(all.map(item=>item.tipoEquipamento).filter(Boolean)).size}</strong><small>antena, capacete, monitor e volante</small></article></div><section class="panel"><div class="panel-header"><div><h3>Equipamentos e localização</h3><p>Um cadastro para cada identificador de GPS, associado à frota e ao local de trabalho.</p></div><button class="primary-button" data-gps-new>＋ Cadastrar equipamento</button></div><div class="toolbar"><label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar ID, frota ou local"></label><div class="document-filters">${["Todos",...types].map(value=>`<button class="filter-chip ${state.gpsTypeFilter===value?'active':''}" data-gps-type="${escapeHtml(value)}">${escapeHtml(value)}</button>`).join("")}</div><span class="spacer"></span><span class="badge">${rows.length} de ${all.length} equipamentos</span></div><div class="table-wrap"><table><thead><tr><th>Equipamento</th><th>Identificação GPS</th><th>Frota</th><th>Local de trabalho</th><th>Situação</th><th>Instalado em</th><th>Observação</th><th></th></tr></thead><tbody>${rows.map(item=>`<tr><td><strong>${escapeHtml(item.tipoEquipamento||"—")}</strong>${item.modelo?`<small class="table-subline">${escapeHtml(item.modelo)}</small>`:""}</td><td><span class="asset-identifier"><small>ID GPS</small>${escapeHtml(item.identificadorGps||"—")}</span></td><td>${escapeHtml(item.frota||"—")}</td><td>${escapeHtml(item.localTrabalho||"—")}</td><td>${badge(item.situacaoGps||"Instalado")}</td><td>${formatValue(item.dataInstalacao,"dataInstalacao")}</td><td>${escapeHtml(item.observacao||"—")}</td><td><button class="row-action" data-gps-edit="${escapeHtml(item.id)}" title="Editar equipamento">✎</button></td></tr>`).join("")}</tbody></table></div>${!rows.length?`<div class="empty-state"><strong>${all.length?"Nenhum equipamento encontrado":"Nenhum GPS cadastrado ainda"}</strong>${all.length?"Ajuste a busca ou o filtro de equipamento.":"Cadastre antenas, capacetes, monitores e volantes elétricos com seus identificadores."}</div>`:""}</section>`;
+  return `${pageHeading(MODULES.gpsMonitoramento.title,MODULES.gpsMonitoramento.description)}<div class="metrics"><article class="metric"><span class="label">Equipamentos cadastrados</span><strong>${all.length}</strong><small>identificadores GPS únicos</small></article><article class="metric"><span class="label">Instalados</span><strong>${installed}</strong><small>em ${fleetCount} frotas</small></article><article class="metric warning"><span class="label">Em manutenção</span><strong>${inMaintenance}</strong><small>aguardando retorno à operação</small></article><article class="metric"><span class="label">Tipos monitorados</span><strong>${new Set(all.map(item=>item.tipoEquipamento).filter(Boolean)).size}</strong><small>antena, capacete, monitor e volante</small></article></div><section class="panel"><div class="panel-header"><div><h3>Equipamentos e localização</h3><p>Um cadastro para cada identificador de GPS, associado à frota e ao local de trabalho.</p></div><div class="radio-inline-actions"><button class="secondary-button" data-term-gps-equip>🖨 Termo p/ Equipamento</button><button class="secondary-button" data-term-gps-warehouse>🏛 Termo p/ Almoxarifado</button><button class="primary-button" data-gps-new>＋ Cadastrar equipamento</button></div></div><div class="toolbar"><label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar ID, frota ou local"></label><div class="document-filters">${["Todos",...types].map(value=>`<button class="filter-chip ${state.gpsTypeFilter===value?'active':''}" data-gps-type="${escapeHtml(value)}">${escapeHtml(value)}</button>`).join("")}</div><span class="spacer"></span><span class="badge">${rows.length} de ${all.length} equipamentos</span></div><div class="table-wrap"><table><thead><tr><th>Equipamento</th><th>Identificação GPS</th><th>Frota</th><th>Local de trabalho</th><th>Situação</th><th>Instalado em</th><th>Observação</th><th>Ações</th></tr></thead><tbody>${rows.map(item=>`<tr><td><strong>${escapeHtml(item.tipoEquipamento||"—")}</strong>${item.modelo?`<small class="table-subline">${escapeHtml(item.modelo)}</small>`:""}</td><td><span class="asset-identifier"><small>ID GPS</small>${escapeHtml(item.identificadorGps||"—")}</span></td><td>${escapeHtml(item.frota||"—")}</td><td>${escapeHtml(item.localTrabalho||"—")}</td><td>${badge(item.situacaoGps||"Instalado")}</td><td>${formatValue(item.dataInstalacao,"dataInstalacao")}</td><td>${escapeHtml(item.observacao||"—")}</td><td><div class="radio-inline-actions"><button class="stock-quick-btn" data-term-gps-item="${escapeHtml(item.id)}" title="Gerar termo de entrega para este equipamento/frota">🖨 Termo</button><button class="row-action" data-gps-edit="${escapeHtml(item.id)}" title="Editar equipamento">✎</button></div></td></tr>`).join("")}</tbody></table></div>${!rows.length?`<div class="empty-state"><strong>${all.length?"Nenhum equipamento encontrado":"Nenhum GPS cadastrado ainda"}</strong>${all.length?"Ajuste a busca ou o filtro de equipamento.":"Cadastre antenas, capacetes, monitores e volantes elétricos com seus identificadores."}</div>`:""}</section>`;
 }
 
 function renderAxiagroInstallations(stock) {
@@ -1880,9 +1880,16 @@ function addTermItemRow(qty = 1, description = "") {
 function populateTermStockPicker() {
   const select = $("#termStockPicker");
   if (!select) return;
+  const gpsList = stored(GPS_EQUIPMENT_KEY, []);
   const axiStock = state.data?.modules?.axiagroEstoque || [];
   const radioStock = stored(RADIO_STOCK_KEY, []);
   const groups = [];
+  if (gpsList.length) {
+    groups.push(`<optgroup label="Equipamentos GPS">${gpsList.map(item => {
+      const label = [item.tipoEquipamento, item.modelo, item.identificadorGps ? `ID ${item.identificadorGps}` : "", item.frota ? `Frota ${item.frota}` : "", item.situacaoGps ? `(${item.situacaoGps})` : ""].filter(Boolean).join(" · ");
+      return `<option value="gps|${escapeHtml(item.id)}">${escapeHtml(label)}</option>`;
+    }).join("")}</optgroup>`);
+  }
   if (axiStock.length) {
     groups.push(`<optgroup label="Estoque AXIAGRO">${axiStock.map(item => {
       const label = [item.equipamento, item.modelo && item.modelo !== "-" ? item.modelo : ""].filter(Boolean).join(" – ");
@@ -1896,7 +1903,7 @@ function populateTermStockPicker() {
       return `<option value="rad|${escapeHtml(item.id)}">${escapeHtml(`${label} (disp.: ${Number(item.quantidade) || 0})`)}</option>`;
     }).join("")}</optgroup>`);
   }
-  select.innerHTML = `<option value="">Selecione um item do estoque (AXIAGRO ou Rádios)...</option>${groups.join("")}`;
+  select.innerHTML = `<option value="">Selecione um item (GPS, AXIAGRO ou Rádios)...</option>${groups.join("")}`;
 }
 
 function addTermItemFromStock() {
@@ -1905,7 +1912,11 @@ function addTermItemFromStock() {
   const [kind, id] = rawVal.split("|");
   const qty = Math.max(1, Math.floor(Number($("#termStockPickerQty")?.value) || 1));
   let description = "";
-  if (kind === "axi") {
+  if (kind === "gps") {
+    const item = stored(GPS_EQUIPMENT_KEY, []).find(entry => entry.id === id);
+    if (!item) return;
+    description = formatGpsTermDescription(item, true);
+  } else if (kind === "axi") {
     const item = findRecord("axiagroEstoque", id);
     if (!item) return;
     description = [item.equipamento, item.modelo && item.modelo !== "-" ? item.modelo : ""].filter(Boolean).join(" – ").toUpperCase();
@@ -1921,6 +1932,105 @@ function addTermItemFromStock() {
   }
   addTermItemRow(qty, description);
   if ($("#termStockPickerQty")) $("#termStockPickerQty").value = "1";
+}
+
+const DEFAULT_GPS_WAREHOUSE_OBSERVATION = "Os equipamentos GPS relacionados neste termo estão sendo entregues ao Almoxarifado para guarda e conservação, devendo permanecer armazenados em local seguro e devolvidos nas mesmas condições quando solicitados para a operação.";
+
+function formatGpsTermDescription(item, includeFleetStatus = true) {
+  const parts = [
+    String(item.tipoEquipamento || "EQUIPAMENTO GPS").toUpperCase(),
+    item.modelo ? String(item.modelo).toUpperCase() : "",
+    item.identificadorGps ? `ID GPS: ${item.identificadorGps}` : "",
+    includeFleetStatus && item.frota ? `FROTA ${item.frota}` : "",
+    includeFleetStatus && item.situacaoGps ? `[${String(item.situacaoGps).toUpperCase()}]` : "",
+    item.observacao ? `OBS: ${item.observacao}` : ""
+  ].filter(Boolean);
+  return parts.join(" · ");
+}
+
+function buildGpsTermItems(filterMode = "Todos") {
+  const all = stored(GPS_EQUIPMENT_KEY, []);
+  let list = all;
+  if (filterMode === "Instalado") list = all.filter(item => item.situacaoGps === "Instalado");
+  else if (filterMode === "Estoque") list = all.filter(item => ["Em estoque", "Retirado"].includes(item.situacaoGps));
+  return list
+    .slice()
+    .sort((a, b) => String(a.tipoEquipamento || "").localeCompare(String(b.tipoEquipamento || ""), "pt-BR") || String(a.frota || "").localeCompare(String(b.frota || ""), "pt-BR", { numeric: true }) || String(a.identificadorGps || "").localeCompare(String(b.identificadorGps || ""), "pt-BR", { numeric: true }))
+    .map(item => ({ qty: 1, description: formatGpsTermDescription(item, true) }));
+}
+
+function loadGpsIntoTerm({ filterMode = "Todos", forWarehouse = false } = {}) {
+  const items = buildGpsTermItems(filterMode);
+  if (!items.length) return toast(filterMode === "Estoque" ? "Nenhum GPS com situação “Em estoque” ou “Retirado”." : "Nenhum equipamento GPS cadastrado ainda.");
+  if (forWarehouse) {
+    $("#termTitle").value = "TERMO DE ENTREGA E GUARDA DE EQUIPAMENTOS GPS NO ALMOXARIFADO";
+    $("#termPickupLocation").value = "CONTROLE / GPS AGRÍCOLA";
+    $("#termDepartment").value = "AGRÍCOLA";
+    $("#termSector").value = "ALMOXARIFADO";
+    $("#termFleet").value = "";
+    $("#termDestination").value = "ALMOXARIFADO (GUARDA DE EQUIPAMENTOS GPS)";
+    $("#termUsageSector").value = "Almoxarifado · Guarda e Conservação";
+    $("#termObservation").value = DEFAULT_GPS_WAREHOUSE_OBSERVATION;
+  }
+  const list = $("#termItemsList");
+  if (list) {
+    list.innerHTML = "";
+    items.forEach(item => addTermItemRow(item.qty || 1, item.description || ""));
+  }
+  updateTermItemsCounter();
+  toast(forWarehouse ? `${items.length} equipamento(s) GPS carregado(s) para guarda no Almoxarifado.` : `${items.length} equipamento(s) GPS carregado(s) no termo.`);
+}
+
+function openGpsItemTerm(gpsId) {
+  const all = stored(GPS_EQUIPMENT_KEY, []);
+  const target = all.find(item => item.id === gpsId);
+  if (!target) return toast("Equipamento GPS não encontrado.");
+  const fleetKey = String(target.frota || "").trim();
+  const sameFleetItems = fleetKey ? all.filter(item => String(item.frota || "").trim() === fleetKey) : [target];
+  const fleetInfo = fleetKey ? (state.data?.modules?.frotasBusca || []).find(f => String(f.frota || "").trim() === fleetKey) : null;
+  const items = sameFleetItems
+    .slice()
+    .sort((a, b) => String(a.tipoEquipamento || "").localeCompare(String(b.tipoEquipamento || ""), "pt-BR"))
+    .map(item => ({ qty: 1, description: formatGpsTermDescription(item, false) }));
+  openHandoverTermDialog({
+    title: "TERMO DE ENTREGA DE EQUIPAMENTOS GPS",
+    pickupLocation: "CONTROLE / GPS AGRÍCOLA",
+    department: "AGRÍCOLA",
+    sector: (target.localTrabalho || "CCT").toUpperCase(),
+    fleet: fleetKey,
+    destination: (fleetInfo?.equipamento || "EQUIPAMENTO OPERACIONAL").toUpperCase(),
+    usageSector: target.localTrabalho || "CCT",
+    items
+  });
+}
+
+function openGpsEquipmentTerm() {
+  const installed = buildGpsTermItems("Instalado");
+  openHandoverTermDialog({
+    title: "TERMO DE ENTREGA DE EQUIPAMENTOS GPS",
+    pickupLocation: "CONTROLE / GPS AGRÍCOLA",
+    department: "AGRÍCOLA",
+    sector: "CCT",
+    fleet: "",
+    destination: "EQUIPAMENTO OPERACIONAL",
+    usageSector: "CCT",
+    items: installed.length ? [installed[0]] : [{ qty: 1, description: "" }]
+  });
+}
+
+function openGpsWarehouseTerm() {
+  const items = buildGpsTermItems("Todos");
+  openHandoverTermDialog({
+    title: "TERMO DE ENTREGA E GUARDA DE EQUIPAMENTOS GPS NO ALMOXARIFADO",
+    pickupLocation: "CONTROLE / GPS AGRÍCOLA",
+    department: "AGRÍCOLA",
+    sector: "ALMOXARIFADO",
+    fleet: "",
+    destination: "ALMOXARIFADO (GUARDA DE EQUIPAMENTOS GPS)",
+    usageSector: "Almoxarifado · Guarda e Conservação",
+    observation: DEFAULT_GPS_WAREHOUSE_OBSERVATION,
+    items: items.length ? items : [{ qty: 1, description: "" }]
+  });
 }
 
 function buildPhoneTermItems(filterStatus = "Todos", stockId = null) {
@@ -2555,6 +2665,9 @@ function bindViewEvents() {
   $$('[data-trailer-report]').forEach(button => button.addEventListener("click", () => openTrailerReportDialog()));
   $$('[data-term-axiagro-inst]').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); openAxiagroInstallationTerm(button.dataset.termAxiagroInst); }));
   $$('[data-term-phones-ti]').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); openAxiagroPhonesTiTerm(button.dataset.termPhonesTi); }));
+  $$('[data-term-gps-item]').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); openGpsItemTerm(button.dataset.termGpsItem); }));
+  $$('[data-term-gps-equip]').forEach(button => button.addEventListener("click", () => openGpsEquipmentTerm()));
+  $$('[data-term-gps-warehouse]').forEach(button => button.addEventListener("click", () => openGpsWarehouseTerm()));
   $$('[data-term-radio-inst]').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); openRadioInstallTerm(button.dataset.termRadioInst); }));
   $$('[data-term-radio-fleet]').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); openRadioFleetTerm(button.dataset.termRadioFleet); }));
   $$('[data-term-new]').forEach(button => button.addEventListener("click", () => {
@@ -3982,6 +4095,10 @@ function bindGlobalEvents() {
   $("#termLoadAllPhonesButton")?.addEventListener("click", () => loadPhonesIntoTerm({ filterStatus: "Todos", forTi: false }));
   $("#termLoadAvailPhonesButton")?.addEventListener("click", () => loadPhonesIntoTerm({ filterStatus: "Disponível", forTi: false }));
   $("#termLoadBrokenPhonesButton")?.addEventListener("click", () => loadPhonesIntoTerm({ filterStatus: "Quebrado", forTi: false }));
+  $("#termLoadGpsWarehouseButton")?.addEventListener("click", () => loadGpsIntoTerm({ filterMode: "Todos", forWarehouse: true }));
+  $("#termLoadAllGpsButton")?.addEventListener("click", () => loadGpsIntoTerm({ filterMode: "Todos", forWarehouse: false }));
+  $("#termLoadStockGpsButton")?.addEventListener("click", () => loadGpsIntoTerm({ filterMode: "Estoque", forWarehouse: false }));
+  $("#termLoadInstalledGpsButton")?.addEventListener("click", () => loadGpsIntoTerm({ filterMode: "Instalado", forWarehouse: false }));
   $("#termDeliveredBy")?.addEventListener("change", () => autofillTermEmployee("#termDeliveredBy", "#termDeliveredRole", "#termDeliveredBadge"));
   $("#termDeliveredBy")?.addEventListener("blur", () => autofillTermEmployee("#termDeliveredBy", "#termDeliveredRole", "#termDeliveredBadge"));
   $("#termReceivedBy")?.addEventListener("change", () => autofillTermEmployee("#termReceivedBy", "#termReceivedRole", "#termReceivedBadge"));
