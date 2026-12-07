@@ -49,7 +49,7 @@ const LABELS = {
   ,tipoEquipamento: "Equipamento GPS", identificadorGps: "Identificação GPS", localTrabalho: "Local de trabalho", situacaoGps: "Situação", dataInstalacao: "Data da instalação", quebradoAguardando: "Quebrado / aguardando aprovação"
 };
 
-const state = { data: null, baseModules: null, pendingCloudRender: false, checklistStage: null, route: "dashboard", query: "", status: "Todos", company: "Todas", page: 1, pageSize: 25, sortBy: "", sortDir: "asc", selected: null, rawSheet: null, viewMode: "table", documentFilter: "Todos", documentView: "cards", axiagroTab: "instalacoes", axiagroFilter: "Todos", axiagroFront: "Todas", selectedAxiagroInstallation: null, axiagroPhoneStockId: null, axiagroPhoneFilter: "Todos", axiagroPhoneModelFilter: "Todos", employeeLocation: "Todos", employeeView: "locations", selectedTeam: null, teamQuery: "", teamStatus: "Todas", gpsTypeFilter: "Todos", purchaseOrderFilter: "Todos", radioTab: "controle", radioFilter: "Todos", notificationTab: "others", activityUser: "Todos", activityModule: "Todos", activityAction: "Todas", curvaSTab: "programacao", curvaSModule: "Todos", curvaSActivity: "Todas", curvaSFilter: "Todos", powerBiForecasts: null };
+const state = { data: null, baseModules: null, pendingCloudRender: false, checklistStage: null, route: "dashboard", query: "", status: "Todos", company: "Todas", page: 1, pageSize: 25, sortBy: "", sortDir: "asc", selected: null, rawSheet: null, viewMode: "table", documentFilter: "Todos", documentView: "cards", axiagroTab: "instalacoes", axiagroFilter: "Todos", axiagroFront: "Todas", selectedAxiagroInstallation: null, axiagroPhoneStockId: null, axiagroPhoneFilter: "Todos", axiagroPhoneModelFilter: "Todos", employeeLocation: "Todos", employeeView: "locations", selectedTeam: null, teamQuery: "", teamStatus: "Todas", gpsTab: "estoque", gpsTypeFilter: "Todos", gpsStatusFilter: "Todos", purchaseOrderFilter: "Todos", radioTab: "controle", radioFilter: "Todos", notificationTab: "others", activityUser: "Todos", activityModule: "Todos", activityAction: "Todas", curvaSTab: "programacao", curvaSModule: "Todos", curvaSActivity: "Todas", curvaSFilter: "Todos", powerBiForecasts: null };
 const PATCH_KEY = "entressafra-v1-patches";
 const NEW_KEY = "entressafra-v1-new";
 const DELETE_KEY = "entressafra-v1-deleted";
@@ -64,6 +64,10 @@ const DELETED_AXIAGRO_PHONES_KEY = "entressafra-v1-deleted-axiagro-phones";
 const AXIAGRO_STOCK_MIGRATION_KEY = "entressafra-v1-axiagro-stock-migrated";
 const AXIAGRO_PHONE_SEED_KEY = "entressafra-v1-axiagro-phone-seeded";
 const GPS_EQUIPMENT_KEY = "entressafra-v1-gps-equipments";
+const DELETED_GPS_EQUIPMENT_KEY = "entressafra-v1-deleted-gps-equipments";
+const GPS_FLEETS_KEY = "entressafra-v1-gps-fleets";
+const DELETED_GPS_FLEETS_KEY = "entressafra-v1-deleted-gps-fleets";
+const GPS_INSTALLATIONS_KEY = "entressafra-v1-gps-installations";
 const AXIAGRO_PURCHASE_ORDERS_KEY = "entressafra-v1-axiagro-purchase-orders";
 const RADIO_STOCK_KEY = "entressafra-v1-radio-stock";
 const DELETED_RADIO_STOCK_KEY = "entressafra-v1-deleted-radio-stock";
@@ -1006,16 +1010,172 @@ function renderTacographs() {
   return `${pageHeading(MODULES.tacografos.title,MODULES.tacografos.description)}<div class="metrics"><article class="metric"><span class="label">Veículos monitorados</span><strong>${source.length}</strong><small>${withStatus} com situação informada · ${withoutStatus} sem cadastro</small></article><article class="metric danger"><span class="label">Vencidos</span><strong>${expired}</strong><small>precisam de aferição</small></article><article class="metric warning"><span class="label">Vencem em até 90 dias</span><strong>${upcoming}</strong><small>programar atendimento</small></article><article class="metric"><span class="label">Sem data de vencimento</span><strong>${review}</strong><small>confirmar cadastro</small></article></div><section class="panel truck-documents"><div class="panel-header"><div><h3>Frotas e aferições</h3><p>Edite os dados das frotas ou exclua equipamentos que não estão mais ativos.</p></div><button class="primary-button" data-tacograph-new>＋ Nova frota</button></div><div class="toolbar"><label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar frota, placa ou situação"></label><div class="document-filters">${["Todos","Vencidos","90 dias","Revisar","Válidos"].map(value=>`<button class="filter-chip ${state.documentFilter===value?'active':''}" data-document-filter="${value}">${value}</button>`).join('')}</div><span class="spacer"></span><span class="badge">${rows.length} veículos</span></div><div class="table-wrap"><table><thead><tr><th>Frota</th><th>Placa</th><th>Operação</th><th>Situação do tacógrafo</th><th>Data da aferição</th><th>Vencimento</th><th>Situação do prazo</th><th>Ações</th></tr></thead><tbody>${rows.map(row=>`<tr><td><strong>${escapeHtml(row.frota||'—')}</strong></td><td>${escapeHtml(row.placa||'—')}</td><td>${escapeHtml(row.operacao||'—')}</td><td>${isBlank(row.tacografo)?badge('Não cadastrado'):badge(row.tacografo)}</td><td>${formatValue(row.dataAfericao,'dataAfericao')}</td><td>${formatValue(row.vencimento,'vencimento')}</td><td>${badge(row._docStatus.label)}</td><td><div class="radio-inline-actions"><button class="secondary-button" data-tacograph-edit="${escapeHtml(row.id)}">Editar</button><button class="row-action remove-member" data-tacograph-delete="${escapeHtml(row.id)}" title="Excluir frota inativa" aria-label="Excluir frota">×</button></div></td></tr>`).join('')}</tbody></table></div>${!rows.length?`<div class="empty-state"><strong>Nenhum veículo encontrado</strong>Revise os filtros ou a pesquisa.</div>`:''}</section>`;
 }
 
+function isGpsAvailableInStock(item) {
+  return ["Em estoque", "No Almoxarifado", "Retirado"].includes(item?.situacaoGps);
+}
+
 function renderGpsMonitoring() {
-  const all=stored(GPS_EQUIPMENT_KEY,[]);
-  const query=slug(state.query);
-  const types=["Antena GPS","Capacete","Monitor","Volante elétrico"];
-  const rows=all.filter(item=>(state.gpsTypeFilter==="Todos"||item.tipoEquipamento===state.gpsTypeFilter)&&(!query||slug(`${item.identificadorGps} ${item.tipoEquipamento} ${item.frota} ${item.localTrabalho} ${item.modelo}`).includes(query)))
-    .sort((a,b)=>String(a.frota).localeCompare(String(b.frota),"pt-BR",{numeric:true})||String(a.tipoEquipamento).localeCompare(String(b.tipoEquipamento),"pt-BR"));
-  const installed=all.filter(item=>item.situacaoGps==="Instalado").length;
-  const inMaintenance=all.filter(item=>item.situacaoGps==="Em manutenção").length;
-  const fleetCount=new Set(all.filter(item=>item.frota).map(item=>String(item.frota))).size;
-  return `${pageHeading(MODULES.gpsMonitoramento.title,MODULES.gpsMonitoramento.description)}<div class="metrics"><article class="metric"><span class="label">Equipamentos cadastrados</span><strong>${all.length}</strong><small>identificadores GPS únicos</small></article><article class="metric"><span class="label">Instalados</span><strong>${installed}</strong><small>em ${fleetCount} frotas</small></article><article class="metric warning"><span class="label">Em manutenção</span><strong>${inMaintenance}</strong><small>aguardando retorno à operação</small></article><article class="metric"><span class="label">Tipos monitorados</span><strong>${new Set(all.map(item=>item.tipoEquipamento).filter(Boolean)).size}</strong><small>antena, capacete, monitor e volante</small></article></div><section class="panel"><div class="panel-header"><div><h3>Equipamentos e localização</h3><p>Um cadastro para cada identificador de GPS, associado à frota e ao local de trabalho.</p></div><div class="radio-inline-actions"><button class="secondary-button" data-term-gps-equip>🖨 Termo p/ Equipamento</button><button class="secondary-button" data-term-gps-warehouse>🏛 Termo p/ Almoxarifado</button><button class="primary-button" data-gps-new>＋ Cadastrar equipamento</button></div></div><div class="toolbar"><label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar ID, frota ou local"></label><div class="document-filters">${["Todos",...types].map(value=>`<button class="filter-chip ${state.gpsTypeFilter===value?'active':''}" data-gps-type="${escapeHtml(value)}">${escapeHtml(value)}</button>`).join("")}</div><span class="spacer"></span><span class="badge">${rows.length} de ${all.length} equipamentos</span></div><div class="table-wrap"><table><thead><tr><th>Equipamento</th><th>Identificação GPS</th><th>Frota</th><th>Local de trabalho</th><th>Situação</th><th>Instalado em</th><th>Observação</th><th>Ações</th></tr></thead><tbody>${rows.map(item=>`<tr><td><strong>${escapeHtml(item.tipoEquipamento||"—")}</strong>${item.modelo?`<small class="table-subline">${escapeHtml(item.modelo)}</small>`:""}</td><td><span class="asset-identifier"><small>ID GPS</small>${escapeHtml(item.identificadorGps||"—")}</span></td><td>${escapeHtml(item.frota||"—")}</td><td>${escapeHtml(item.localTrabalho||"—")}</td><td>${badge(item.situacaoGps||"Instalado")}</td><td>${formatValue(item.dataInstalacao,"dataInstalacao")}</td><td>${escapeHtml(item.observacao||"—")}</td><td><div class="radio-inline-actions"><button class="stock-quick-btn" data-term-gps-item="${escapeHtml(item.id)}" title="Gerar termo de entrega para este equipamento/frota">🖨 Termo</button><button class="row-action" data-gps-edit="${escapeHtml(item.id)}" title="Editar equipamento">✎</button></div></td></tr>`).join("")}</tbody></table></div>${!rows.length?`<div class="empty-state"><strong>${all.length?"Nenhum equipamento encontrado":"Nenhum GPS cadastrado ainda"}</strong>${all.length?"Ajuste a busca ou o filtro de equipamento.":"Cadastre antenas, capacetes, monitores e volantes elétricos com seus identificadores."}</div>`:""}</section>`;
+  const all = stored(GPS_EQUIPMENT_KEY, []);
+  const fleets = stored(GPS_FLEETS_KEY, []);
+  const installations = stored(GPS_INSTALLATIONS_KEY, []);
+  const query = slug(state.query);
+  const types = ["Antena GPS", "Capacete", "Monitor", "Volante elétrico"];
+
+  const inStock = all.filter(item => item.situacaoGps === "Em estoque" || item.situacaoGps === "Retirado").length;
+  const inWarehouse = all.filter(item => item.situacaoGps === "No Almoxarifado").length;
+  const installed = all.filter(item => item.situacaoGps === "Instalado").length;
+  const inMaintenance = all.filter(item => item.situacaoGps === "Em manutenção").length;
+  const broken = all.filter(item => slug(item.situacaoGps).includes("quebr")).length;
+  const installedByFleet = new Map();
+  all.filter(item => item.situacaoGps === "Instalado" && item.frota).forEach(item => {
+    const key = String(item.frota).trim();
+    const list = installedByFleet.get(key) || [];
+    list.push(item);
+    installedByFleet.set(key, list);
+  });
+  const activeInstallations = installations.filter(entry => entry.situacao === "Instalado");
+  const returnedInstallations = installations.filter(entry => entry.situacao !== "Instalado");
+  const isFleets = state.gpsTab === "frotas";
+  const isInstallations = state.gpsTab === "instalacoes";
+
+  let tabBody = "";
+  if (isFleets) {
+    const rows = fleets
+      .filter(f => !query || slug(`${f.frota} ${f.descricao} ${f.modelo} ${f.localTrabalho} ${f.observacao} ${(installedByFleet.get(String(f.frota).trim()) || []).map(i => `${i.tipoEquipamento} ${i.identificadorGps}`).join(" ")}`).includes(query))
+      .sort((a, b) => String(a.frota || "").localeCompare(String(b.frota || ""), "pt-BR", { numeric: true }));
+    tabBody = `<div class="toolbar">
+      <label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar frota, equipamento, local ou ID GPS..."></label>
+      <div class="spacer"></div>
+      <button class="secondary-button" data-term-gps-equip>🖨 Termo p/ Equipamento</button>
+      <button class="secondary-button" data-gps-fleet-new>＋ Cadastrar frota</button>
+      <button class="primary-button" data-gps-install>＋ Instalar do estoque</button>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>Frota</th><th>Equipamento / Modelo</th><th>Frente / Local</th><th>Equipamentos GPS instalados</th><th>Situação</th><th>Observação</th><th>Ações</th></tr></thead><tbody>
+      ${rows.length ? rows.map(fleet => {
+        const key = String(fleet.frota || "").trim();
+        const items = installedByFleet.get(key) || [];
+        const itemsHtml = items.length
+          ? `<div class="axiagro-filters">${items.map(i => `<span class="asset-identifier"><small>${escapeHtml(i.tipoEquipamento)}</small>${escapeHtml(i.identificadorGps || "—")}</span>`).join("")}</div>`
+          : `<span class="badge">Sem GPS instalado</span>`;
+        return `<tr>
+          <td><strong>${escapeHtml(fleet.frota || "—")}</strong></td>
+          <td><strong>${escapeHtml(fleet.descricao || "—")}</strong>${fleet.modelo ? `<small class="table-subline">${escapeHtml(fleet.modelo)}</small>` : ""}</td>
+          <td>${escapeHtml(fleet.localTrabalho || "—")}</td>
+          <td>${itemsHtml}</td>
+          <td>${items.length ? `<span class="badge done">${items.length} instalado${items.length === 1 ? "" : "s"}</span>` : `<span class="badge pending">Aguardando GPS</span>`}</td>
+          <td><span class="cell-truncate" title="${escapeHtml(fleet.observacao)}">${escapeHtml(fleet.observacao || "—")}</span></td>
+          <td><div class="radio-inline-actions">
+            <button class="stock-quick-btn primary" data-gps-install-fleet="${escapeHtml(key)}" title="Instalar equipamento do estoque nesta frota">Instalar GPS</button>
+            <button class="stock-quick-btn" data-term-gps-fleet="${escapeHtml(key)}" title="Gerar termo de entrega desta frota">🖨 Termo</button>
+            <button class="row-action" data-gps-fleet-edit="${escapeHtml(fleet.id)}" title="Editar frota">✎</button>
+            <button class="row-action remove-member" data-gps-fleet-delete="${escapeHtml(fleet.id)}" title="Excluir frota">×</button>
+          </div></td>
+        </tr>`;
+      }).join("") : `<tr><td colspan="7"><div class="empty-state"><strong>${fleets.length ? "Nenhuma frota encontrada" : "Nenhuma frota cadastrada para GPS ainda"}</strong>${fleets.length ? "Ajuste a busca acima." : "Cadastre somente as frotas que utilizam GPS para instalar os equipamentos diretamente do estoque."}${!fleets.length ? `<div class="radio-empty-actions"><button class="primary-button" data-gps-fleet-new>＋ Cadastrar primeira frota</button><button class="secondary-button" data-gps-install>＋ Instalar GPS do estoque</button></div>` : ""}</div></td></tr>`}
+    </tbody></table></div>
+    <div class="table-footer"><span>${rows.length} frota${rows.length === 1 ? "" : "s"} exibida${rows.length === 1 ? "" : "s"}</span><span>${installed} equipamento${installed === 1 ? "" : "s"} GPS em uso</span></div>`;
+  } else if (isInstallations) {
+    let rows = installations
+      .filter(entry => !query || slug(`${entry.frota} ${entry.tipoEquipamento} ${entry.modelo} ${entry.identificadorGps} ${entry.localTrabalho} ${entry.observacao} ${entry.returnNotes}`).includes(query))
+      .sort((a, b) => (Date.parse(b.updatedAt || b.installedAt || "") || 0) - (Date.parse(a.updatedAt || a.installedAt || "") || 0));
+    if (state.gpsStatusFilter === "Instalado") rows = rows.filter(e => e.situacao === "Instalado");
+    if (state.gpsStatusFilter === "Devolvido OK") rows = rows.filter(e => e.situacao !== "Instalado" && e.returnStatus === "Em estoque");
+    if (state.gpsStatusFilter === "No Almoxarifado") rows = rows.filter(e => e.situacao !== "Instalado" && e.returnStatus === "No Almoxarifado");
+    if (state.gpsStatusFilter === "Em manutenção") rows = rows.filter(e => e.situacao !== "Instalado" && e.returnStatus === "Em manutenção");
+    if (state.gpsStatusFilter === "Quebrado / aguardando") rows = rows.filter(e => e.situacao !== "Instalado" && slug(e.returnStatus).includes("quebr"));
+    tabBody = `<div class="toolbar">
+      <label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar frota, equipamento, ID GPS ou local..."></label>
+      <div class="axiagro-filters">${["Todos", "Instalado", "Devolvido OK", "No Almoxarifado", "Em manutenção", "Quebrado / aguardando"].map(v => `<button class="filter-chip ${state.gpsStatusFilter === v ? "active" : ""}" data-gps-status="${escapeHtml(v)}">${escapeHtml(v)}</button>`).join("")}</div>
+      <div class="spacer"></div>
+      <button class="secondary-button" data-term-gps-warehouse>🏛 Termo p/ Almoxarifado</button>
+      <button class="primary-button" data-gps-install>＋ Instalar do estoque</button>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>Frota</th><th>Equipamento GPS</th><th>Identificação GPS</th><th>Local de trabalho</th><th>Situação</th><th>Data</th><th>Ações</th></tr></thead><tbody>
+      ${rows.length ? rows.map(entry => {
+        const isInstalled = entry.situacao === "Instalado";
+        const dateLabel = isInstalled ? (entry.installedAt ? formatValue(entry.installedAt, "dataInstalacao") : "—") : (entry.returnedAt ? `Ret. ${new Date(entry.returnedAt).toLocaleDateString("pt-BR")}` : "—");
+        const statusBadge = isInstalled ? `<span class="badge done">Instalado</span>` : entry.returnStatus === "No Almoxarifado" ? `<span class="badge">No Almoxarifado</span>` : entry.returnStatus === "Em manutenção" ? `<span class="badge progress">Em manutenção</span>` : slug(entry.returnStatus).includes("quebr") ? `<span class="badge danger">Quebrado / aguard. aprovação</span>` : `<span class="badge done">Devolvido OK</span>`;
+        return `<tr>
+          <td><strong>${escapeHtml(entry.frota || "—")}</strong></td>
+          <td><strong>${escapeHtml(entry.tipoEquipamento || "GPS")}</strong>${entry.modelo ? `<small class="table-subline">${escapeHtml(entry.modelo)}</small>` : ""}</td>
+          <td><span class="asset-identifier"><small>ID GPS</small>${escapeHtml(entry.identificadorGps || "—")}</span></td>
+          <td>${escapeHtml(entry.localTrabalho || "—")}</td>
+          <td>${statusBadge}${entry.returnNotes ? `<small class="table-subline">${escapeHtml(entry.returnNotes)}</small>` : ""}</td>
+          <td>${escapeHtml(dateLabel)}</td>
+          <td><div class="radio-inline-actions"><button class="stock-quick-btn" data-term-gps-item="${escapeHtml(entry.equipmentId || "")}" data-term-gps-fleet="${escapeHtml(entry.frota || "")}" title="Gerar termo de entrega">🖨 Termo</button>${isInstalled ? `<button class="stock-quick-btn danger" data-gps-return-install="${escapeHtml(entry.id)}">Retirar / Devolver</button>` : ""}</div></td>
+        </tr>`;
+      }).join("") : `<tr><td colspan="7"><div class="empty-state"><strong>${installations.length ? "Nenhuma movimentação encontrada" : "Nenhuma instalação registrada a partir do estoque"}</strong>${installations.length ? "Ajuste a busca ou o filtro." : "Cadastre os equipamentos no Estoque de GPS e clique em “＋ Instalar do estoque” para vincular à frota destinada."}</div></td></tr>`}
+    </tbody></table></div>
+    <div class="table-footer"><span>${rows.length} movimentações exibidas</span><span>${activeInstallations.length} instalações ativas</span></div>`;
+  } else {
+    let rows = all.filter(item =>
+      (state.gpsTypeFilter === "Todos" || item.tipoEquipamento === state.gpsTypeFilter) &&
+      (!query || slug(`${item.identificadorGps} ${item.tipoEquipamento} ${item.frota} ${item.localTrabalho} ${item.modelo} ${item.situacaoGps} ${item.observacao}`).includes(query))
+    );
+    if (state.gpsStatusFilter === "Em estoque") rows = rows.filter(i => i.situacaoGps === "Em estoque" || i.situacaoGps === "Retirado");
+    if (state.gpsStatusFilter === "No Almoxarifado") rows = rows.filter(i => i.situacaoGps === "No Almoxarifado");
+    if (state.gpsStatusFilter === "Instalado") rows = rows.filter(i => i.situacaoGps === "Instalado");
+    if (state.gpsStatusFilter === "Em manutenção") rows = rows.filter(i => i.situacaoGps === "Em manutenção");
+    if (state.gpsStatusFilter === "Quebrado / aguardando") rows = rows.filter(i => slug(i.situacaoGps).includes("quebr"));
+    rows.sort((a, b) => {
+      const order = { "Em estoque": 0, "No Almoxarifado": 1, "Instalado": 2, "Em manutenção": 3 };
+      const diff = (order[a.situacaoGps] ?? 4) - (order[b.situacaoGps] ?? 4);
+      return diff !== 0 ? diff : String(a.tipoEquipamento || "").localeCompare(String(b.tipoEquipamento || ""), "pt-BR") || String(a.identificadorGps || "").localeCompare(String(b.identificadorGps || ""), "pt-BR", { numeric: true });
+    });
+    tabBody = `<div class="toolbar">
+      <label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar ID GPS, modelo, frota ou local..."></label>
+      <div class="document-filters">${["Todos", ...types].map(value => `<button class="filter-chip ${state.gpsTypeFilter === value ? "active" : ""}" data-gps-type="${escapeHtml(value)}">${escapeHtml(value)}</button>`).join("")}</div>
+      <div class="spacer"></div>
+      <button class="secondary-button" data-term-gps-warehouse>🏛 Termo p/ Almoxarifado</button>
+      <button class="secondary-button" data-gps-install>＋ Instalar em frota</button>
+      <button class="primary-button" data-gps-new>＋ Cadastrar no estoque</button>
+    </div>
+    <div class="toolbar" style="padding-top:0">
+      <div class="axiagro-filters">${[["Todos", all.length], ["Em estoque", inStock], ["No Almoxarifado", inWarehouse], ["Instalado", installed], ["Em manutenção", inMaintenance], ["Quebrado / aguardando", broken]].map(([val, cnt]) => `<button class="filter-chip ${state.gpsStatusFilter === val ? "active" : ""}" data-gps-status="${escapeHtml(val)}">${escapeHtml(val)} (${cnt})</button>`).join("")}</div>
+      <div class="spacer"></div>
+      <span class="badge">${rows.length} de ${all.length} equipamentos</span>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>Equipamento</th><th>Identificação GPS</th><th>Situação</th><th>Frota vinculada</th><th>Local atual</th><th>Data</th><th>Observação</th><th>Ações</th></tr></thead><tbody>
+      ${rows.length ? rows.map(item => {
+        const canInstall = isGpsAvailableInStock(item);
+        const isInstalled = item.situacaoGps === "Instalado";
+        const statusBadge = item.situacaoGps === "Em estoque" ? `<span class="badge done">Em estoque</span>` : item.situacaoGps === "No Almoxarifado" ? `<span class="badge">No Almoxarifado</span>` : isInstalled ? `<span class="badge progress">Instalado</span>` : item.situacaoGps === "Em manutenção" ? `<span class="badge pending">Em manutenção</span>` : slug(item.situacaoGps).includes("quebr") ? `<span class="badge danger">Quebrado / aguard.</span>` : badge(item.situacaoGps || "Em estoque");
+        return `<tr>
+          <td><strong>${escapeHtml(item.tipoEquipamento || "—")}</strong>${item.modelo ? `<small class="table-subline">${escapeHtml(item.modelo)}</small>` : ""}</td>
+          <td><span class="asset-identifier"><small>ID GPS</small>${escapeHtml(item.identificadorGps || "—")}</span></td>
+          <td>${statusBadge}</td>
+          <td>${item.frota ? `<strong>Frota ${escapeHtml(item.frota)}</strong>` : "—"}</td>
+          <td>${escapeHtml(item.localTrabalho || "—")}</td>
+          <td>${formatValue(item.dataInstalacao, "dataInstalacao")}</td>
+          <td><span class="cell-truncate" title="${escapeHtml(item.observacao)}">${escapeHtml(item.observacao || "—")}</span></td>
+          <td><div class="radio-inline-actions">
+            ${canInstall ? `<button class="stock-quick-btn primary" data-gps-install-item="${escapeHtml(item.id)}" title="Retirar do estoque e instalar em uma frota">Instalar</button>` : ""}
+            ${isInstalled ? `<button class="stock-quick-btn danger" data-gps-return-item="${escapeHtml(item.id)}" title="Retirar da frota e devolver ao estoque ou Almoxarifado">Retirar</button>` : ""}
+            <button class="stock-quick-btn" data-term-gps-item="${escapeHtml(item.id)}" title="Gerar termo de entrega">🖨 Termo</button>
+            <button class="row-action" data-gps-edit="${escapeHtml(item.id)}" title="Editar equipamento">✎</button>
+            <button class="row-action remove-member" data-gps-delete="${escapeHtml(item.id)}" title="Excluir equipamento">×</button>
+          </div></td>
+        </tr>`;
+      }).join("") : `<tr><td colspan="8"><div class="empty-state"><strong>${all.length ? "Nenhum equipamento encontrado" : "Estoque de GPS ainda vazio"}</strong>${all.length ? "Ajuste a busca ou os filtros acima." : "Cadastre antenas, capacetes, monitores e volantes elétricos no Estoque de GPS. Eles ficam disponíveis até serem instalados em uma frota."}${!all.length ? `<div class="radio-empty-actions"><button class="primary-button" data-gps-new>＋ Cadastrar primeiro equipamento GPS</button></div>` : ""}</div></td></tr>`}
+    </tbody></table></div>
+    <div class="table-footer"><span>${rows.length} equipamento${rows.length === 1 ? "" : "s"} exibido${rows.length === 1 ? "" : "s"}</span><span>${inStock} no estoque · ${inWarehouse} no Almoxarifado · ${installed} instalados</span></div>`;
+  }
+
+  return `${pageHeading(MODULES.gpsMonitoramento.title, "Mantenha os equipamentos GPS no estoque, cadastre apenas as frotas que utilizam GPS e controle as instalações, devoluções e guarda no Almoxarifado.")}
+    <div class="metrics">
+      <article class="metric"><span class="label">Disponível no estoque</span><strong>${inStock + inWarehouse}</strong><small>${inStock} no estoque · ${inWarehouse} no Almoxarifado</small></article>
+      <article class="metric"><span class="label">Instalados em frotas</span><strong>${installed}</strong><small>em ${installedByFleet.size} frota${installedByFleet.size === 1 ? "" : "s"} (${fleets.length} cadastrada${fleets.length === 1 ? "" : "s"})</small></article>
+      <article class="metric warning"><span class="label">Em manutenção</span><strong>${inMaintenance}</strong><small>aguardando retorno à operação</small></article>
+      <article class="metric ${broken ? "danger" : ""}"><span class="label">Quebrado / aguard. aprovação</span><strong>${broken}</strong><small>${all.length} equipamento${all.length === 1 ? "" : "s"} GPS no total</small></article>
+    </div>
+    <section class="panel axiagro-panel">
+      <div class="subnav axiagro-subnav">
+        <button class="${!isFleets && !isInstallations ? "active" : ""}" data-gps-tab="estoque"><span>▦</span><div><strong>Estoque de GPS</strong><small>${inStock} disp. · ${inWarehouse} almox. · ${inMaintenance} manut. · ${broken} quebr.</small></div></button>
+        <button class="${isFleets ? "active" : ""}" data-gps-tab="frotas"><span>⌖</span><div><strong>Frotas com GPS</strong><small>${fleets.length} cadastradas · ${installed} itens instalados</small></div></button>
+        <button class="${isInstallations ? "active" : ""}" data-gps-tab="instalacoes"><span>⌘</span><div><strong>Instalações e movimentações</strong><small>${activeInstallations.length} ativas · ${returnedInstallations.length} retiradas</small></div></button>
+      </div>
+      ${tabBody}
+    </section>`;
 }
 
 function renderAxiagroInstallations(stock) {
@@ -1952,7 +2112,7 @@ function buildGpsTermItems(filterMode = "Todos") {
   const all = stored(GPS_EQUIPMENT_KEY, []);
   let list = all;
   if (filterMode === "Instalado") list = all.filter(item => item.situacaoGps === "Instalado");
-  else if (filterMode === "Estoque") list = all.filter(item => ["Em estoque", "Retirado"].includes(item.situacaoGps));
+  else if (filterMode === "Estoque") list = all.filter(item => ["Em estoque", "No Almoxarifado", "Retirado"].includes(item.situacaoGps));
   return list
     .slice()
     .sort((a, b) => String(a.tipoEquipamento || "").localeCompare(String(b.tipoEquipamento || ""), "pt-BR") || String(a.frota || "").localeCompare(String(b.frota || ""), "pt-BR", { numeric: true }) || String(a.identificadorGps || "").localeCompare(String(b.identificadorGps || ""), "pt-BR", { numeric: true }))
@@ -2000,6 +2160,29 @@ function openGpsItemTerm(gpsId) {
     fleet: fleetKey,
     destination: (fleetInfo?.equipamento || "EQUIPAMENTO OPERACIONAL").toUpperCase(),
     usageSector: target.localTrabalho || "CCT",
+    items
+  });
+}
+
+function openGpsFleetTerm(frota) {
+  const fleetKey = String(frota || "").trim();
+  const all = stored(GPS_EQUIPMENT_KEY, []);
+  const fleetRec = stored(GPS_FLEETS_KEY, []).find(f => String(f.frota || "").trim() === fleetKey);
+  const fleetInfo = (state.data?.modules?.frotasBusca || []).find(f => String(f.frota || "").trim() === fleetKey);
+  const installed = all
+    .filter(item => item.situacaoGps === "Instalado" && String(item.frota || "").trim() === fleetKey)
+    .sort((a, b) => String(a.tipoEquipamento || "").localeCompare(String(b.tipoEquipamento || ""), "pt-BR"));
+  const items = installed.length
+    ? installed.map(item => ({ qty: 1, description: formatGpsTermDescription(item, false) }))
+    : [{ qty: 1, description: "" }];
+  openHandoverTermDialog({
+    title: "TERMO DE ENTREGA DE EQUIPAMENTOS GPS",
+    pickupLocation: "CONTROLE / GPS AGRÍCOLA",
+    department: "AGRÍCOLA",
+    sector: (fleetRec?.localTrabalho || "CCT").toUpperCase(),
+    fleet: fleetKey,
+    destination: (fleetRec?.descricao || fleetInfo?.equipamento || "EQUIPAMENTO OPERACIONAL").toUpperCase(),
+    usageSector: fleetRec?.localTrabalho || "CCT",
     items
   });
 }
@@ -2484,9 +2667,9 @@ function renderProgressInsights(route){
   let labels = { done: "Concluído / instalado", progress: "Em andamento", pending: "Atenção necessária", unknown: "Sem informação", centerSub: "andamento", badgeSuffix: "concluído / instalado", summarySuffix: "registros concluídos ou instalados" };
   const source=state.data.modules[route]||[];
   if(route==="gpsMonitoramento"){
-    rows=stored(GPS_EQUIPMENT_KEY,[]); title="Instalação e situação dos equipamentos GPS";
-    bucketFor=row=>({"Instalado":"done","Em manutenção":"progress","Em estoque":"pending","Retirado":"pending"}[row.situacaoGps]||"unknown");
-    labels = { done: "Instalados", progress: "Em manutenção", pending: "Em estoque / retirados", unknown: "Sem informação", centerSub: "instalados", badgeSuffix: "instalados", summarySuffix: "equipamentos GPS instalados" };
+    rows=stored(GPS_EQUIPMENT_KEY,[]); title="Distribuição do estoque e instalações GPS";
+    bucketFor=row=>row.situacaoGps==="Instalado"?"done":["Em estoque","No Almoxarifado","Retirado"].includes(row.situacaoGps)?"progress":["Em manutenção","Quebrado / aguardando aprovação"].includes(row.situacaoGps)?"pending":"unknown";
+    labels = { done: "Instalados em frotas", progress: "Disponíveis (Estoque / Almox.)", pending: "Manutenção / Quebrados", unknown: "Sem informação", centerSub: "instalados", badgeSuffix: "instalados", summarySuffix: "equipamentos GPS instalados em frotas" };
   }else if(route==="tacografos"){
     rows=state.data.modules.caminhoesInfo||[]; title="Aferição e vencimentos da frota";
     bucketFor=row=>({"Vencidos":"pending","90 dias":"progress","Válidos":"done","Revisar":"unknown"}[truckDocumentStatus(row).key]||"unknown");
@@ -2576,7 +2759,18 @@ function bindViewEvents() {
   $$('[data-tacograph-delete]').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); deleteTacograph(button.dataset.tacographDelete); }));
   $$("[data-gps-new]").forEach(button=>button.addEventListener("click",()=>openGpsDialog()));
   $$("[data-gps-edit]").forEach(button=>button.addEventListener("click",()=>openGpsDialog(button.dataset.gpsEdit)));
+  $$("[data-gps-delete]").forEach(button=>button.addEventListener("click",()=>deleteGpsEquipment(button.dataset.gpsDelete)));
+  $$("[data-gps-tab]").forEach(button=>button.addEventListener("click",()=>{state.gpsTab=button.dataset.gpsTab;state.gpsStatusFilter="Todos";state.gpsTypeFilter="Todos";state.query="";render();}));
   $$('[data-gps-type]').forEach(button=>button.addEventListener("click",()=>{state.gpsTypeFilter=button.dataset.gpsType;render();}));
+  $$('[data-gps-status]').forEach(button=>button.addEventListener("click",()=>{state.gpsStatusFilter=button.dataset.gpsStatus;render();}));
+  $$('[data-gps-fleet-new]').forEach(button=>button.addEventListener("click",()=>openGpsFleetDialog()));
+  $$('[data-gps-fleet-edit]').forEach(button=>button.addEventListener("click",()=>openGpsFleetDialog(button.dataset.gpsFleetEdit)));
+  $$('[data-gps-fleet-delete]').forEach(button=>button.addEventListener("click",()=>deleteGpsFleet(button.dataset.gpsFleetDelete)));
+  $$('[data-gps-install]').forEach(button=>button.addEventListener("click",()=>openGpsInstallDialog()));
+  $$('[data-gps-install-item]').forEach(button=>button.addEventListener("click",()=>openGpsInstallDialog({equipmentId:button.dataset.gpsInstallItem})));
+  $$('[data-gps-install-fleet]').forEach(button=>button.addEventListener("click",()=>openGpsInstallDialog({frota:button.dataset.gpsInstallFleet})));
+  $$('[data-gps-return-item]').forEach(button=>button.addEventListener("click",()=>openGpsReturnDialog({equipmentId:button.dataset.gpsReturnItem})));
+  $$('[data-gps-return-install]').forEach(button=>button.addEventListener("click",()=>openGpsReturnDialog({installationId:button.dataset.gpsReturnInstall})));
   $$('[data-purchase-new]').forEach(button=>button.addEventListener("click",event=>{event.stopPropagation();openPurchaseOrderDialog(null,button.dataset.purchaseNew||null);}));
   $$('[data-purchase-edit]').forEach(button=>button.addEventListener("click",()=>openPurchaseOrderDialog(button.dataset.purchaseEdit)));
   $$('[data-purchase-filter]').forEach(button=>button.addEventListener("click",()=>{state.purchaseOrderFilter=button.dataset.purchaseFilter;render();}));
@@ -2665,7 +2859,8 @@ function bindViewEvents() {
   $$('[data-trailer-report]').forEach(button => button.addEventListener("click", () => openTrailerReportDialog()));
   $$('[data-term-axiagro-inst]').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); openAxiagroInstallationTerm(button.dataset.termAxiagroInst); }));
   $$('[data-term-phones-ti]').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); openAxiagroPhonesTiTerm(button.dataset.termPhonesTi); }));
-  $$('[data-term-gps-item]').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); openGpsItemTerm(button.dataset.termGpsItem); }));
+  $$('[data-term-gps-item]').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); if (button.dataset.termGpsItem) openGpsItemTerm(button.dataset.termGpsItem); else if (button.dataset.termGpsFleet) openGpsFleetTerm(button.dataset.termGpsFleet); }));
+  $$('[data-term-gps-fleet]:not([data-term-gps-item])').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); openGpsFleetTerm(button.dataset.termGpsFleet); }));
   $$('[data-term-gps-equip]').forEach(button => button.addEventListener("click", () => openGpsEquipmentTerm()));
   $$('[data-term-gps-warehouse]').forEach(button => button.addEventListener("click", () => openGpsWarehouseTerm()));
   $$('[data-term-radio-inst]').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); openRadioInstallTerm(button.dataset.termRadioInst); }));
@@ -2772,37 +2967,388 @@ function updatePurchaseOrderStatus(orderId,nextStatus){
   toast(nextStatus==="Recebido"?`${order.quantity} unidade(s) recebida(s) e adicionada(s) ao estoque.`:`Andamento atualizado: ${nextStatus}.`);render();
 }
 
-function openGpsDialog(id=null){
-  const records=stored(GPS_EQUIPMENT_KEY,[]); const record=records.find(item=>item.id===id)||{}; const form=$("#gpsEquipmentForm");
-  form.reset(); form.dataset.gpsId=id||"";
-  const fleets=state.data.modules.frotasBusca||[]; const list=$("#gpsFleetOptions");
-  list.innerHTML=fleets.map(item=>`<option value="${escapeHtml(item.frota)}">${escapeHtml(`${item.equipamento||"Equipamento"} · ${item.empresa||""} · ${item.placa||item.chassi||""}`)}</option>`).join("");
-  $("#gpsEquipmentType").value=record.tipoEquipamento||"Antena GPS";
-  $("#gpsEquipmentIdentifier").value=record.identificadorGps||"";
-  $("#gpsEquipmentModel").value=record.modelo||"";
-  $("#gpsFleet").value=record.frota||"";
-  $("#gpsWorkLocation").value=record.localTrabalho||"";
-  $("#gpsEquipmentStatus").value=record.situacaoGps||"Instalado";
-  $("#gpsInstallDate").value=record.dataInstalacao?String(record.dataInstalacao).slice(0,10):"";
-  $("#gpsEquipmentNotes").value=record.observacao||"";
-  $("#gpsEquipmentDialogTitle").textContent=id?"Editar equipamento GPS":"Cadastrar equipamento GPS";
+function ensureGpsFleetExists(frota, localTrabalho = "") {
+  const fleetKey = String(frota || "").trim();
+  if (!fleetKey) return null;
+  const fleets = stored(GPS_FLEETS_KEY, []);
+  let existing = fleets.find(f => String(f.frota || "").trim() === fleetKey);
+  if (existing) {
+    if (localTrabalho && !existing.localTrabalho) {
+      existing.localTrabalho = localTrabalho;
+      existing.updatedAt = new Date().toISOString();
+      save(GPS_FLEETS_KEY, fleets);
+    }
+    return existing;
+  }
+  const info = (state.data?.modules?.frotasBusca || []).find(item => String(item.frota || "").trim() === fleetKey);
+  const now = new Date().toISOString();
+  existing = {
+    id: `gps-fleet-${crypto.randomUUID()}`,
+    frota: fleetKey,
+    descricao: info?.equipamento || "",
+    modelo: info?.modelo || "",
+    localTrabalho: localTrabalho || info?.departamento || "",
+    observacao: "",
+    createdAt: now,
+    updatedAt: now
+  };
+  fleets.push(existing);
+  save(GPS_FLEETS_KEY, fleets);
+  return existing;
+}
+
+function updateGpsEquipmentDialogFields() {
+  const status = $("#gpsEquipmentStatus")?.value || "Em estoque";
+  const isInstalled = status === "Instalado";
+  $("#gpsFleetField")?.classList.toggle("hidden", !isInstalled);
+  if ($("#gpsFleet")) $("#gpsFleet").required = isInstalled;
+  const locInput = $("#gpsWorkLocation");
+  if (locInput && !locInput.value.trim()) {
+    if (status === "No Almoxarifado") locInput.value = "Almoxarifado";
+    else if (status === "Em estoque") locInput.value = "Estoque / Base";
+  }
+}
+
+function openGpsDialog(id = null) {
+  const records = stored(GPS_EQUIPMENT_KEY, []);
+  const record = id ? records.find(item => item.id === id) : null;
+  if (id && !record) return;
+  const form = $("#gpsEquipmentForm");
+  form.reset();
+  form.dataset.gpsId = id || "";
+  const gpsFleets = stored(GPS_FLEETS_KEY, []);
+  const buscaFleets = state.data?.modules?.frotasBusca || [];
+  const seen = new Set();
+  const options = [];
+  gpsFleets.forEach(f => {
+    const k = String(f.frota || "").trim();
+    if (k && !seen.has(k)) { seen.add(k); options.push(`<option value="${escapeHtml(k)}">${escapeHtml(`Frota GPS · ${f.descricao || ""} ${f.localTrabalho || ""}`)}</option>`); }
+  });
+  buscaFleets.forEach(item => {
+    const k = String(item.frota || "").trim();
+    if (k && !seen.has(k)) { seen.add(k); options.push(`<option value="${escapeHtml(k)}">${escapeHtml(`${item.equipamento || "Equipamento"} · ${item.placa || item.chassi || ""}`)}</option>`); }
+  });
+  if ($("#gpsFleetOptions")) $("#gpsFleetOptions").innerHTML = options.join("");
+  $("#gpsEquipmentType").value = record?.tipoEquipamento || "Antena GPS";
+  $("#gpsEquipmentIdentifier").value = record?.identificadorGps || "";
+  $("#gpsEquipmentModel").value = record?.modelo || "";
+  const statusVal = record?.situacaoGps === "Retirado" ? "Em estoque" : (record?.situacaoGps || "Em estoque");
+  $("#gpsEquipmentStatus").value = statusVal;
+  $("#gpsFleet").value = statusVal === "Instalado" ? (record?.frota || "") : "";
+  $("#gpsWorkLocation").value = record?.localTrabalho || (statusVal === "No Almoxarifado" ? "Almoxarifado" : "Estoque / Base");
+  $("#gpsInstallDate").value = record?.dataInstalacao ? String(record.dataInstalacao).slice(0, 10) : "";
+  $("#gpsEquipmentNotes").value = record?.observacao || "";
+  $("#gpsEquipmentDialogTitle").textContent = id ? "Editar equipamento GPS" : "Cadastrar equipamento GPS no estoque";
+  $("#deleteGpsEquipmentButton")?.classList.toggle("hidden", !id);
+  updateGpsEquipmentDialogFields();
   $("#gpsEquipmentDialog").showModal();
 }
 
-function saveGpsEquipment(event){
+function saveGpsEquipment(event) {
   event.preventDefault();
-  const form=event.currentTarget; const id=form.dataset.gpsId||""; const values=Object.fromEntries(new FormData(form).entries());
-  values.frota=values.frota.trim(); values.identificadorGps=values.identificadorGps.trim(); values.localTrabalho=values.localTrabalho.trim();
-  const records=stored(GPS_EQUIPMENT_KEY,[]);
-  const duplicate=records.find(item=>slug(item.identificadorGps)===slug(values.identificadorGps)&&item.id!==id);
-  if(duplicate)return toast("Esse identificador GPS já está cadastrado. Confira o número antes de salvar.");
-  const fleetList=state.data.modules.frotasBusca||[];
-  if(fleetList.length&&!fleetList.some(item=>String(item.frota).trim()===values.frota))return toast("Selecione uma frota existente na Busca Frota.");
-  const now=new Date().toISOString();
+  const form = event.currentTarget;
+  const id = form.dataset.gpsId || "";
+  const values = Object.fromEntries(new FormData(form).entries());
+  values.identificadorGps = String(values.identificadorGps || "").trim();
+  values.modelo = String(values.modelo || "").trim();
+  values.localTrabalho = String(values.localTrabalho || "").trim();
+  values.observacao = String(values.observacao || "").trim();
+  values.situacaoGps = values.situacaoGps || "Em estoque";
+  values.frota = values.situacaoGps === "Instalado" ? String(values.frota || "").trim() : "";
+  if (!values.identificadorGps) return toast("Informe a identificação / nº de série do GPS.");
+  if (values.situacaoGps === "Instalado" && !values.frota) return toast("Informe a frota quando a situação for Instalado.");
+  const records = stored(GPS_EQUIPMENT_KEY, []);
+  const duplicate = records.find(item => slug(item.identificadorGps) === slug(values.identificadorGps) && item.id !== id);
+  if (duplicate) return toast("Esse identificador GPS já está cadastrado. Confira o número antes de salvar.");
+  const now = new Date().toISOString();
+  if (values.situacaoGps === "Instalado" && values.frota) ensureGpsFleetExists(values.frota, values.localTrabalho);
   let record;
-  if(id){record=records.find(item=>item.id===id);if(!record)return toast("O cadastro GPS não foi encontrado.");const changes=Object.entries(values).filter(([field,next])=>String(record[field]??"")!==String(next??"")).map(([field,next])=>({field,before:String(record[field]??""),after:String(next??"")}));Object.assign(record,values,{updatedAt:now});audit("Edição","gpsMonitoramento",record,`Equipamento ${record.tipoEquipamento} · ID ${record.identificadorGps}`,changes);}
-  else{record={id:`gps-${crypto.randomUUID()}`,...values,createdAt:now,updatedAt:now};records.push(record);audit("Inclusão","gpsMonitoramento",record,`Equipamento ${record.tipoEquipamento} · ID ${record.identificadorGps}`,Object.entries(values).filter(([,value])=>value).map(([field,value])=>({field,before:"",after:String(value)})));}
-  save(GPS_EQUIPMENT_KEY,records); $("#gpsEquipmentDialog").close(); toast(id?"Equipamento GPS atualizado.":"Equipamento GPS cadastrado."); render();
+  if (id) {
+    record = records.find(item => item.id === id);
+    if (!record) return toast("O cadastro GPS não foi encontrado.");
+    const changes = Object.entries(values).filter(([field, next]) => String(record[field] ?? "") !== String(next ?? "")).map(([field, next]) => ({ field, before: String(record[field] ?? ""), after: String(next ?? "") }));
+    Object.assign(record, values, { updatedAt: now });
+    audit("Edição", "gpsMonitoramento", record, `Equipamento ${record.tipoEquipamento} · ID ${record.identificadorGps} (${record.situacaoGps})`, changes);
+  } else {
+    record = { id: `gps-${crypto.randomUUID()}`, ...values, createdAt: now, updatedAt: now };
+    records.push(record);
+    audit("Inclusão", "gpsMonitoramento", record, `Equipamento ${record.tipoEquipamento} · ID ${record.identificadorGps} (${record.situacaoGps})`, Object.entries(values).filter(([, value]) => value).map(([field, value]) => ({ field, before: "", after: String(value) })));
+  }
+  save(GPS_EQUIPMENT_KEY, records);
+  $("#gpsEquipmentDialog").close();
+  toast(id ? "Equipamento GPS atualizado." : "Equipamento GPS cadastrado no estoque.");
+  render();
+}
+
+function deleteGpsEquipment(id) {
+  if (!id) return;
+  const records = stored(GPS_EQUIPMENT_KEY, []);
+  const target = records.find(item => item.id === id);
+  if (!target) return;
+  if (!confirm(`Excluir o equipamento ${target.tipoEquipamento} · ID ${target.identificadorGps} do controle de GPS?`)) return;
+  const deleted = stored(DELETED_GPS_EQUIPMENT_KEY, []);
+  if (!deleted.includes(id)) deleted.push(id);
+  save(DELETED_GPS_EQUIPMENT_KEY, deleted);
+  save(GPS_EQUIPMENT_KEY, records.filter(item => item.id !== id));
+  audit("Exclusão", "gpsMonitoramento", target, `${target.tipoEquipamento} · ID ${target.identificadorGps} excluído`);
+  if ($("#gpsEquipmentDialog")?.open) $("#gpsEquipmentDialog").close();
+  toast(`Equipamento GPS ${target.identificadorGps} excluído.`);
+  render();
+}
+
+function autofillGpsFleetDetails() {
+  const fleetKey = String($("#gpsFleetCode")?.value || "").trim();
+  if (!fleetKey) return;
+  const info = (state.data?.modules?.frotasBusca || []).find(item => String(item.frota || "").trim() === fleetKey);
+  if (!info) return;
+  if ($("#gpsFleetDesc") && !$("#gpsFleetDesc").value.trim() && info.equipamento) $("#gpsFleetDesc").value = info.equipamento;
+  if ($("#gpsFleetModel") && !$("#gpsFleetModel").value.trim() && info.modelo) $("#gpsFleetModel").value = info.modelo;
+  if ($("#gpsFleetLocation") && !$("#gpsFleetLocation").value.trim() && info.departamento) $("#gpsFleetLocation").value = info.departamento;
+}
+
+function openGpsFleetDialog(id = null) {
+  const fleets = stored(GPS_FLEETS_KEY, []);
+  const fleet = id ? fleets.find(f => f.id === id) : null;
+  if (id && !fleet) return;
+  const form = $("#gpsFleetForm");
+  form.reset();
+  form.dataset.fleetId = id || "";
+  const list = $("#gpsFleetBuscaOptions");
+  if (list) {
+    list.innerHTML = (state.data?.modules?.frotasBusca || [])
+      .map(item => `<option value="${escapeHtml(item.frota)}">${escapeHtml(`${item.equipamento || "Equipamento"} · ${item.modelo || ""} · ${item.placa || item.chassi || ""}`)}</option>`)
+      .join("");
+  }
+  $("#gpsFleetCode").value = fleet?.frota || "";
+  $("#gpsFleetDesc").value = fleet?.descricao || "";
+  $("#gpsFleetModel").value = fleet?.modelo || "";
+  $("#gpsFleetLocation").value = fleet?.localTrabalho || "";
+  $("#gpsFleetNotes").value = fleet?.observacao || "";
+  $("#gpsFleetDialogTitle").textContent = id ? `Editar frota GPS · ${fleet.frota}` : "Cadastrar frota para GPS";
+  $("#deleteGpsFleetButton")?.classList.toggle("hidden", !id);
+  $("#gpsFleetDialog").showModal();
+}
+
+function saveGpsFleet(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const id = form.dataset.fleetId || "";
+  const values = Object.fromEntries(new FormData(form).entries());
+  const frota = String(values.frota || "").trim();
+  if (!frota) return toast("Informe o número da frota.");
+  const fleets = stored(GPS_FLEETS_KEY, []);
+  const duplicate = fleets.find(f => String(f.frota || "").trim() === frota && f.id !== id);
+  if (duplicate) return toast(`A frota ${frota} já está cadastrada nas frotas com GPS.`);
+  const now = new Date().toISOString();
+  const payload = {
+    frota,
+    descricao: String(values.descricao || "").trim(),
+    modelo: String(values.modelo || "").trim(),
+    localTrabalho: String(values.localTrabalho || "").trim(),
+    observacao: String(values.observacao || "").trim(),
+    updatedAt: now
+  };
+  if (id) {
+    const existing = fleets.find(f => f.id === id);
+    if (!existing) return toast("Frota não encontrada.");
+    const oldFleet = String(existing.frota || "").trim();
+    Object.assign(existing, payload);
+    if (oldFleet && oldFleet !== frota) {
+      const eq = stored(GPS_EQUIPMENT_KEY, []);
+      let changed = false;
+      eq.forEach(item => { if (item.situacaoGps === "Instalado" && String(item.frota || "").trim() === oldFleet) { item.frota = frota; item.updatedAt = now; changed = true; } });
+      if (changed) save(GPS_EQUIPMENT_KEY, eq);
+    }
+    audit("Edição", "gpsMonitoramento", { id: existing.id, frota }, `Frota GPS ${frota} atualizada`);
+  } else {
+    const created = { id: `gps-fleet-${crypto.randomUUID()}`, ...payload, createdAt: now };
+    fleets.push(created);
+    audit("Inclusão", "gpsMonitoramento", { id: created.id, frota }, `Frota ${frota} cadastrada para GPS`);
+  }
+  save(GPS_FLEETS_KEY, fleets);
+  $("#gpsFleetDialog").close();
+  toast(id ? `Frota ${frota} atualizada.` : `Frota ${frota} cadastrada para GPS.`);
+  render();
+}
+
+function deleteGpsFleet(id) {
+  if (!id) return;
+  const fleets = stored(GPS_FLEETS_KEY, []);
+  const target = fleets.find(f => f.id === id);
+  if (!target) return;
+  const fleetKey = String(target.frota || "").trim();
+  const eq = stored(GPS_EQUIPMENT_KEY, []);
+  const installed = eq.filter(item => item.situacaoGps === "Instalado" && String(item.frota || "").trim() === fleetKey);
+  const extra = installed.length ? `\n\nOs ${installed.length} equipamento(s) GPS instalado(s) nesta frota voltarão automaticamente para o Estoque de GPS.` : "";
+  if (!confirm(`Excluir a frota ${fleetKey} da lista de Frotas com GPS?${extra}`)) return;
+  const now = new Date().toISOString();
+  if (installed.length) {
+    installed.forEach(item => { item.situacaoGps = "Em estoque"; item.frota = ""; item.localTrabalho = "Estoque / Base"; item.updatedAt = now; });
+    save(GPS_EQUIPMENT_KEY, eq);
+    const installs = stored(GPS_INSTALLATIONS_KEY, []);
+    let instChanged = false;
+    installs.forEach(entry => {
+      if (entry.situacao === "Instalado" && String(entry.frota || "").trim() === fleetKey) {
+        entry.situacao = "Retirado"; entry.returnStatus = "Em estoque"; entry.returnNotes = "Frota removida do GPS"; entry.returnedAt = now; entry.updatedAt = now; instChanged = true;
+      }
+    });
+    if (instChanged) save(GPS_INSTALLATIONS_KEY, installs);
+  }
+  const deleted = stored(DELETED_GPS_FLEETS_KEY, []);
+  if (!deleted.includes(id)) deleted.push(id);
+  save(DELETED_GPS_FLEETS_KEY, deleted);
+  save(GPS_FLEETS_KEY, fleets.filter(f => f.id !== id));
+  audit("Exclusão", "gpsMonitoramento", { id, frota: fleetKey }, installed.length ? `Frota ${fleetKey} removida (${installed.length} GPS devolvido(s) ao estoque)` : `Frota ${fleetKey} removida`);
+  if ($("#gpsFleetDialog")?.open) $("#gpsFleetDialog").close();
+  toast(installed.length ? `Frota ${fleetKey} excluída e ${installed.length} GPS devolvido(s) ao estoque.` : `Frota ${fleetKey} excluída.`);
+  render();
+}
+
+function autofillGpsInstallFleet() {
+  const fleetKey = String($("#gpsInstallFleet")?.value || "").trim();
+  if (!fleetKey) return;
+  const gpsFleet = stored(GPS_FLEETS_KEY, []).find(f => String(f.frota || "").trim() === fleetKey);
+  const locInput = $("#gpsInstallLocation");
+  if (locInput && !locInput.value.trim() && gpsFleet?.localTrabalho) locInput.value = gpsFleet.localTrabalho;
+}
+
+function openGpsInstallDialog({ equipmentId = "", frota = "" } = {}) {
+  const available = stored(GPS_EQUIPMENT_KEY, []).filter(isGpsAvailableInStock);
+  if (!available.length) {
+    state.gpsTab = "estoque";
+    render();
+    toast("Não há equipamentos GPS disponíveis no estoque. Cadastre um equipamento no Estoque de GPS primeiro.", 4500);
+    return;
+  }
+  const form = $("#gpsInstallForm");
+  form.reset();
+  const select = $("#gpsInstallEquipment");
+  select.innerHTML = `<option value="">Selecione um equipamento GPS do estoque</option>${available.map(item =>
+    `<option value="${escapeHtml(item.id)}">${escapeHtml(`${item.tipoEquipamento}${item.modelo ? ` · ${item.modelo}` : ""} · ID ${item.identificadorGps} (${item.situacaoGps})`)}</option>`
+  ).join("")}`;
+  select.value = equipmentId && available.some(i => i.id === equipmentId) ? equipmentId : available[0].id;
+  const gpsFleets = stored(GPS_FLEETS_KEY, []);
+  const buscaFleets = state.data?.modules?.frotasBusca || [];
+  const seen = new Set();
+  const fleetOptions = [];
+  gpsFleets.forEach(f => {
+    const k = String(f.frota || "").trim();
+    if (k && !seen.has(k)) { seen.add(k); fleetOptions.push(`<option value="${escapeHtml(k)}">${escapeHtml(`Frota GPS · ${f.descricao || ""}${f.localTrabalho ? ` · ${f.localTrabalho}` : ""}`)}</option>`); }
+  });
+  buscaFleets.forEach(item => {
+    const k = String(item.frota || "").trim();
+    if (k && !seen.has(k)) { seen.add(k); fleetOptions.push(`<option value="${escapeHtml(k)}">${escapeHtml(`${item.equipamento || "Equipamento"} · ${item.placa || item.chassi || ""}`)}</option>`); }
+  });
+  if ($("#gpsInstallFleetOptions")) $("#gpsInstallFleetOptions").innerHTML = fleetOptions.join("");
+  const today = new Date();
+  today.setMinutes(today.getMinutes() - today.getTimezoneOffset());
+  $("#gpsInstallFleet").value = frota || "";
+  $("#gpsInstallLocation").value = "";
+  $("#gpsInstallAt").value = today.toISOString().slice(0, 10);
+  if (frota) autofillGpsInstallFleet();
+  $("#gpsInstallDialog").showModal();
+}
+
+function saveGpsInstall(event) {
+  event.preventDefault();
+  const values = Object.fromEntries(new FormData(event.currentTarget).entries());
+  const equipmentId = values.equipmentId;
+  const frota = String(values.frota || "").trim();
+  const localTrabalho = String(values.localTrabalho || "").trim();
+  const dataInstalacao = values.dataInstalacao || new Date().toISOString().slice(0, 10);
+  const observacao = String(values.observacao || "").trim();
+  if (!equipmentId) return toast("Selecione um equipamento GPS do estoque.");
+  if (!frota) return toast("Informe a frota destinada.");
+  const records = stored(GPS_EQUIPMENT_KEY, []);
+  const eq = records.find(item => item.id === equipmentId);
+  if (!eq || !isGpsAvailableInStock(eq)) return toast("Este equipamento GPS não está disponível no estoque.");
+  const now = new Date().toISOString();
+  eq.situacaoGps = "Instalado";
+  eq.frota = frota;
+  eq.localTrabalho = localTrabalho || eq.localTrabalho || "Campo";
+  eq.dataInstalacao = dataInstalacao;
+  if (observacao) eq.observacao = observacao;
+  eq.updatedAt = now;
+  save(GPS_EQUIPMENT_KEY, records);
+  ensureGpsFleetExists(frota, eq.localTrabalho);
+  const installs = stored(GPS_INSTALLATIONS_KEY, []);
+  installs.unshift({
+    id: `gps-inst-${crypto.randomUUID()}`,
+    equipmentId: eq.id,
+    tipoEquipamento: eq.tipoEquipamento,
+    modelo: eq.modelo || "",
+    identificadorGps: eq.identificadorGps,
+    frota,
+    localTrabalho: eq.localTrabalho,
+    situacao: "Instalado",
+    observacao,
+    installedAt: dataInstalacao,
+    createdAt: now,
+    updatedAt: now
+  });
+  save(GPS_INSTALLATIONS_KEY, installs);
+  audit("Movimentação", "gpsMonitoramento", eq, `${eq.tipoEquipamento} (ID ${eq.identificadorGps}) retirado do estoque e instalado na frota ${frota}`);
+  $("#gpsInstallDialog").close();
+  toast(`${eq.tipoEquipamento} (ID ${eq.identificadorGps}) instalado na frota ${frota}.`);
+  render();
+}
+
+function openGpsReturnDialog({ equipmentId = "", installationId = "" } = {}) {
+  const records = stored(GPS_EQUIPMENT_KEY, []);
+  const installs = stored(GPS_INSTALLATIONS_KEY, []);
+  let inst = installationId ? installs.find(e => e.id === installationId) : null;
+  let eq = equipmentId ? records.find(i => i.id === equipmentId) : (inst ? records.find(i => i.id === inst.equipmentId) : null);
+  if (!inst && eq) inst = installs.find(e => e.equipmentId === eq.id && e.situacao === "Instalado") || null;
+  if (!eq && !inst) return toast("Equipamento GPS não encontrado.");
+  const form = $("#gpsReturnForm");
+  form.reset();
+  form.dataset.equipmentId = eq?.id || inst?.equipmentId || "";
+  form.dataset.installationId = inst?.id || "";
+  const label = `${eq?.tipoEquipamento || inst?.tipoEquipamento || "GPS"} · ID ${eq?.identificadorGps || inst?.identificadorGps || "—"} · Frota ${eq?.frota || inst?.frota || "—"}`;
+  if ($("#gpsReturnDescription")) $("#gpsReturnDescription").textContent = label;
+  $("#gpsReturnDialog").showModal();
+}
+
+function confirmGpsReturn(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const equipmentId = form.dataset.equipmentId || "";
+  const installationId = form.dataset.installationId || "";
+  const values = Object.fromEntries(new FormData(form).entries());
+  const nextStatus = values.status || "Em estoque";
+  const notes = String(values.notes || "").trim();
+  const now = new Date().toISOString();
+  const locByStatus = {
+    "Em estoque": "Estoque / Base",
+    "No Almoxarifado": "Almoxarifado",
+    "Em manutenção": "Manutenção",
+    "Quebrado / aguardando aprovação": "Aguardando aprovação"
+  };
+  const records = stored(GPS_EQUIPMENT_KEY, []);
+  const eq = records.find(i => i.id === equipmentId);
+  const oldFleet = eq?.frota || "";
+  if (eq) {
+    eq.situacaoGps = nextStatus;
+    eq.frota = "";
+    eq.localTrabalho = locByStatus[nextStatus] || "Estoque / Base";
+    if (notes) eq.observacao = notes;
+    eq.updatedAt = now;
+    save(GPS_EQUIPMENT_KEY, records);
+  }
+  const installs = stored(GPS_INSTALLATIONS_KEY, []);
+  const inst = installs.find(e => e.id === installationId) || installs.find(e => e.equipmentId === equipmentId && e.situacao === "Instalado");
+  if (inst) {
+    inst.situacao = "Retirado";
+    inst.returnStatus = nextStatus;
+    inst.returnNotes = notes;
+    inst.returnedAt = now;
+    inst.updatedAt = now;
+    save(GPS_INSTALLATIONS_KEY, installs);
+  }
+  audit("Movimentação", "gpsMonitoramento", eq || { id: equipmentId, frota: oldFleet }, `${eq?.tipoEquipamento || "GPS"} (ID ${eq?.identificadorGps || ""}) retirado da frota ${oldFleet || inst?.frota || ""} → ${nextStatus}`);
+  $("#gpsReturnDialog").close();
+  toast(nextStatus === "No Almoxarifado" ? "Equipamento GPS retirado e movido para o Almoxarifado." : nextStatus === "Em estoque" ? "Equipamento GPS devolvido ao estoque disponível." : `Equipamento GPS movido para: ${nextStatus}.`);
+  render();
 }
 
 function autofillTacographFleetDetails() {
@@ -3838,7 +4384,7 @@ let pendingBackupImport = null;
 function isPlainObject(value) { return Boolean(value) && typeof value === "object" && !Array.isArray(value); }
 function normalizeBackupPayload(raw) {
   if (!isPlainObject(raw)) return null;
-  const recognized = ["patches", "additions", "deleted", "deletedTeams", "deletedRadioStock", "deletedAxiagroPhones", "teams", "axiagroInstallations", "installations", "axiagroPurchaseOrders", "purchaseOrders", "axiagroPhones", "gpsEquipment", "radioStock", "radioInstallations", "audit"];
+  const recognized = ["patches", "additions", "deleted", "deletedTeams", "deletedRadioStock", "deletedAxiagroPhones", "deletedGpsEquipment", "deletedGpsFleets", "teams", "axiagroInstallations", "installations", "axiagroPurchaseOrders", "purchaseOrders", "axiagroPhones", "gpsEquipment", "gpsFleets", "gpsInstallations", "radioStock", "radioInstallations", "audit"];
   if (!recognized.some(key => key in raw)) return null;
   const patches = isPlainObject(raw.patches) ? raw.patches : {};
   const additions = {};
@@ -3859,11 +4405,15 @@ function normalizeBackupPayload(raw) {
     deletedTeams: asIds(raw.deletedTeams),
     deletedRadioStock: asIds(raw.deletedRadioStock),
     deletedAxiagroPhones: asIds(raw.deletedAxiagroPhones),
+    deletedGpsEquipment: asIds(raw.deletedGpsEquipment),
+    deletedGpsFleets: asIds(raw.deletedGpsFleets),
     teams: asObjects(raw.teams),
     axiagroInstallations: asObjects(raw.axiagroInstallations ?? raw.installations),
     axiagroPurchaseOrders: asObjects(raw.axiagroPurchaseOrders ?? raw.purchaseOrders),
     axiagroPhones: asObjects(raw.axiagroPhones),
     gpsEquipment: asObjects(raw.gpsEquipment),
+    gpsFleets: asObjects(raw.gpsFleets),
+    gpsInstallations: asObjects(raw.gpsInstallations),
     radioStock: asObjects(raw.radioStock),
     radioInstallations: asObjects(raw.radioInstallations),
     audit: asObjects(raw.audit)
@@ -3892,7 +4442,7 @@ function mergeBackupById(current = [], incoming = [], deleted = new Set(), stamp
   return [...result.values()];
 }
 function backup() {
-  const payload = { version: 7, generatedAt: new Date().toISOString(), source: state.data.meta, patches: stored(PATCH_KEY, {}), additions: stored(NEW_KEY, {}), deleted: stored(DELETE_KEY, []), deletedTeams: stored(DELETED_TEAMS_KEY, []), deletedRadioStock: stored(DELETED_RADIO_STOCK_KEY, []), deletedAxiagroPhones: stored(DELETED_AXIAGRO_PHONES_KEY, []), teams: stored(TEAMS_KEY, []), axiagroInstallations: stored(AXIAGRO_INSTALLATIONS_KEY, []), axiagroPurchaseOrders: stored(AXIAGRO_PURCHASE_ORDERS_KEY, []), axiagroPhones: stored(AXIAGRO_PHONES_KEY, []), gpsEquipment: stored(GPS_EQUIPMENT_KEY, []), radioStock: stored(RADIO_STOCK_KEY, []), radioInstallations: stored(RADIO_INSTALLATIONS_KEY, []), audit: stored(AUDIT_KEY, []) };
+  const payload = { version: 8, generatedAt: new Date().toISOString(), source: state.data.meta, patches: stored(PATCH_KEY, {}), additions: stored(NEW_KEY, {}), deleted: stored(DELETE_KEY, []), deletedTeams: stored(DELETED_TEAMS_KEY, []), deletedRadioStock: stored(DELETED_RADIO_STOCK_KEY, []), deletedAxiagroPhones: stored(DELETED_AXIAGRO_PHONES_KEY, []), deletedGpsEquipment: stored(DELETED_GPS_EQUIPMENT_KEY, []), deletedGpsFleets: stored(DELETED_GPS_FLEETS_KEY, []), teams: stored(TEAMS_KEY, []), axiagroInstallations: stored(AXIAGRO_INSTALLATIONS_KEY, []), axiagroPurchaseOrders: stored(AXIAGRO_PURCHASE_ORDERS_KEY, []), axiagroPhones: stored(AXIAGRO_PHONES_KEY, []), gpsEquipment: stored(GPS_EQUIPMENT_KEY, []), gpsFleets: stored(GPS_FLEETS_KEY, []), gpsInstallations: stored(GPS_INSTALLATIONS_KEY, []), radioStock: stored(RADIO_STOCK_KEY, []), radioInstallations: stored(RADIO_INSTALLATIONS_KEY, []), audit: stored(AUDIT_KEY, []) };
   download(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }), `backup-entressafra-${new Date().toISOString().slice(0, 10)}.json`); toast("Backup dos dados gerado.");
 }
 function openBackupImport() {
@@ -3920,9 +4470,9 @@ async function handleBackupFile(event) {
       ["Instalações AXIAGRO", data.axiagroInstallations.length],
       ["Celulares AXIAGRO (MACs)", data.axiagroPhones.length],
       ["Pedidos AXIAGRO", data.axiagroPurchaseOrders.length],
-      ["Equipamentos GPS", data.gpsEquipment.length],
+      ["Equipamentos / frotas GPS", `${data.gpsEquipment.length} / ${data.gpsFleets.length}`],
       ["Estoque / inst. rádios", `${data.radioStock.length} / ${data.radioInstallations.length}`],
-      ["Exclusões registradas", data.deleted.length + data.deletedTeams.length + data.deletedRadioStock.length + data.deletedAxiagroPhones.length],
+      ["Exclusões registradas", data.deleted.length + data.deletedTeams.length + data.deletedRadioStock.length + data.deletedAxiagroPhones.length + data.deletedGpsEquipment.length + data.deletedGpsFleets.length],
       ["Eventos no histórico", data.audit.length]
     ].map(([label, count]) => `<div class="backup-stat"><span>${label}</span><strong>${count}</strong></div>`).join("");
     const mergeRadio = $("#importBackupForm input[name='importMode'][value='merge']");
@@ -3947,23 +4497,29 @@ async function confirmBackupImport(event) {
     const { fileName, data } = pendingBackupImport;
     const now = new Date().toISOString();
     const stampedIncomingPatches = stampImportedPatches(data.patches, now);
-    let nextPatches, nextAdditions, nextDeleted, nextDeletedTeams, nextDeletedRadioStock, nextDeletedAxiagroPhones, nextTeams, nextInstallations, nextPurchaseOrders, nextAxiagroPhones, nextGps, nextRadioStock, nextRadioInstallations, nextAudit;
+    let nextPatches, nextAdditions, nextDeleted, nextDeletedTeams, nextDeletedRadioStock, nextDeletedAxiagroPhones, nextDeletedGpsEquipment, nextDeletedGpsFleets, nextTeams, nextInstallations, nextPurchaseOrders, nextAxiagroPhones, nextGps, nextGpsFleets, nextGpsInstallations, nextRadioStock, nextRadioInstallations, nextAudit;
     if (mode === "replace") {
       nextDeleted = [...data.deleted];
       nextDeletedTeams = [...data.deletedTeams];
       nextDeletedRadioStock = [...data.deletedRadioStock];
       nextDeletedAxiagroPhones = [...data.deletedAxiagroPhones];
+      nextDeletedGpsEquipment = [...data.deletedGpsEquipment];
+      nextDeletedGpsFleets = [...data.deletedGpsFleets];
       const deletedSet = new Set(nextDeleted);
       const deletedTeamsSet = new Set(nextDeletedTeams);
       const deletedRadioStockSet = new Set(nextDeletedRadioStock);
       const deletedAxiagroPhonesSet = new Set(nextDeletedAxiagroPhones);
+      const deletedGpsSet = new Set(nextDeletedGpsEquipment);
+      const deletedGpsFleetsSet = new Set(nextDeletedGpsFleets);
       nextPatches = stampedIncomingPatches;
       nextAdditions = Object.fromEntries(Object.entries(data.additions).map(([module, rows]) => [module, rows.filter(item => !deletedSet.has(item.id)).map(item => ({ ...item, updatedAt: now }))]));
       nextTeams = data.teams.filter(item => !deletedTeamsSet.has(item.id)).map(item => ({ ...item, updatedAt: now }));
       nextInstallations = data.axiagroInstallations.map(item => ({ ...item, updatedAt: now }));
       nextPurchaseOrders = data.axiagroPurchaseOrders.map(item => ({ ...item, updatedAt: now }));
       nextAxiagroPhones = data.axiagroPhones.filter(item => !deletedAxiagroPhonesSet.has(item.id)).map(item => ({ ...item, updatedAt: now }));
-      nextGps = data.gpsEquipment.map(item => ({ ...item, updatedAt: now }));
+      nextGps = data.gpsEquipment.filter(item => !deletedGpsSet.has(item.id)).map(item => ({ ...item, updatedAt: now }));
+      nextGpsFleets = data.gpsFleets.filter(item => !deletedGpsFleetsSet.has(item.id)).map(item => ({ ...item, updatedAt: now }));
+      nextGpsInstallations = data.gpsInstallations.map(item => ({ ...item, updatedAt: now }));
       nextRadioStock = data.radioStock.filter(item => !deletedRadioStockSet.has(item.id)).map(item => ({ ...item, updatedAt: now }));
       nextRadioInstallations = data.radioInstallations.map(item => ({ ...item, updatedAt: now }));
       nextAudit = [...data.audit];
@@ -3972,10 +4528,14 @@ async function confirmBackupImport(event) {
       nextDeletedTeams = [...new Set([...stored(DELETED_TEAMS_KEY, []), ...data.deletedTeams])];
       nextDeletedRadioStock = [...new Set([...stored(DELETED_RADIO_STOCK_KEY, []), ...data.deletedRadioStock])];
       nextDeletedAxiagroPhones = [...new Set([...stored(DELETED_AXIAGRO_PHONES_KEY, []), ...data.deletedAxiagroPhones])];
+      nextDeletedGpsEquipment = [...new Set([...stored(DELETED_GPS_EQUIPMENT_KEY, []), ...data.deletedGpsEquipment])];
+      nextDeletedGpsFleets = [...new Set([...stored(DELETED_GPS_FLEETS_KEY, []), ...data.deletedGpsFleets])];
       const deletedSet = new Set(nextDeleted);
       const deletedTeamsSet = new Set(nextDeletedTeams);
       const deletedRadioStockSet = new Set(nextDeletedRadioStock);
       const deletedAxiagroPhonesSet = new Set(nextDeletedAxiagroPhones);
+      const deletedGpsSet = new Set(nextDeletedGpsEquipment);
+      const deletedGpsFleetsSet = new Set(nextDeletedGpsFleets);
       const currentPatches = stored(PATCH_KEY, {});
       nextPatches = { ...currentPatches };
       Object.entries(stampedIncomingPatches).forEach(([id, patch]) => {
@@ -3989,7 +4549,9 @@ async function confirmBackupImport(event) {
       nextInstallations = mergeBackupById(stored(AXIAGRO_INSTALLATIONS_KEY, []), data.axiagroInstallations, new Set(), now);
       nextPurchaseOrders = mergeBackupById(stored(AXIAGRO_PURCHASE_ORDERS_KEY, []), data.axiagroPurchaseOrders, new Set(), now);
       nextAxiagroPhones = mergeBackupById(stored(AXIAGRO_PHONES_KEY, []), data.axiagroPhones, deletedAxiagroPhonesSet, now);
-      nextGps = mergeBackupById(stored(GPS_EQUIPMENT_KEY, []), data.gpsEquipment, new Set(), now);
+      nextGps = mergeBackupById(stored(GPS_EQUIPMENT_KEY, []), data.gpsEquipment, deletedGpsSet, now);
+      nextGpsFleets = mergeBackupById(stored(GPS_FLEETS_KEY, []), data.gpsFleets, deletedGpsFleetsSet, now);
+      nextGpsInstallations = mergeBackupById(stored(GPS_INSTALLATIONS_KEY, []), data.gpsInstallations, new Set(), now);
       nextRadioStock = mergeBackupById(stored(RADIO_STOCK_KEY, []), data.radioStock, deletedRadioStockSet, now);
       nextRadioInstallations = mergeBackupById(stored(RADIO_INSTALLATIONS_KEY, []), data.radioInstallations, new Set(), now);
       nextAudit = mergeBackupById(stored(AUDIT_KEY, []), data.audit);
@@ -4004,11 +4566,15 @@ async function confirmBackupImport(event) {
     localStorage.setItem(DELETED_TEAMS_KEY, JSON.stringify(nextDeletedTeams));
     localStorage.setItem(DELETED_RADIO_STOCK_KEY, JSON.stringify(nextDeletedRadioStock));
     localStorage.setItem(DELETED_AXIAGRO_PHONES_KEY, JSON.stringify(nextDeletedAxiagroPhones));
+    localStorage.setItem(DELETED_GPS_EQUIPMENT_KEY, JSON.stringify(nextDeletedGpsEquipment));
+    localStorage.setItem(DELETED_GPS_FLEETS_KEY, JSON.stringify(nextDeletedGpsFleets));
     localStorage.setItem(TEAMS_KEY, JSON.stringify(nextTeams));
     localStorage.setItem(AXIAGRO_INSTALLATIONS_KEY, JSON.stringify(nextInstallations));
     localStorage.setItem(AXIAGRO_PURCHASE_ORDERS_KEY, JSON.stringify(nextPurchaseOrders));
     localStorage.setItem(AXIAGRO_PHONES_KEY, JSON.stringify(nextAxiagroPhones));
     localStorage.setItem(GPS_EQUIPMENT_KEY, JSON.stringify(nextGps));
+    localStorage.setItem(GPS_FLEETS_KEY, JSON.stringify(nextGpsFleets));
+    localStorage.setItem(GPS_INSTALLATIONS_KEY, JSON.stringify(nextGpsInstallations));
     localStorage.setItem(RADIO_STOCK_KEY, JSON.stringify(nextRadioStock));
     localStorage.setItem(RADIO_INSTALLATIONS_KEY, JSON.stringify(nextRadioInstallations));
     localStorage.setItem(AUDIT_KEY, JSON.stringify(nextAudit));
@@ -4063,6 +4629,16 @@ function bindGlobalEvents() {
   $("#deleteInstallationButton")?.addEventListener("click", () => deleteInstallation($("#installationForm").dataset.installationId));
   $("#purchaseOrderForm").addEventListener("submit", savePurchaseOrder);
   $("#gpsEquipmentForm").addEventListener("submit", saveGpsEquipment);
+  $("#gpsEquipmentStatus")?.addEventListener("change", updateGpsEquipmentDialogFields);
+  $("#deleteGpsEquipmentButton")?.addEventListener("click", () => deleteGpsEquipment($("#gpsEquipmentForm").dataset.gpsId));
+  $("#gpsFleetForm")?.addEventListener("submit", saveGpsFleet);
+  $("#deleteGpsFleetButton")?.addEventListener("click", () => deleteGpsFleet($("#gpsFleetForm").dataset.fleetId));
+  $("#gpsFleetCode")?.addEventListener("change", autofillGpsFleetDetails);
+  $("#gpsFleetCode")?.addEventListener("blur", autofillGpsFleetDetails);
+  $("#gpsInstallForm")?.addEventListener("submit", saveGpsInstall);
+  $("#gpsInstallFleet")?.addEventListener("change", autofillGpsInstallFleet);
+  $("#gpsInstallFleet")?.addEventListener("blur", autofillGpsInstallFleet);
+  $("#gpsReturnForm")?.addEventListener("submit", confirmGpsReturn);
   $("#tacographForm").addEventListener("submit", saveTacograph);
   $("#deleteTacographButton")?.addEventListener("click", () => deleteTacograph($("#tacographForm").dataset.recordId));
   $("#tacographFleet")?.addEventListener("change", autofillTacographFleetDetails);

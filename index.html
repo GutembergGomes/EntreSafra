@@ -166,18 +166,57 @@
 
   <dialog id="gpsEquipmentDialog" class="dialog">
     <form method="dialog" id="gpsEquipmentForm">
-      <div class="dialog-header"><div><span class="eyebrow">CONTROLES · GPS</span><h2 id="gpsEquipmentDialogTitle">Cadastrar equipamento GPS</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
+      <div class="dialog-header"><div><span class="eyebrow">CONTROLES · ESTOQUE DE GPS</span><h2 id="gpsEquipmentDialogTitle">Cadastrar equipamento GPS no estoque</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
       <div class="dialog-body"><div class="form-grid">
         <div class="form-field"><label for="gpsEquipmentType">Equipamento</label><select id="gpsEquipmentType" name="tipoEquipamento" required><option>Antena GPS</option><option>Capacete</option><option>Monitor</option><option>Volante elétrico</option></select></div>
-        <div class="form-field"><label for="gpsEquipmentIdentifier">Identificação GPS</label><input id="gpsEquipmentIdentifier" name="identificadorGps" required placeholder="Número ou código único do GPS"></div>
-        <div class="form-field"><label for="gpsEquipmentModel">Modelo</label><input id="gpsEquipmentModel" name="modelo" placeholder="Modelo do equipamento"></div>
-        <div class="form-field"><label for="gpsFleet">Frota</label><input id="gpsFleet" name="frota" list="gpsFleetOptions" required placeholder="Pesquise a frota cadastrada"><datalist id="gpsFleetOptions"></datalist><small class="field-help">Selecione a frota na Busca Frota.</small></div>
-        <div class="form-field"><label for="gpsWorkLocation">Local de trabalho</label><input id="gpsWorkLocation" name="localTrabalho" required placeholder="Ex.: Frente 4001, Fazenda ou Base"></div>
-        <div class="form-field"><label for="gpsEquipmentStatus">Situação</label><select id="gpsEquipmentStatus" name="situacaoGps"><option>Instalado</option><option>Em estoque</option><option>Em manutenção</option><option>Retirado</option></select></div>
-        <div class="form-field"><label for="gpsInstallDate">Data da instalação</label><input id="gpsInstallDate" name="dataInstalacao" type="date"></div>
-        <div class="form-field wide"><label for="gpsEquipmentNotes">Observação</label><textarea id="gpsEquipmentNotes" name="observacao" placeholder="Informações adicionais do equipamento"></textarea></div>
+        <div class="form-field"><label for="gpsEquipmentIdentifier">Identificação GPS / Nº de série</label><input id="gpsEquipmentIdentifier" name="identificadorGps" required placeholder="Número ou código único do GPS"></div>
+        <div class="form-field"><label for="gpsEquipmentModel">Modelo</label><input id="gpsEquipmentModel" name="modelo" placeholder="Ex.: StarFire 6000, Gen4, ATU 300"></div>
+        <div class="form-field"><label for="gpsEquipmentStatus">Situação</label><select id="gpsEquipmentStatus" name="situacaoGps"><option value="Em estoque">Em estoque (disponível)</option><option value="No Almoxarifado">No Almoxarifado</option><option value="Instalado">Instalado em frota</option><option value="Em manutenção">Em manutenção</option><option value="Quebrado / aguardando aprovação">Quebrado / aguardando aprovação</option></select></div>
+        <div class="form-field" id="gpsFleetField"><label for="gpsFleet">Frota (somente se instalado)</label><input id="gpsFleet" name="frota" list="gpsFleetOptions" placeholder="Opcional · deixe vazio no estoque"><datalist id="gpsFleetOptions"></datalist><small class="field-help">Equipamentos novos ficam no estoque até a instalação na frota.</small></div>
+        <div class="form-field"><label for="gpsWorkLocation">Local atual</label><input id="gpsWorkLocation" name="localTrabalho" required placeholder="Ex.: Estoque / Base, Almoxarifado, Frente 4001"></div>
+        <div class="form-field"><label for="gpsInstallDate">Data (entrada ou instalação)</label><input id="gpsInstallDate" name="dataInstalacao" type="date"></div>
+        <div class="form-field wide"><label for="gpsEquipmentNotes">Observação</label><textarea id="gpsEquipmentNotes" name="observacao" placeholder="Informações adicionais, estado de conservação ou detalhes do equipamento"></textarea></div>
       </div></div>
-      <div class="dialog-footer"><div class="spacer"></div><button value="cancel" class="secondary-button">Cancelar</button><button type="submit" value="default" class="primary-button">Salvar equipamento</button></div>
+      <div class="dialog-footer"><button type="button" class="danger-button hidden" id="deleteGpsEquipmentButton">Excluir equipamento</button><div class="spacer"></div><button value="cancel" class="secondary-button">Cancelar</button><button type="submit" value="default" class="primary-button">Salvar equipamento</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="gpsFleetDialog" class="dialog">
+    <form method="dialog" id="gpsFleetForm">
+      <div class="dialog-header"><div><span class="eyebrow">CONTROLES · FROTAS COM GPS</span><h2 id="gpsFleetDialogTitle">Cadastrar frota para GPS</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
+      <div class="dialog-body"><div class="form-grid">
+        <div class="form-field"><label for="gpsFleetCode">Frota</label><input id="gpsFleetCode" name="frota" list="gpsFleetBuscaOptions" required placeholder="Ex.: 6988"><datalist id="gpsFleetBuscaOptions"></datalist><small class="field-help">Cadastre apenas as frotas que utilizam GPS.</small></div>
+        <div class="form-field"><label for="gpsFleetDesc">Equipamento / Descrição</label><input id="gpsFleetDesc" name="descricao" placeholder="Ex.: Trator, Colhedora, Pulverizador"></div>
+        <div class="form-field"><label for="gpsFleetModel">Modelo</label><input id="gpsFleetModel" name="modelo" placeholder="Ex.: JD 8320R, CH570"></div>
+        <div class="form-field"><label for="gpsFleetLocation">Frente / Local de trabalho</label><input id="gpsFleetLocation" name="localTrabalho" placeholder="Ex.: Frente 4001, Plantio, Base"></div>
+        <div class="form-field wide"><label for="gpsFleetNotes">Observação</label><textarea id="gpsFleetNotes" name="observacao" placeholder="Observações sobre a frota ou necessidade de kit GPS"></textarea></div>
+      </div></div>
+      <div class="dialog-footer"><button type="button" class="danger-button hidden" id="deleteGpsFleetButton">Excluir frota</button><div class="spacer"></div><button value="cancel" class="secondary-button">Cancelar</button><button type="submit" value="default" class="primary-button">Salvar frota</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="gpsInstallDialog" class="dialog">
+    <form method="dialog" id="gpsInstallForm">
+      <div class="dialog-header"><div><span class="eyebrow">CONTROLES · INSTALAÇÃO DE GPS</span><h2>Instalar GPS do estoque na frota</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
+      <div class="dialog-body"><div class="form-grid">
+        <div class="form-field wide"><label for="gpsInstallEquipment">Equipamento disponível no estoque</label><select id="gpsInstallEquipment" name="equipmentId" required></select></div>
+        <div class="form-field"><label for="gpsInstallFleet">Frota destinada</label><input id="gpsInstallFleet" name="frota" list="gpsInstallFleetOptions" required placeholder="Selecione ou digite a frota"><datalist id="gpsInstallFleetOptions"></datalist></div>
+        <div class="form-field"><label for="gpsInstallLocation">Local de trabalho / Frente</label><input id="gpsInstallLocation" name="localTrabalho" required placeholder="Ex.: Frente 4001, Plantio"></div>
+        <div class="form-field"><label for="gpsInstallAt">Data da instalação</label><input id="gpsInstallAt" name="dataInstalacao" type="date" required></div>
+        <div class="form-field wide"><label for="gpsInstallNotes">Observação</label><textarea id="gpsInstallNotes" name="observacao" placeholder="Detalhes da instalação ou conferência"></textarea></div>
+      </div><div class="return-guidance">Ao confirmar, o equipamento sairá automaticamente do <strong>Estoque de GPS</strong> e ficará vinculado como <strong>Instalado</strong> na frota destinada.</div></div>
+      <div class="dialog-footer"><div class="spacer"></div><button value="cancel" class="secondary-button">Cancelar</button><button type="submit" value="default" class="primary-button">Confirmar instalação</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="gpsReturnDialog" class="dialog axiagro-item-dialog">
+    <form method="dialog" id="gpsReturnForm">
+      <div class="dialog-header"><div><span class="eyebrow">CONTROLES · RETIRADA DE GPS</span><h2>Retirar equipamento da frota</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
+      <div class="dialog-body"><p class="auth-intro" id="gpsReturnDescription"></p><div class="form-grid">
+        <div class="form-field wide"><label for="gpsReturnStatus">Destino / situação na devolução</label><select id="gpsReturnStatus" name="status" required><option value="Em estoque">OK (voltar ao estoque disponível)</option><option value="No Almoxarifado">Guardar no Almoxarifado</option><option value="Em manutenção">Em manutenção</option><option value="Quebrado / aguardando aprovação">Quebrado / aguardando aprovação</option></select></div>
+        <div class="form-field wide"><label for="gpsReturnNotes">Observação</label><textarea id="gpsReturnNotes" name="notes" placeholder="Motivo da retirada, guarda no almoxarifado ou defeito encontrado"></textarea></div>
+      </div><div class="return-guidance">O equipamento será desvinculado da frota e movido automaticamente para o destino escolhido acima.</div></div>
+      <div class="dialog-footer"><div class="spacer"></div><button value="cancel" class="secondary-button">Cancelar</button><button type="submit" value="default" class="primary-button">Confirmar retirada</button></div>
     </form>
   </dialog>
 
@@ -409,8 +448,8 @@
   </dialog>
 
   <script>window.firebaseSyncReady = new Promise(resolve => window.__resolveFirebaseSync = resolve); window.firebaseAuthReady = new Promise(resolve => window.__resolveFirebaseAuth = resolve);</script>
-  <script type="module" src="firebase-sync.js?v=20261203-2"></script>
+  <script type="module" src="firebase-sync.js?v=20261207-1"></script>
   <script src="data.js?v=20261202-8" defer></script>
-  <script src="app.js?v=20261207-2" defer></script>
+  <script src="app.js?v=20261207-3" defer></script>
 </body>
 </html>
