@@ -314,7 +314,7 @@
         <div class="form-grid">
           <div class="form-field"><label for="termUnit">Unidade</label><input id="termUnit" name="unit" value="USINA CAMBUÍ" required></div>
           <div class="form-field"><label for="termDate">Data (deixe vazio p/ preencher à mão)</label><input id="termDate" name="date" type="date"></div>
-          <div class="form-field wide"><label for="termTitle">Título do termo</label><input id="termTitle" name="title" list="termTitleSuggestions" required placeholder="TERMO DE RETIRADA DE CONTROLADORA E RÁDIO COMUNICADOR"><datalist id="termTitleSuggestions"><option value="TERMO DE RETIRADA DE CONTROLADORA E RÁDIO COMUNICADOR"></option><option value="TERMO DE ENTREGA DE CELULARES AXIAGRO PARA O TI"></option><option value="TERMO DE ENTREGA E RETIRADA DE EQUIPAMENTOS AXIAGRO"></option><option value="TERMO DE ENTREGA DE RÁDIO COMUNICADOR"></option><option value="TERMO DE ENTREGA DE CELULAR E KIT AXIAGRO"></option></datalist></div>
+          <div class="form-field wide"><label for="termTitle">Título do termo</label><input id="termTitle" name="title" list="termTitleSuggestions" required placeholder="TERMO DE RETIRADA DE CONTROLADORA E RÁDIO COMUNICADOR"><datalist id="termTitleSuggestions"><option value="TERMO DE RETIRADA DE CONTROLADORA E RÁDIO COMUNICADOR"></option><option value="TERMO DE ENTREGA DE EQUIPAMENTOS GPS"></option><option value="TERMO DE ENTREGA E GUARDA DE EQUIPAMENTOS GPS NO ALMOXARIFADO"></option><option value="TERMO DE ENTREGA DE CELULARES AXIAGRO PARA O TI"></option><option value="TERMO DE ENTREGA E RETIRADA DE EQUIPAMENTOS AXIAGRO"></option><option value="TERMO DE ENTREGA DE RÁDIO COMUNICADOR"></option><option value="TERMO DE ENTREGA DE CELULAR E KIT AXIAGRO"></option></datalist></div>
           <div class="form-field"><label for="termPickupLocation">Local da retirada</label><input id="termPickupLocation" name="pickupLocation" value="CONTROLE/AXIAGRO"></div>
           <div class="form-field"><label for="termDepartment">Departamento</label><input id="termDepartment" name="department" value="AGRÍCOLA"></div>
           <div class="form-field"><label for="termSector">Setor</label><input id="termSector" name="sector" value="CCT" placeholder="Ex.: CCT, Tratos Culturais, TI"></div>
@@ -338,6 +338,13 @@
             <button type="button" class="stock-quick-btn" id="termLoadAllPhonesButton">📱 Todos os celulares</button>
             <button type="button" class="stock-quick-btn" id="termLoadAvailPhonesButton">📱 Disponíveis</button>
             <button type="button" class="stock-quick-btn danger" id="termLoadBrokenPhonesButton">📱 Quebrados</button>
+          </div>
+          <div class="term-phone-presets">
+            <span>Atalhos rápidos (GPS):</span>
+            <button type="button" class="stock-quick-btn primary" id="termLoadGpsWarehouseButton">🏛 Guardar todos os GPS no Almoxarifado</button>
+            <button type="button" class="stock-quick-btn" id="termLoadAllGpsButton">📡 Todos os GPS</button>
+            <button type="button" class="stock-quick-btn" id="termLoadStockGpsButton">📦 GPS em estoque / retirados</button>
+            <button type="button" class="stock-quick-btn" id="termLoadInstalledGpsButton">📡 GPS instalados</button>
           </div>
           <div id="termItemsList" class="term-items-list"></div>
         </div>
@@ -404,6 +411,6 @@
   <script>window.firebaseSyncReady = new Promise(resolve => window.__resolveFirebaseSync = resolve); window.firebaseAuthReady = new Promise(resolve => window.__resolveFirebaseAuth = resolve);</script>
   <script type="module" src="firebase-sync.js?v=20261203-2"></script>
   <script src="data.js?v=20261202-8" defer></script>
-  <script src="app.js?v=20261207-1" defer></script>
+  <script src="app.js?v=20261207-2" defer></script>
 </body>
 </html>
