@@ -23,6 +23,8 @@ const KEYS = {
   purchaseOrders: "entressafra-v1-axiagro-purchase-orders",
   axiagroPhones: "entressafra-v1-axiagro-phones",
   deletedAxiagroPhones: "entressafra-v1-deleted-axiagro-phones",
+  axiagroPlanning: "entressafra-v1-axiagro-planning",
+  deletedAxiagroPlanning: "entressafra-v1-deleted-axiagro-planning",
   gpsEquipment: "entressafra-v1-gps-equipments",
   deletedGpsEquipment: "entressafra-v1-deleted-gps-equipments",
   gpsFleets: "entressafra-v1-gps-fleets",
@@ -146,6 +148,7 @@ function mergeWorkspace(remote = {}, local = {}) {
   const deletedTeams = [...new Set([...(remote.deletedTeams || []), ...(local.deletedTeams || [])])];
   const deletedRadioStock = [...new Set([...(remote.deletedRadioStock || []), ...(local.deletedRadioStock || [])])];
   const deletedAxiagroPhones = [...new Set([...(remote.deletedAxiagroPhones || []), ...(local.deletedAxiagroPhones || [])])];
+  const deletedAxiagroPlanning = [...new Set([...(remote.deletedAxiagroPlanning || []), ...(local.deletedAxiagroPlanning || [])])];
   const deletedGpsEquipment = [...new Set([...(remote.deletedGpsEquipment || []), ...(local.deletedGpsEquipment || [])])];
   const deletedGpsFleets = [...new Set([...(remote.deletedGpsFleets || []), ...(local.deletedGpsFleets || [])])];
   const remoteInstClearedMs = Date.parse(remote.installationsClearedAt || "") || 0;
@@ -175,6 +178,7 @@ function mergeWorkspace(remote = {}, local = {}) {
     deletedTeams,
     deletedRadioStock,
     deletedAxiagroPhones,
+    deletedAxiagroPlanning,
     deletedGpsEquipment,
     deletedGpsFleets,
     deletedInstallations,
@@ -185,6 +189,7 @@ function mergeWorkspace(remote = {}, local = {}) {
     installations: mergeById((remote.installations || []).filter(keepInstallation), (local.installations || []).filter(keepInstallation)),
     purchaseOrders: mergeById(remote.purchaseOrders, local.purchaseOrders),
     axiagroPhones: mergeById(remote.axiagroPhones, local.axiagroPhones, new Set(deletedAxiagroPhones)),
+    axiagroPlanning: mergeById(remote.axiagroPlanning, local.axiagroPlanning, new Set(deletedAxiagroPlanning)),
     gpsEquipment: mergeById(remote.gpsEquipment, local.gpsEquipment, new Set(deletedGpsEquipment)),
     gpsFleets: mergeById(remote.gpsFleets, local.gpsFleets, new Set(deletedGpsFleets)),
     gpsInstallations: mergeById(remote.gpsInstallations, local.gpsInstallations),
@@ -202,12 +207,14 @@ function hasLocalData(local) {
     (local.deletedTeams || []).length ||
     (local.deletedRadioStock || []).length ||
     (local.deletedAxiagroPhones || []).length ||
+    (local.deletedAxiagroPlanning || []).length ||
     (local.deletedGpsEquipment || []).length ||
     (local.deletedGpsFleets || []).length ||
     (local.teams || []).length ||
     (local.installations || []).length ||
     (local.purchaseOrders || []).length ||
     (local.axiagroPhones || []).length ||
+    (local.axiagroPlanning || []).length ||
     (local.gpsEquipment || []).length ||
     (local.gpsFleets || []).length ||
     (local.gpsInstallations || []).length ||
