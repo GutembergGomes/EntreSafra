@@ -49,7 +49,7 @@ const LABELS = {
   ,tipoEquipamento: "Equipamento GPS", identificadorGps: "Identificação GPS", localTrabalho: "Local de trabalho", situacaoGps: "Situação", dataInstalacao: "Data da instalação", quebradoAguardando: "Quebrado / aguardando aprovação"
 };
 
-const state = { data: null, baseModules: null, pendingCloudRender: false, checklistStage: null, route: "dashboard", query: "", status: "Todos", company: "Todas", page: 1, pageSize: 25, sortBy: "", sortDir: "asc", selected: null, rawSheet: null, viewMode: "table", documentFilter: "Todos", documentView: "cards", axiagroTab: "instalacoes", axiagroFilter: "Todos", axiagroFront: "Todas", selectedAxiagroInstallation: null, axiagroPhoneStockId: null, axiagroPhoneFilter: "Todos", axiagroPhoneModelFilter: "Todos", employeeLocation: "Todos", employeeView: "locations", selectedTeam: null, teamQuery: "", teamStatus: "Todas", gpsTab: "estoque", gpsTypeFilter: "Todos", gpsStatusFilter: "Todos", purchaseOrderFilter: "Todos", radioTab: "controle", radioFilter: "Todos", notificationTab: "others", activityUser: "Todos", activityModule: "Todos", activityAction: "Todas", curvaSTab: "programacao", curvaSModule: "Todos", curvaSActivity: "Todas", curvaSFilter: "Todos", powerBiForecasts: null };
+const state = { data: null, baseModules: null, pendingCloudRender: false, checklistStage: null, route: "dashboard", query: "", status: "Todos", company: "Todas", page: 1, pageSize: 25, sortBy: "", sortDir: "asc", selected: null, rawSheet: null, viewMode: "table", documentFilter: "Todos", documentView: "cards", axiagroTab: "instalacoes", axiagroFilter: "Todos", axiagroFront: "Todas", selectedAxiagroInstallation: null, axiagroPhoneStockId: null, axiagroPhoneFilter: "Todos", axiagroPhoneModelFilter: "Todos", axiagroPlanOp: "Todas", employeeLocation: "Todos", employeeView: "locations", selectedTeam: null, teamQuery: "", teamStatus: "Todas", gpsTab: "estoque", gpsTypeFilter: "Todos", gpsStatusFilter: "Todos", purchaseOrderFilter: "Todos", radioTab: "controle", radioFilter: "Todos", notificationTab: "others", activityUser: "Todos", activityModule: "Todos", activityAction: "Todas", curvaSTab: "programacao", curvaSModule: "Todos", curvaSActivity: "Todas", curvaSFilter: "Todos", powerBiForecasts: null };
 const PATCH_KEY = "entressafra-v1-patches";
 const NEW_KEY = "entressafra-v1-new";
 const DELETE_KEY = "entressafra-v1-deleted";
@@ -61,6 +61,8 @@ const DELETED_AXIAGRO_INSTALLATIONS_KEY = "entressafra-v1-deleted-axiagro-instal
 const AXIAGRO_INSTALLATIONS_CLEARED_AT_KEY = "entressafra-v1-axiagro-installations-cleared-at";
 const AXIAGRO_PHONES_KEY = "entressafra-v1-axiagro-phones";
 const DELETED_AXIAGRO_PHONES_KEY = "entressafra-v1-deleted-axiagro-phones";
+const AXIAGRO_PLANNING_KEY = "entressafra-v1-axiagro-planning";
+const DELETED_AXIAGRO_PLANNING_KEY = "entressafra-v1-deleted-axiagro-planning";
 const AXIAGRO_STOCK_MIGRATION_KEY = "entressafra-v1-axiagro-stock-migrated";
 const AXIAGRO_PHONE_SEED_KEY = "entressafra-v1-axiagro-phone-seeded";
 const GPS_EQUIPMENT_KEY = "entressafra-v1-gps-equipments";
@@ -1349,6 +1351,158 @@ function renderAxiagroPhones(stockItem) {
   </div>`;
 }
 
+const AXIAGRO_PLAN_OPERATIONS = ["Plantio", "Soja", "Safra", "Nonino"];
+
+function computeAxiagroPlanDemand(stock, opFilter = "Todas") {
+  const plans = stored(AXIAGRO_PLANNING_KEY, []);
+  const pendingPlans = plans.filter(p => p.status !== "Instalado");
+  const openOrders = stored(AXIAGRO_PURCHASE_ORDERS_KEY, []).filter(o => !["Recebido", "Cancelado"].includes(o.status));
+  const openOrderByStock = new Map();
+  openOrders.forEach(o => openOrderByStock.set(o.stockId, (openOrderByStock.get(o.stockId) || 0) + (Number(o.quantity) || 0)));
+
+  const perStock = new Map();
+  (stock || []).forEach(item => {
+    const qtyNum = Number(item.quantidade);
+    perStock.set(item.id, {
+      stock: item,
+      byOp: { Plantio: 0, Soja: 0, Safra: 0, Nonino: 0 },
+      totalPlanned: 0,
+      available: Number.isFinite(qtyNum) ? Math.max(0, qtyNum) : 0,
+      inOpenOrders: openOrderByStock.get(item.id) || 0
+    });
+  });
+
+  pendingPlans.forEach(plan => {
+    const op = AXIAGRO_PLAN_OPERATIONS.includes(plan.operation) ? plan.operation : "Safra";
+    (plan.items || []).forEach(entry => {
+      const qty = Math.max(0, Number(entry.quantity) || 0);
+      if (!qty) return;
+      const bucket = perStock.get(entry.stockId);
+      if (!bucket) return;
+      bucket.byOp[op] += qty;
+      if (opFilter === "Todas" || opFilter === op) bucket.totalPlanned += qty;
+    });
+  });
+
+  return [...perStock.values()]
+    .map(row => {
+      const deficitGross = Math.max(0, row.totalPlanned - row.available);
+      const toBuy = Math.max(0, row.totalPlanned - row.available - row.inOpenOrders);
+      const surplus = Math.max(0, row.available + row.inOpenOrders - row.totalPlanned);
+      return { ...row, deficitGross, toBuy, surplus };
+    })
+    .filter(row => row.totalPlanned > 0)
+    .sort((a, b) => b.toBuy - a.toBuy || b.totalPlanned - a.totalPlanned || String(a.stock.equipamento).localeCompare(String(b.stock.equipamento), "pt-BR"));
+}
+
+function renderAxiagroPlanning(stock) {
+  const plans = stored(AXIAGRO_PLANNING_KEY, []);
+  const stockById = new Map((stock || []).map(item => [item.id, item]));
+  const opCounts = Object.fromEntries(AXIAGRO_PLAN_OPERATIONS.map(op => [op, plans.filter(p => p.operation === op).length]));
+  const query = slug(state.query);
+  const demandRows = computeAxiagroPlanDemand(stock, state.axiagroPlanOp);
+  const totalPlannedUnits = demandRows.reduce((s, r) => s + r.totalPlanned, 0);
+  const totalToBuyUnits = demandRows.reduce((s, r) => s + r.toBuy, 0);
+  const itemsNeedingBuy = demandRows.filter(r => r.toBuy > 0).length;
+  const coveredUnits = Math.max(0, totalPlannedUnits - totalToBuyUnits);
+  const scopedPlans = plans
+    .filter(p => (state.axiagroPlanOp === "Todas" || p.operation === state.axiagroPlanOp) &&
+      (!query || slug(`${p.operation} ${p.fleet} ${p.front} ${p.description} ${p.status} ${p.notes} ${(p.items || []).map(e => stockById.get(e.stockId)?.equipamento || "").join(" ")}`).includes(query)))
+    .sort((a, b) => {
+      const stOrder = { "Planejado": 0, "Em instalação": 1, "Instalado": 2 };
+      const diff = (stOrder[a.status] ?? 9) - (stOrder[b.status] ?? 9);
+      if (diff !== 0) return diff;
+      return AXIAGRO_PLAN_OPERATIONS.indexOf(a.operation) - AXIAGRO_PLAN_OPERATIONS.indexOf(b.operation) || String(a.fleet || "").localeCompare(String(b.fleet || ""), "pt-BR", { numeric: true });
+    });
+
+  return `<div class="installations-overview">
+    <div class="installation-overview-head">
+      <div>
+        <span class="eyebrow">Planejamento AXIAGRO · Compras e Instalações</span>
+        <h2>Planejamento · Plantio, Soja, Safra e Nonino</h2>
+        <p>Cadastre os kits previstos por operação para calcular automaticamente o total de equipamentos necessários e o que falta pedir para comprar.</p>
+      </div>
+      <div class="radio-inline-actions">
+        <button class="secondary-button" data-plan-print>🖨 Imprimir lista de compra</button>
+        <button class="secondary-button" data-plan-batch>＋ Planejar em lote</button>
+        <button class="primary-button" data-plan-new>＋ Planejar frota</button>
+      </div>
+    </div>
+    <div class="installation-summary axiagro-phone-kpis">
+      <article><span>Frotas planejadas</span><strong>${plans.length}</strong><small>Plantio: ${opCounts.Plantio} · Soja: ${opCounts.Soja} · Safra: ${opCounts.Safra} · Nonino: ${opCounts.Nonino}</small></article>
+      <article><span>Componentes previstos</span><strong>${totalPlannedUnits}</strong><small>${demandRows.length} tipo${demandRows.length === 1 ? "" : "s"} de material (pendentes)</small></article>
+      <article><span>Atendidos (estoque/pedidos)</span><strong>${coveredUnits}</strong><small>unidades já disponíveis ou em pedido</small></article>
+      <article class="${totalToBuyUnits ? "danger" : ""}"><span>Faltando / pedir compra</span><strong>${totalToBuyUnits}</strong><small>${itemsNeedingBuy} tipo${itemsNeedingBuy === 1 ? "" : "s"} com necessidade de compra</small></article>
+    </div>
+    <section class="plan-section-panel">
+      <div class="panel-header">
+        <div>
+          <h3>Resumo de materiais · Estoque × Planejado × Comprar${state.axiagroPlanOp !== "Todas" ? ` (${escapeHtml(state.axiagroPlanOp)})` : ""}</h3>
+          <p>Considera somente frotas ainda não concluídas (Planejado / Em instalação) comparadas ao saldo real do estoque e pedidos em aberto.</p>
+        </div>
+        <div class="axiagro-filters">${[["Todas", plans.length], ...AXIAGRO_PLAN_OPERATIONS.map(op => [op, opCounts[op]])].map(([op, cnt]) => `<button class="filter-chip ${state.axiagroPlanOp === op ? "active" : ""}" data-plan-op="${escapeHtml(op)}">${op === "Todas" ? "Todas operações" : op} (${cnt})</button>`).join("")}</div>
+      </div>
+      ${demandRows.length ? `<div class="table-wrap"><table><thead><tr><th>Equipamento (Estoque AXIAGRO)</th><th>Plantio</th><th>Soja</th><th>Safra</th><th>Nonino</th><th>Total previsto</th><th>Estoque atual</th><th>Em pedido</th><th>Situação / Comprar</th><th>Ação</th></tr></thead><tbody>
+        ${demandRows.map(row => {
+          const buyBadge = row.toBuy > 0
+            ? `<span class="badge danger">Pedir ${row.toBuy} un.</span>`
+            : row.deficitGross > 0
+              ? `<span class="badge progress">Coberto por pedido</span>`
+              : `<span class="badge done">Estoque OK (+${row.surplus})</span>`;
+          return `<tr class="${row.toBuy > 0 ? "row-attention" : ""}">
+            <td><strong>${escapeHtml(row.stock.equipamento)}</strong>${row.stock.modelo && row.stock.modelo !== "-" ? `<small class="table-subline">${escapeHtml(row.stock.modelo)}</small>` : ""}</td>
+            <td>${row.byOp.Plantio || "—"}</td>
+            <td>${row.byOp.Soja || "—"}</td>
+            <td>${row.byOp.Safra || "—"}</td>
+            <td>${row.byOp.Nonino || "—"}</td>
+            <td><strong>${row.totalPlanned}</strong></td>
+            <td><span class="badge">${row.available} disp.</span></td>
+            <td>${row.inOpenOrders ? `<span class="badge progress">${row.inOpenOrders} ped.</span>` : "—"}</td>
+            <td>${buyBadge}</td>
+            <td>${row.toBuy > 0 ? `<button class="purchase-order" data-plan-order="${escapeHtml(row.stock.id)}|${row.toBuy}">＋ Pedir ${row.toBuy} un.</button>` : `<span class="badge done">Regular</span>`}</td>
+          </tr>`;
+        }).join("")}
+      </tbody></table></div>` : `<div class="empty-state"><strong>Nenhum material planejado ainda</strong>Clique em <b>＋ Planejar frota</b> ou <b>＋ Planejar em lote</b> para informar o que será instalado em Plantio, Soja, Safra e Nonino.</div>`}
+    </section>
+    <section class="plan-section-panel">
+      <div class="panel-header">
+        <div><h3>Frotas e kits planejados</h3><p>Marque como <b>Instalado</b> conforme concluir — os itens saem automaticamente da lista de compra.</p></div>
+        <span class="badge">${scopedPlans.length} de ${plans.length} frotas</span>
+      </div>
+      <div class="toolbar">
+        <label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar frota, operação, frente ou componente..."></label>
+        <div class="spacer"></div>
+        <button class="secondary-button" data-plan-batch>＋ Planejar várias frotas</button>
+        <button class="primary-button" data-plan-new>＋ Planejar frota</button>
+      </div>
+      ${scopedPlans.length ? `<div class="table-wrap"><table><thead><tr><th>Operação</th><th>Frota / Equipamento</th><th>Frente / Local</th><th>Kit previsto</th><th>Situação</th><th>Observação</th><th>Ações</th></tr></thead><tbody>
+        ${scopedPlans.map(plan => {
+          const opCls = slug(plan.operation || "safra");
+          const isDone = plan.status === "Instalado";
+          const stBadge = isDone ? `<span class="badge done">Instalado</span>` : plan.status === "Em instalação" ? `<span class="badge progress">Em instalação</span>` : `<span class="badge pending">Planejado</span>`;
+          const kitChips = (plan.items || []).filter(e => Number(e.quantity) > 0).map(e => {
+            const st = stockById.get(e.stockId);
+            return `<span class="badge">${Number(e.quantity)}× ${escapeHtml(st?.equipamento || "Item")}</span>`;
+          }).join(" ");
+          return `<tr>
+            <td><span class="plan-op-badge ${opCls}">${escapeHtml(plan.operation || "Safra")}</span></td>
+            <td><strong>Frota ${escapeHtml(plan.fleet || "—")}</strong>${plan.description ? `<small class="table-subline">${escapeHtml(plan.description)}</small>` : ""}</td>
+            <td>${escapeHtml(plan.front || "—")}</td>
+            <td><div class="axiagro-filters">${kitChips || "—"}</div></td>
+            <td>${stBadge}</td>
+            <td><span class="cell-truncate" title="${escapeHtml(plan.notes)}">${escapeHtml(plan.notes || "—")}</span></td>
+            <td><div class="radio-inline-actions">
+              <button class="stock-quick-btn ${isDone ? "" : "primary"}" data-plan-toggle="${escapeHtml(plan.id)}" title="${isDone ? "Voltar para Planejado" : "Marcar como já instalado"}">${isDone ? "Reabrir" : "✓ Instalado"}</button>
+              <button class="row-action" data-plan-edit="${escapeHtml(plan.id)}" title="Editar planejamento">✎</button>
+              <button class="row-action remove-member" data-plan-delete="${escapeHtml(plan.id)}" title="Excluir planejamento">×</button>
+            </div></td>
+          </tr>`;
+        }).join("")}
+      </tbody></table></div>` : `<div class="empty-state"><strong>${plans.length ? "Nenhuma frota encontrada neste filtro" : "Nenhuma frota planejada ainda"}</strong>${plans.length ? "Altere a operação ou a busca acima." : "Comece cadastrando as frotas de Plantio, Soja, Safra e Nonino com o kit AXIAGRO previsto."}</div>`}
+    </section>
+  </div>`;
+}
+
 function renderAxiagro() {
   const controls = state.data.modules.axiagroControle || [];
   const stock = state.data.modules.axiagroEstoque || [];
@@ -1381,22 +1535,25 @@ function renderAxiagro() {
   const stockColumns = MODULES.axiagroEstoque.columns;
   const isControl = state.axiagroTab === "controle";
   const isInstallation = state.axiagroTab === "instalacoes";
+  const isPlanning = state.axiagroTab === "planejamento";
   const isPurchaseOrders = state.axiagroTab === "pedidos";
-  const selectedPhoneStock = !isInstallation && !isPurchaseOrders && !isControl && state.axiagroPhoneStockId ? stock.find(item => item.id === state.axiagroPhoneStockId) : null;
+  const selectedPhoneStock = !isInstallation && !isPlanning && !isPurchaseOrders && !isControl && state.axiagroPhoneStockId ? stock.find(item => item.id === state.axiagroPhoneStockId) : null;
   const rows = isControl ? controlRows : stockRows;
   const columns = isControl ? controlColumns : stockColumns;
   const module = isControl ? "axiagroControle" : "axiagroEstoque";
   const installedTotal=installations.reduce((sum,item)=>sum+(item.items||[]).reduce((total,entry)=>total+Number(entry.quantity),0),0); const damagedTotal=[...damagedByStock.values()].reduce((sum,value)=>sum+value,0);
-  return `${pageHeading("Gestão AXIAGRO", "Controle os componentes instalados por frota e a disponibilidade automática do estoque.")}
+  const planList = stored(AXIAGRO_PLANNING_KEY, []);
+  const planToBuy = computeAxiagroPlanDemand(stock, "Todas").reduce((s, r) => s + r.toBuy, 0);
+  return `${pageHeading("Gestão AXIAGRO", "Controle os componentes instalados por frota, planeje instalações (Plantio, Soja, Safra e Nonino) e acompanhe compras e estoque.")}
     <div class="metrics axiagro-metrics">
       <article class="metric"><span class="label">Frotas com AXIAGRO</span><strong>${installations.length}</strong><small>equipamentos cadastrados nas instalações</small></article>
       <article class="metric"><span class="label">Componentes instalados</span><strong>${installedTotal}</strong><small>celulares, cabos e acessórios em uso</small></article>
       <article class="metric"><span class="label">Itens disponíveis</span><strong>${totalStock}</strong><small>${stock.length} tipos no catálogo</small></article>
-      <article class="metric danger"><span class="label">Danificados / pedir</span><strong>${damagedTotal}</strong><small>${lowStock} tipos com estoque baixo</small></article>
+      <article class="metric danger"><span class="label">Danificados / pedir</span><strong>${damagedTotal}</strong><small>${planToBuy ? `${planToBuy} un. faltando no planejamento` : `${lowStock} tipos com estoque baixo`}</small></article>
     </div>
     <section class="panel axiagro-panel">
-      <div class="subnav axiagro-subnav"><button class="${isInstallation ? "active" : ""}" data-axiagro-tab="instalacoes"><span>⌘</span><div><strong>Instalações por equipamento</strong><small>${installations.length} frotas</small></div></button><button class="${state.axiagroTab==="estoque" ? "active" : ""}" data-axiagro-tab="estoque"><span>▦</span><div><strong>Estoque AXIAGRO</strong><small>${stock.length} tipos de componente</small></div></button><button class="${isPurchaseOrders ? "active" : ""}" data-axiagro-tab="pedidos"><span>▤</span><div><strong>Pedidos de compra</strong><small>${stored(AXIAGRO_PURCHASE_ORDERS_KEY,[]).filter(order=>!['Recebido','Cancelado'].includes(order.status)).length} em aberto</small></div></button></div>
-      ${isInstallation?renderAxiagroInstallations(stock):isPurchaseOrders?renderAxiagroPurchaseOrders(stock):selectedPhoneStock?renderAxiagroPhones(selectedPhoneStock):`<div class="toolbar"><label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar equipamento ou modelo..."></label><div class="axiagro-filters">${["Todos","Sem estoque","Estoque baixo","Disponível"].map(value=>`<button class="filter-chip ${state.axiagroFilter===value?'active':''}" data-axiagro-filter="${value}">${value}</button>`).join('')}</div><div class="spacer"></div><button class="secondary-button" data-term-new="axiagro">🖨 Termo de entrega</button><button class="primary-button" data-axiagro-new="${module}">＋ Adicionar item</button></div>
+      <div class="subnav axiagro-subnav-4"><button class="${isInstallation ? "active" : ""}" data-axiagro-tab="instalacoes"><span>⌘</span><div><strong>Instalações por equipamento</strong><small>${installations.length} frotas</small></div></button><button class="${state.axiagroTab==="estoque" ? "active" : ""}" data-axiagro-tab="estoque"><span>▦</span><div><strong>Estoque AXIAGRO</strong><small>${stock.length} tipos de componente</small></div></button><button class="${isPlanning ? "active" : ""}" data-axiagro-tab="planejamento"><span>◷</span><div><strong>Planejamento</strong><small>${planList.length} frotas · ${planToBuy ? `${planToBuy} p/ pedir` : "estoque OK"}</small></div></button><button class="${isPurchaseOrders ? "active" : ""}" data-axiagro-tab="pedidos"><span>▤</span><div><strong>Pedidos de compra</strong><small>${stored(AXIAGRO_PURCHASE_ORDERS_KEY,[]).filter(order=>!['Recebido','Cancelado'].includes(order.status)).length} em aberto</small></div></button></div>
+      ${isInstallation?renderAxiagroInstallations(stock):isPlanning?renderAxiagroPlanning(stock):isPurchaseOrders?renderAxiagroPurchaseOrders(stock):selectedPhoneStock?renderAxiagroPhones(selectedPhoneStock):`<div class="toolbar"><label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar equipamento ou modelo..."></label><div class="axiagro-filters">${["Todos","Sem estoque","Estoque baixo","Disponível"].map(value=>`<button class="filter-chip ${state.axiagroFilter===value?'active':''}" data-axiagro-filter="${value}">${value}</button>`).join('')}</div><div class="spacer"></div><button class="secondary-button" data-term-new="axiagro">🖨 Termo de entrega</button><button class="primary-button" data-axiagro-new="${module}">＋ Adicionar item</button></div>
       <div class="table-wrap"><table><thead><tr><th>Equipamento</th><th>Modelo</th><th>Disponível</th><th>Instalado</th><th>Danificado</th><th>Ação</th><th></th></tr></thead><tbody>
         ${rows.length ? rows.map(row => {const available=Number(row.quantidade)||0;const installed=installedByStock.get(row.id)||0;const damaged=damagedByStock.get(row.id)||0;const isPhone=isAxiagroPhone(row);const phoneStats=isPhone?axiagroPhoneStatsForStock(row.id):null;const rowAttr=isPhone?`class="phone-stock-row" data-axiagro-phone-open="${escapeHtml(row.id)}"`:`data-open="${module}|${row.id}"`;return `<tr ${rowAttr}><td><strong>${escapeHtml(row.equipamento)}</strong>${isPhone?`<small class="table-subline">📱 ${phoneStats.total} MAC${phoneStats.total===1?'':'s'} cadastrado${phoneStats.total===1?'':'s'}${phoneStats.broken?` · ${phoneStats.broken} quebrado${phoneStats.broken===1?'':'s'}`:''} · clique para gerenciar</small>`:''}</td><td>${escapeHtml(row.modelo||'—')}</td><td>${badge(available>0?`${available} disponível`:'Sem estoque')}</td><td><span class="badge">${installed} instalado${installed===1?'':'s'}</span></td><td>${damaged?`<span class="badge danger">${damaged} danificado${damaged===1?'':'s'}</span>`:'<span class="badge done">0</span>'}</td><td><div class="radio-inline-actions">${isPhone?`<button class="stock-quick-btn primary" data-axiagro-phone-open="${escapeHtml(row.id)}">📱 MACs (${phoneStats.total})</button>${phoneStats.broken?`<button class="stock-quick-btn danger" data-axiagro-phone-open-broken="${escapeHtml(row.id)}">Quebrados (${phoneStats.broken})</button>`:''}`:''}${damaged||available<=2?`<button class="purchase-order" data-purchase-new="${row.id}">＋ Registrar pedido</button>`:(!isPhone?'<span class="badge done">Regular</span>':'')}</div></td><td><button class="row-action" data-edit="${module}|${row.id}" aria-label="Editar">•••</button></td></tr>`}).join("") : `<tr><td colspan="7"><div class="empty-state"><strong>Nenhum registro encontrado</strong>Ajuste sua busca ou o filtro.</div></td></tr>`}
       </tbody></table></div><div class="table-footer"><span>${rows.length} registros exibidos</span><span>${isControl?`${attention} controles exigem revisão`:`${lowStock} itens precisam de reposição`}</span></div>`}
@@ -2701,7 +2858,11 @@ function renderProgressInsights(route){
       labels = { done: "Com rádio (Sim)", progress: "Em andamento", pending: "Pendentes (Não)", unknown: "Sem informação", centerSub: "com rádio", badgeSuffix: "com rádio", summarySuffix: "frotas com rádio instalado" };
     }
   }else if(route==="axiagro"){
-    if(state.axiagroTab==="estoque"){
+    if(state.axiagroTab==="planejamento"){
+      rows=stored(AXIAGRO_PLANNING_KEY,[]); title="Andamento do planejamento (Plantio, Soja, Safra e Nonino)";
+      bucketFor=row=>row.status==="Instalado"?"done":row.status==="Em instalação"?"progress":"pending";
+      labels = { done: "Instalados", progress: "Em instalação", pending: "Planejados (pendentes)", unknown: "Sem informação", centerSub: "instalados", badgeSuffix: "instalados", summarySuffix: "frotas planejadas já instaladas" };
+    }else if(state.axiagroTab==="estoque"){
       rows=state.data.modules.axiagroEstoque||[]; title="Disponibilidade real do estoque AXIAGRO";
       bucketFor=row=>{
         if(isBlank(row.quantidade)||String(row.quantidade).trim()==="-"||!Number.isFinite(Number(row.quantidade)))return "unknown";
@@ -2802,6 +2963,14 @@ function bindViewEvents() {
   $$('[data-axiagro-phone-delete]').forEach(button => button.addEventListener("click", () => deleteAxiagroPhone(button.dataset.axiagroPhoneDelete)));
   $$('[data-axiagro-phone-sync]').forEach(button => button.addEventListener("click", () => syncAxiagroPhoneStockQuantity(button.dataset.axiagroPhoneSync)));
   $$('[data-axiagro-phone-go-fleet]').forEach(button => button.addEventListener("click", () => { state.axiagroTab = "instalacoes"; state.axiagroPhoneStockId = null; state.selectedAxiagroInstallation = button.dataset.axiagroPhoneGoFleet; state.query = ""; render(); }));
+  $$('[data-plan-op]').forEach(button => button.addEventListener("click", () => { state.axiagroPlanOp = button.dataset.planOp; render(); }));
+  $$('[data-plan-new]').forEach(button => button.addEventListener("click", () => openAxiagroPlanDialog()));
+  $$('[data-plan-batch]').forEach(button => button.addEventListener("click", () => openAxiagroPlanBatchDialog()));
+  $$('[data-plan-edit]').forEach(button => button.addEventListener("click", () => openAxiagroPlanDialog(button.dataset.planEdit)));
+  $$('[data-plan-toggle]').forEach(button => button.addEventListener("click", () => toggleAxiagroPlanStatus(button.dataset.planToggle)));
+  $$('[data-plan-delete]').forEach(button => button.addEventListener("click", () => deleteAxiagroPlan(button.dataset.planDelete)));
+  $$('[data-plan-order]').forEach(button => button.addEventListener("click", () => { const [stockId, qty] = button.dataset.planOrder.split("|"); openPurchaseOrderDialog(null, stockId, Number(qty) || 1, `Necessidade calculada no Planejamento AXIAGRO (${state.axiagroPlanOp === "Todas" ? "Plantio, Soja, Safra e Nonino" : state.axiagroPlanOp})`); }));
+  $$('[data-plan-print]').forEach(button => button.addEventListener("click", () => printAxiagroPlanReport()));
   $$('[data-radio-tab]').forEach(button => button.addEventListener("click", () => { state.radioTab = button.dataset.radioTab; state.radioFilter = "Todos"; state.query = ""; state.page = 1; render(); }));
   $$('[data-radio-filter]').forEach(button => button.addEventListener("click", () => { state.radioFilter = button.dataset.radioFilter; state.page = 1; render(); }));
   $$('[data-radio-stock-new]').forEach(button => button.addEventListener("click", () => openRadioStockDialog()));
@@ -2936,13 +3105,302 @@ async function clearAllAxiagroInstallations(){
   render();
 }
 
-function openPurchaseOrderDialog(orderId=null,stockId=null){
+function openPurchaseOrderDialog(orderId=null,stockId=null,presetQty=null,presetNotes=""){
   const orders=stored(AXIAGRO_PURCHASE_ORDERS_KEY,[]);const order=orders.find(item=>item.id===orderId)||{};const form=$("#purchaseOrderForm");form.reset();form.dataset.orderId=orderId||"";
   const items=state.data.modules.axiagroEstoque||[];$("#purchaseStockItem").innerHTML=`<option value="">Selecione o item</option>${items.map(item=>`<option value="${escapeHtml(item.id)}">${escapeHtml(item.equipamento)} · ${escapeHtml(item.modelo||"sem modelo")} · estoque: ${Number(item.quantidade)||0}</option>`).join("")}`;
-  $("#purchaseStockItem").value=order.stockId||stockId||"";$("#purchaseQuantity").value=order.quantity||1;$("#purchaseRequester").value=order.requester||window.FirebaseSync?.user?.email||"";
+  $("#purchaseStockItem").value=order.stockId||stockId||"";$("#purchaseQuantity").value=order.quantity||presetQty||1;$("#purchaseRequester").value=order.requester||window.FirebaseSync?.user?.email||"";
   const today=new Date();today.setMinutes(today.getMinutes()-today.getTimezoneOffset());const todayValue=today.toISOString().slice(0,10);
-  $("#purchaseRequestedAt").value=order.requestedAt||todayValue;$("#purchaseSupplier").value=order.supplier||"";$("#purchaseExternalNumber").value=order.orderNumber||"";$("#purchaseExpectedDate").value=order.expectedDate||"";$("#purchaseNotes").value=order.notes||"";
+  $("#purchaseRequestedAt").value=order.requestedAt||todayValue;$("#purchaseSupplier").value=order.supplier||"";$("#purchaseExternalNumber").value=order.orderNumber||"";$("#purchaseExpectedDate").value=order.expectedDate||"";$("#purchaseNotes").value=order.notes||presetNotes||"";
   $("#purchaseOrderDialogTitle").textContent=orderId?"Editar pedido de compra":"Registrar pedido de compra";$("#purchaseOrderDialog").showModal();
+}
+
+function renderPlanItemsGrid(containerSelector, selectedItems = []) {
+  const container = $(containerSelector);
+  if (!container) return;
+  const stock = state.data?.modules?.axiagroEstoque || [];
+  const qtyByStock = new Map((selectedItems || []).map(e => [e.stockId, Number(e.quantity) || 0]));
+  container.innerHTML = stock.map(item => {
+    const qty = qtyByStock.get(item.id) || 0;
+    const avail = Number.isFinite(Number(item.quantidade)) ? `${item.quantidade} disp.` : "sem saldo";
+    return `<div class="plan-item-row ${qty > 0 ? "selected" : ""}" data-plan-stock-row="${escapeHtml(item.id)}">
+      <div class="plan-item-label"><strong>${escapeHtml(item.equipamento)}</strong><small>${escapeHtml(item.modelo && item.modelo !== "-" ? `${item.modelo} · ` : "")}${avail}</small></div>
+      <input type="number" min="0" step="1" class="plan-item-qty" data-plan-stock-qty="${escapeHtml(item.id)}" value="${qty}" aria-label="Quantidade de ${escapeHtml(item.equipamento)}">
+    </div>`;
+  }).join("");
+  $$("[data-plan-stock-qty]", container).forEach(input => {
+    input.addEventListener("input", () => {
+      const row = input.closest(".plan-item-row");
+      row?.classList.toggle("selected", (Number(input.value) || 0) > 0);
+    });
+  });
+}
+
+function readPlanItemsGrid(containerSelector) {
+  const container = $(containerSelector);
+  if (!container) return [];
+  return $$("[data-plan-stock-qty]", container)
+    .map(input => ({ stockId: input.dataset.planStockQty, quantity: Math.max(0, Math.floor(Number(input.value) || 0)) }))
+    .filter(e => e.stockId && e.quantity > 0);
+}
+
+function applyDefaultAxiagroPlanKit(containerSelector) {
+  const container = $(containerSelector);
+  if (!container) return;
+  const stock = state.data?.modules?.axiagroEstoque || [];
+  const isDefaultKitItem = item => /celular|suporte.*carregador|carregador.*carro|tipo\s*-?\s*c|fusivel/i.test(slug(`${item.equipamento} ${item.modelo}`));
+  stock.forEach(item => {
+    const input = container.querySelector(`[data-plan-stock-qty="${CSS.escape(item.id)}"]`);
+    if (!input) return;
+    const val = isDefaultKitItem(item) ? 1 : 0;
+    input.value = String(val);
+    input.closest(".plan-item-row")?.classList.toggle("selected", val > 0);
+  });
+}
+
+function clearAxiagroPlanKit(containerSelector) {
+  const container = $(containerSelector);
+  if (!container) return;
+  $$("[data-plan-stock-qty]", container).forEach(input => {
+    input.value = "0";
+    input.closest(".plan-item-row")?.classList.remove("selected");
+  });
+}
+
+function autofillAxiagroPlanFleet() {
+  const fleetKey = String($("#axiagroPlanFleet")?.value || "").trim();
+  if (!fleetKey) return;
+  const info = (state.data?.modules?.frotasBusca || []).find(item => String(item.frota || "").trim() === fleetKey);
+  if (!info) return;
+  if ($("#axiagroPlanDescription") && !$("#axiagroPlanDescription").value.trim() && info.equipamento) {
+    $("#axiagroPlanDescription").value = [info.equipamento, info.modelo].filter(Boolean).join(" · ");
+  }
+}
+
+function openAxiagroPlanDialog(planId = null) {
+  const plans = stored(AXIAGRO_PLANNING_KEY, []);
+  const plan = planId ? plans.find(p => p.id === planId) : null;
+  if (planId && !plan) return;
+  const form = $("#axiagroPlanForm");
+  form.reset();
+  form.dataset.planId = planId || "";
+  const list = $("#axiagroPlanFleetOptions");
+  if (list) {
+    list.innerHTML = (state.data?.modules?.frotasBusca || [])
+      .map(item => `<option value="${escapeHtml(item.frota)}">${escapeHtml(`${item.equipamento || "Equipamento"}${item.modelo ? ` · ${item.modelo}` : ""}${item.placa ? ` · ${item.placa}` : ""}`)}</option>`)
+      .join("");
+  }
+  $("#axiagroPlanOperation").value = plan?.operation || (state.axiagroPlanOp !== "Todas" ? state.axiagroPlanOp : "Plantio");
+  $("#axiagroPlanStatus").value = plan?.status || "Planejado";
+  $("#axiagroPlanFleet").value = plan?.fleet || "";
+  $("#axiagroPlanFront").value = plan?.front || "";
+  $("#axiagroPlanDescription").value = plan?.description || "";
+  $("#axiagroPlanNotes").value = plan?.notes || "";
+  $("#axiagroPlanDialogTitle").textContent = planId ? `Editar planejamento · Frota ${plan.fleet}` : "Planejar instalação AXIAGRO";
+  $("#saveAxiagroPlanButton").textContent = planId ? "Salvar alterações" : "Salvar planejamento";
+  $("#deleteAxiagroPlanButton")?.classList.toggle("hidden", !planId);
+  renderPlanItemsGrid("#axiagroPlanItemsGrid", plan?.items || []);
+  if (!planId) applyDefaultAxiagroPlanKit("#axiagroPlanItemsGrid");
+  $("#axiagroPlanDialog").showModal();
+}
+
+function saveAxiagroPlan(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const planId = form.dataset.planId || "";
+  const raw = Object.fromEntries(new FormData(form).entries());
+  const fleet = String(raw.fleet || "").trim();
+  if (!fleet) return toast("Informe a frota ou equipamento planejado.");
+  const items = readPlanItemsGrid("#axiagroPlanItemsGrid");
+  if (!items.length) return toast("Selecione pelo menos 1 equipamento do estoque AXIAGRO com quantidade maior que zero.");
+  const operation = AXIAGRO_PLAN_OPERATIONS.includes(raw.operation) ? raw.operation : "Plantio";
+  const status = raw.status || "Planejado";
+  const now = new Date().toISOString();
+  const plans = stored(AXIAGRO_PLANNING_KEY, []);
+  const payload = {
+    operation,
+    status,
+    fleet,
+    front: String(raw.front || "").trim(),
+    description: String(raw.description || "").trim(),
+    notes: String(raw.notes || "").trim(),
+    items,
+    updatedAt: now
+  };
+  if (planId) {
+    const existing = plans.find(p => p.id === planId);
+    if (!existing) return toast("Planejamento não encontrado.");
+    Object.assign(existing, payload);
+    audit("Edição", "axiagroEstoque", { id: existing.id, frota: fleet }, `Planejamento ${operation} · Frota ${fleet} (${items.reduce((s, e) => s + e.quantity, 0)} itens)`);
+  } else {
+    const created = { id: `axi-plan-${crypto.randomUUID()}`, ...payload, createdAt: now };
+    plans.push(created);
+    audit("Inclusão", "axiagroEstoque", { id: created.id, frota: fleet }, `Planejamento ${operation} · Frota ${fleet} (${items.reduce((s, e) => s + e.quantity, 0)} itens)`);
+  }
+  save(AXIAGRO_PLANNING_KEY, plans);
+  $("#axiagroPlanDialog").close();
+  toast(planId ? `Planejamento da frota ${fleet} atualizado.` : `Frota ${fleet} adicionada ao planejamento de ${operation}.`);
+  render();
+}
+
+function toggleAxiagroPlanStatus(planId) {
+  const plans = stored(AXIAGRO_PLANNING_KEY, []);
+  const plan = plans.find(p => p.id === planId);
+  if (!plan) return;
+  const prev = plan.status || "Planejado";
+  plan.status = prev === "Instalado" ? "Planejado" : "Instalado";
+  plan.updatedAt = new Date().toISOString();
+  save(AXIAGRO_PLANNING_KEY, plans);
+  audit("Edição", "axiagroEstoque", { id: plan.id, frota: plan.fleet }, `Planejamento ${plan.operation}: ${prev} → ${plan.status}`, [{ field: "status", before: prev, after: plan.status }]);
+  toast(plan.status === "Instalado" ? `Frota ${plan.fleet} marcada como Instalada (removida da necessidade de compra).` : `Frota ${plan.fleet} reaberta como Planejada.`);
+  render();
+}
+
+function deleteAxiagroPlan(planId) {
+  if (!planId) return;
+  const plans = stored(AXIAGRO_PLANNING_KEY, []);
+  const target = plans.find(p => p.id === planId);
+  if (!target) return;
+  if (!confirm(`Excluir a frota ${target.fleet} (${target.operation}) do planejamento AXIAGRO?`)) return;
+  const deleted = stored(DELETED_AXIAGRO_PLANNING_KEY, []);
+  if (!deleted.includes(planId)) deleted.push(planId);
+  save(DELETED_AXIAGRO_PLANNING_KEY, deleted);
+  save(AXIAGRO_PLANNING_KEY, plans.filter(p => p.id !== planId));
+  audit("Exclusão", "axiagroEstoque", { id: planId, frota: target.fleet }, `Planejamento ${target.operation} · Frota ${target.fleet} excluído`);
+  if ($("#axiagroPlanDialog")?.open) $("#axiagroPlanDialog").close();
+  toast(`Planejamento da frota ${target.fleet} excluído.`);
+  render();
+}
+
+function openAxiagroPlanBatchDialog() {
+  const form = $("#axiagroPlanBatchForm");
+  form.reset();
+  $("#axiagroPlanBatchOperation").value = state.axiagroPlanOp !== "Todas" ? state.axiagroPlanOp : "Plantio";
+  renderPlanItemsGrid("#axiagroPlanBatchItemsGrid", []);
+  applyDefaultAxiagroPlanKit("#axiagroPlanBatchItemsGrid");
+  $("#axiagroPlanBatchDialog").showModal();
+}
+
+function saveAxiagroPlanBatch(event) {
+  event.preventDefault();
+  const raw = Object.fromEntries(new FormData(event.currentTarget).entries());
+  const operation = AXIAGRO_PLAN_OPERATIONS.includes(raw.operation) ? raw.operation : "Plantio";
+  const front = String(raw.front || "").trim();
+  const items = readPlanItemsGrid("#axiagroPlanBatchItemsGrid");
+  if (!items.length) return toast("Selecione pelo menos 1 componente do kit com quantidade maior que zero.");
+  const fleets = [...new Set(String(raw.fleets || "").split(/[\r\n,;]+/).map(s => s.trim()).filter(Boolean))];
+  if (!fleets.length) return toast("Informe pelo menos uma frota na lista.");
+  const buscaByFleet = new Map((state.data?.modules?.frotasBusca || []).map(f => [String(f.frota || "").trim(), f]));
+  const plans = stored(AXIAGRO_PLANNING_KEY, []);
+  const now = new Date().toISOString();
+  fleets.forEach(fleet => {
+    const info = buscaByFleet.get(fleet);
+    plans.push({
+      id: `axi-plan-${crypto.randomUUID()}`,
+      operation,
+      status: "Planejado",
+      fleet,
+      front,
+      description: info ? [info.equipamento, info.modelo].filter(Boolean).join(" · ") : "",
+      notes: "",
+      items: items.map(e => ({ ...e })),
+      createdAt: now,
+      updatedAt: now
+    });
+  });
+  save(AXIAGRO_PLANNING_KEY, plans);
+  audit("Inclusão", "axiagroEstoque", { id: `axi-plan-batch-${Date.now()}`, frota: operation }, `${fleets.length} frota(s) planejada(s) em lote para ${operation}`);
+  $("#axiagroPlanBatchDialog").close();
+  toast(`${fleets.length} frota(s) adicionada(s) ao planejamento de ${operation}. Necessidade de compra recalculada.`, 4000);
+  render();
+}
+
+function buildAxiagroPlanPrintHtml(opFilter = "Todas") {
+  const stock = state.data?.modules?.axiagroEstoque || [];
+  const demand = computeAxiagroPlanDemand(stock, opFilter);
+  const plans = stored(AXIAGRO_PLANNING_KEY, []).filter(p => p.status !== "Instalado" && (opFilter === "Todas" || p.operation === opFilter));
+  const generatedAt = new Date().toLocaleString("pt-BR");
+  const totalPlanned = demand.reduce((s, r) => s + r.totalPlanned, 0);
+  const totalBuy = demand.reduce((s, r) => s + r.toBuy, 0);
+  const scopeLabel = opFilter === "Todas" ? "Plantio, Soja, Safra e Nonino" : `Operação: ${opFilter}`;
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Planejamento AXIAGRO · Lista de Materiais e Compras</title><style>
+    @page { size: A4 landscape; margin: 10mm; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #16231f; font-size: 10.5px; line-height: 1.35; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .head { display: flex; justify-content: space-between; align-items: flex-end; padding-bottom: 8px; border-bottom: 2px solid #1e564a; margin-bottom: 10px; }
+    .head h1 { margin: 2px 0 0; font-size: 16px; color: #153c34; }
+    .eyebrow { font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #1e564a; }
+    .meta { text-align: right; font-size: 10px; color: #4a5a55; }
+    .meta strong { display: block; color: #16231f; }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+    .kpi { border: 1px solid #cfd9d5; border-radius: 6px; padding: 8px 10px; background: #f6faf8; }
+    .kpi.danger { background: #fdecec; border-color: #eababa; }
+    .kpi span { display: block; font-size: 9px; color: #4d5f59; font-weight: 700; text-transform: uppercase; }
+    .kpi strong { display: block; font-size: 16px; color: #153c34; margin-top: 2px; }
+    .kpi.danger strong { color: #a82828; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+    thead { display: table-header-group; }
+    tr { break-inside: avoid; }
+    th, td { border: 1px solid #cbd5d1; padding: 5.5px 7px; text-align: left; }
+    th { background: #1e564a; color: #fff; font-size: 9px; text-transform: uppercase; }
+    td.num, th.num { text-align: center; }
+    tbody tr:nth-child(even) { background: #f9fbfa; }
+    td.buy { background: #fdecec; color: #a82828; font-weight: 800; text-align: center; }
+    td.ok { background: #e6f4ee; color: #175c45; font-weight: 700; text-align: center; }
+    tfoot td { background: #eaf3f0; font-weight: 800; }
+  </style></head><body>
+    <div class="head">
+      <div><div class="eyebrow">Usina Cambuí · Gestão AXIAGRO</div><h1>Planejamento de Instalações e Necessidade de Compra</h1></div>
+      <div class="meta"><strong>${escapeHtml(scopeLabel)}</strong>${plans.length} frota(s) pendentes · Gerado em ${escapeHtml(generatedAt)}</div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><span>Frotas planejadas (pendentes)</span><strong>${plans.length}</strong></div>
+      <div class="kpi"><span>Total de peças previstas</span><strong>${totalPlanned}</strong></div>
+      <div class="kpi"><span>Itens no levantamento</span><strong>${demand.length}</strong></div>
+      <div class="kpi ${totalBuy ? "danger" : ""}"><span>Total faltando p/ comprar</span><strong>${totalBuy} un.</strong></div>
+    </div>
+    <table>
+      <thead><tr><th>Equipamento AXIAGRO</th><th>Modelo</th><th class="num">Plantio</th><th class="num">Soja</th><th class="num">Safra</th><th class="num">Nonino</th><th class="num">Total Previsto</th><th class="num">Estoque Atual</th><th class="num">Em Pedido</th><th class="num">Pedir / Comprar</th></tr></thead>
+      <tbody>
+        ${demand.map(r => `<tr>
+          <td><strong>${escapeHtml(r.stock.equipamento)}</strong></td>
+          <td>${escapeHtml(r.stock.modelo || "—")}</td>
+          <td class="num">${r.byOp.Plantio || "—"}</td>
+          <td class="num">${r.byOp.Soja || "—"}</td>
+          <td class="num">${r.byOp.Safra || "—"}</td>
+          <td class="num">${r.byOp.Nonino || "—"}</td>
+          <td class="num"><strong>${r.totalPlanned}</strong></td>
+          <td class="num">${r.available}</td>
+          <td class="num">${r.inOpenOrders || "—"}</td>
+          <td class="${r.toBuy > 0 ? "buy" : "ok"}">${r.toBuy > 0 ? `PEDIR ${r.toBuy} UN.` : "ESTOQUE OK"}</td>
+        </tr>`).join("")}
+      </tbody>
+      <tfoot><tr><td colspan="6">TOTAIS</td><td class="num">${totalPlanned}</td><td class="num">—</td><td class="num">—</td><td class="num">${totalBuy} UN.</td></tr></tfoot>
+    </table>
+  </body></html>`;
+}
+
+function printAxiagroPlanReport() {
+  const stock = state.data?.modules?.axiagroEstoque || [];
+  const demand = computeAxiagroPlanDemand(stock, state.axiagroPlanOp);
+  if (!demand.length) return toast("Cadastre pelo menos 1 frota no planejamento antes de imprimir.");
+  const html = buildAxiagroPlanPrintHtml(state.axiagroPlanOp);
+  let frame = $("#printReportFrame");
+  if (!frame) {
+    frame = document.createElement("iframe");
+    frame.id = "printReportFrame";
+    frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;";
+    document.body.appendChild(frame);
+  }
+  const doc = frame.contentDocument || frame.contentWindow?.document;
+  if (doc && frame.contentWindow) {
+    doc.open(); doc.write(html); doc.close();
+    setTimeout(() => { try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch { toast("Não foi possível abrir a janela de impressão."); } }, 180);
+    return;
+  }
+  const popup = window.open("", "_blank");
+  if (!popup) return toast("Libere pop-ups no navegador para imprimir.");
+  popup.document.open(); popup.document.write(html); popup.document.close();
+  setTimeout(() => { popup.focus(); popup.print(); }, 200);
 }
 
 function savePurchaseOrder(event){
@@ -4365,6 +4823,16 @@ function exportCsv(module) {
     const csv="\ufeff"+[columns.map(column=>csvValue(labels[column])).join(";"),...rows.map(row=>columns.map(column=>csvValue(row[column])).join(";"))].join("\r\n");
     download(new Blob([csv],{type:"text/csv;charset=utf-8"}),`pedidos-axiagro-${new Date().toISOString().slice(0,10)}.csv`);return;
   }
+  if (module === "axiagro" && state.axiagroTab === "planejamento") {
+    const demand = computeAxiagroPlanDemand(state.data.modules.axiagroEstoque || [], state.axiagroPlanOp);
+    const headers = ["Equipamento", "Modelo", "Plantio", "Soja", "Safra", "Nonino", "Total previsto", "Estoque atual", "Em pedido aberto", "Faltando p/ comprar"];
+    const csv = "\ufeff" + [
+      headers.map(csvValue).join(";"),
+      ...demand.map(r => [r.stock.equipamento, r.stock.modelo || "", r.byOp.Plantio, r.byOp.Soja, r.byOp.Safra, r.byOp.Nonino, r.totalPlanned, r.available, r.inOpenOrders, r.toBuy].map(csvValue).join(";"))
+    ].join("\r\n");
+    download(new Blob([csv], { type: "text/csv;charset=utf-8" }), `planejamento-axiagro-compras-${new Date().toISOString().slice(0, 10)}.csv`);
+    return;
+  }
   if (module === "axiagro" && state.axiagroTab === "estoque" && state.axiagroPhoneStockId) {
     const rows = axiagroPhonesForStock(state.axiagroPhoneStockId);
     const columns = ["mac", "patrimonio", "modelo", "status", "frota", "defeito", "observacao", "updatedAt"];
@@ -4384,7 +4852,7 @@ let pendingBackupImport = null;
 function isPlainObject(value) { return Boolean(value) && typeof value === "object" && !Array.isArray(value); }
 function normalizeBackupPayload(raw) {
   if (!isPlainObject(raw)) return null;
-  const recognized = ["patches", "additions", "deleted", "deletedTeams", "deletedRadioStock", "deletedAxiagroPhones", "deletedGpsEquipment", "deletedGpsFleets", "teams", "axiagroInstallations", "installations", "axiagroPurchaseOrders", "purchaseOrders", "axiagroPhones", "gpsEquipment", "gpsFleets", "gpsInstallations", "radioStock", "radioInstallations", "audit"];
+  const recognized = ["patches", "additions", "deleted", "deletedTeams", "deletedRadioStock", "deletedAxiagroPhones", "deletedAxiagroPlanning", "deletedGpsEquipment", "deletedGpsFleets", "teams", "axiagroInstallations", "installations", "axiagroPurchaseOrders", "purchaseOrders", "axiagroPhones", "axiagroPlanning", "gpsEquipment", "gpsFleets", "gpsInstallations", "radioStock", "radioInstallations", "audit"];
   if (!recognized.some(key => key in raw)) return null;
   const patches = isPlainObject(raw.patches) ? raw.patches : {};
   const additions = {};
@@ -4405,12 +4873,14 @@ function normalizeBackupPayload(raw) {
     deletedTeams: asIds(raw.deletedTeams),
     deletedRadioStock: asIds(raw.deletedRadioStock),
     deletedAxiagroPhones: asIds(raw.deletedAxiagroPhones),
+    deletedAxiagroPlanning: asIds(raw.deletedAxiagroPlanning),
     deletedGpsEquipment: asIds(raw.deletedGpsEquipment),
     deletedGpsFleets: asIds(raw.deletedGpsFleets),
     teams: asObjects(raw.teams),
     axiagroInstallations: asObjects(raw.axiagroInstallations ?? raw.installations),
     axiagroPurchaseOrders: asObjects(raw.axiagroPurchaseOrders ?? raw.purchaseOrders),
     axiagroPhones: asObjects(raw.axiagroPhones),
+    axiagroPlanning: asObjects(raw.axiagroPlanning),
     gpsEquipment: asObjects(raw.gpsEquipment),
     gpsFleets: asObjects(raw.gpsFleets),
     gpsInstallations: asObjects(raw.gpsInstallations),
@@ -4442,7 +4912,7 @@ function mergeBackupById(current = [], incoming = [], deleted = new Set(), stamp
   return [...result.values()];
 }
 function backup() {
-  const payload = { version: 8, generatedAt: new Date().toISOString(), source: state.data.meta, patches: stored(PATCH_KEY, {}), additions: stored(NEW_KEY, {}), deleted: stored(DELETE_KEY, []), deletedTeams: stored(DELETED_TEAMS_KEY, []), deletedRadioStock: stored(DELETED_RADIO_STOCK_KEY, []), deletedAxiagroPhones: stored(DELETED_AXIAGRO_PHONES_KEY, []), deletedGpsEquipment: stored(DELETED_GPS_EQUIPMENT_KEY, []), deletedGpsFleets: stored(DELETED_GPS_FLEETS_KEY, []), teams: stored(TEAMS_KEY, []), axiagroInstallations: stored(AXIAGRO_INSTALLATIONS_KEY, []), axiagroPurchaseOrders: stored(AXIAGRO_PURCHASE_ORDERS_KEY, []), axiagroPhones: stored(AXIAGRO_PHONES_KEY, []), gpsEquipment: stored(GPS_EQUIPMENT_KEY, []), gpsFleets: stored(GPS_FLEETS_KEY, []), gpsInstallations: stored(GPS_INSTALLATIONS_KEY, []), radioStock: stored(RADIO_STOCK_KEY, []), radioInstallations: stored(RADIO_INSTALLATIONS_KEY, []), audit: stored(AUDIT_KEY, []) };
+  const payload = { version: 9, generatedAt: new Date().toISOString(), source: state.data.meta, patches: stored(PATCH_KEY, {}), additions: stored(NEW_KEY, {}), deleted: stored(DELETE_KEY, []), deletedTeams: stored(DELETED_TEAMS_KEY, []), deletedRadioStock: stored(DELETED_RADIO_STOCK_KEY, []), deletedAxiagroPhones: stored(DELETED_AXIAGRO_PHONES_KEY, []), deletedAxiagroPlanning: stored(DELETED_AXIAGRO_PLANNING_KEY, []), deletedGpsEquipment: stored(DELETED_GPS_EQUIPMENT_KEY, []), deletedGpsFleets: stored(DELETED_GPS_FLEETS_KEY, []), teams: stored(TEAMS_KEY, []), axiagroInstallations: stored(AXIAGRO_INSTALLATIONS_KEY, []), axiagroPurchaseOrders: stored(AXIAGRO_PURCHASE_ORDERS_KEY, []), axiagroPhones: stored(AXIAGRO_PHONES_KEY, []), axiagroPlanning: stored(AXIAGRO_PLANNING_KEY, []), gpsEquipment: stored(GPS_EQUIPMENT_KEY, []), gpsFleets: stored(GPS_FLEETS_KEY, []), gpsInstallations: stored(GPS_INSTALLATIONS_KEY, []), radioStock: stored(RADIO_STOCK_KEY, []), radioInstallations: stored(RADIO_INSTALLATIONS_KEY, []), audit: stored(AUDIT_KEY, []) };
   download(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }), `backup-entressafra-${new Date().toISOString().slice(0, 10)}.json`); toast("Backup dos dados gerado.");
 }
 function openBackupImport() {
@@ -4469,10 +4939,11 @@ async function handleBackupFile(event) {
       ["Equipes", data.teams.length],
       ["Instalações AXIAGRO", data.axiagroInstallations.length],
       ["Celulares AXIAGRO (MACs)", data.axiagroPhones.length],
+      ["Planejamento AXIAGRO", data.axiagroPlanning.length],
       ["Pedidos AXIAGRO", data.axiagroPurchaseOrders.length],
       ["Equipamentos / frotas GPS", `${data.gpsEquipment.length} / ${data.gpsFleets.length}`],
       ["Estoque / inst. rádios", `${data.radioStock.length} / ${data.radioInstallations.length}`],
-      ["Exclusões registradas", data.deleted.length + data.deletedTeams.length + data.deletedRadioStock.length + data.deletedAxiagroPhones.length + data.deletedGpsEquipment.length + data.deletedGpsFleets.length],
+      ["Exclusões registradas", data.deleted.length + data.deletedTeams.length + data.deletedRadioStock.length + data.deletedAxiagroPhones.length + data.deletedAxiagroPlanning.length + data.deletedGpsEquipment.length + data.deletedGpsFleets.length],
       ["Eventos no histórico", data.audit.length]
     ].map(([label, count]) => `<div class="backup-stat"><span>${label}</span><strong>${count}</strong></div>`).join("");
     const mergeRadio = $("#importBackupForm input[name='importMode'][value='merge']");
@@ -4497,18 +4968,20 @@ async function confirmBackupImport(event) {
     const { fileName, data } = pendingBackupImport;
     const now = new Date().toISOString();
     const stampedIncomingPatches = stampImportedPatches(data.patches, now);
-    let nextPatches, nextAdditions, nextDeleted, nextDeletedTeams, nextDeletedRadioStock, nextDeletedAxiagroPhones, nextDeletedGpsEquipment, nextDeletedGpsFleets, nextTeams, nextInstallations, nextPurchaseOrders, nextAxiagroPhones, nextGps, nextGpsFleets, nextGpsInstallations, nextRadioStock, nextRadioInstallations, nextAudit;
+    let nextPatches, nextAdditions, nextDeleted, nextDeletedTeams, nextDeletedRadioStock, nextDeletedAxiagroPhones, nextDeletedAxiagroPlanning, nextDeletedGpsEquipment, nextDeletedGpsFleets, nextTeams, nextInstallations, nextPurchaseOrders, nextAxiagroPhones, nextAxiagroPlanning, nextGps, nextGpsFleets, nextGpsInstallations, nextRadioStock, nextRadioInstallations, nextAudit;
     if (mode === "replace") {
       nextDeleted = [...data.deleted];
       nextDeletedTeams = [...data.deletedTeams];
       nextDeletedRadioStock = [...data.deletedRadioStock];
       nextDeletedAxiagroPhones = [...data.deletedAxiagroPhones];
+      nextDeletedAxiagroPlanning = [...data.deletedAxiagroPlanning];
       nextDeletedGpsEquipment = [...data.deletedGpsEquipment];
       nextDeletedGpsFleets = [...data.deletedGpsFleets];
       const deletedSet = new Set(nextDeleted);
       const deletedTeamsSet = new Set(nextDeletedTeams);
       const deletedRadioStockSet = new Set(nextDeletedRadioStock);
       const deletedAxiagroPhonesSet = new Set(nextDeletedAxiagroPhones);
+      const deletedAxiagroPlanningSet = new Set(nextDeletedAxiagroPlanning);
       const deletedGpsSet = new Set(nextDeletedGpsEquipment);
       const deletedGpsFleetsSet = new Set(nextDeletedGpsFleets);
       nextPatches = stampedIncomingPatches;
@@ -4517,6 +4990,7 @@ async function confirmBackupImport(event) {
       nextInstallations = data.axiagroInstallations.map(item => ({ ...item, updatedAt: now }));
       nextPurchaseOrders = data.axiagroPurchaseOrders.map(item => ({ ...item, updatedAt: now }));
       nextAxiagroPhones = data.axiagroPhones.filter(item => !deletedAxiagroPhonesSet.has(item.id)).map(item => ({ ...item, updatedAt: now }));
+      nextAxiagroPlanning = data.axiagroPlanning.filter(item => !deletedAxiagroPlanningSet.has(item.id)).map(item => ({ ...item, updatedAt: now }));
       nextGps = data.gpsEquipment.filter(item => !deletedGpsSet.has(item.id)).map(item => ({ ...item, updatedAt: now }));
       nextGpsFleets = data.gpsFleets.filter(item => !deletedGpsFleetsSet.has(item.id)).map(item => ({ ...item, updatedAt: now }));
       nextGpsInstallations = data.gpsInstallations.map(item => ({ ...item, updatedAt: now }));
@@ -4528,12 +5002,14 @@ async function confirmBackupImport(event) {
       nextDeletedTeams = [...new Set([...stored(DELETED_TEAMS_KEY, []), ...data.deletedTeams])];
       nextDeletedRadioStock = [...new Set([...stored(DELETED_RADIO_STOCK_KEY, []), ...data.deletedRadioStock])];
       nextDeletedAxiagroPhones = [...new Set([...stored(DELETED_AXIAGRO_PHONES_KEY, []), ...data.deletedAxiagroPhones])];
+      nextDeletedAxiagroPlanning = [...new Set([...stored(DELETED_AXIAGRO_PLANNING_KEY, []), ...data.deletedAxiagroPlanning])];
       nextDeletedGpsEquipment = [...new Set([...stored(DELETED_GPS_EQUIPMENT_KEY, []), ...data.deletedGpsEquipment])];
       nextDeletedGpsFleets = [...new Set([...stored(DELETED_GPS_FLEETS_KEY, []), ...data.deletedGpsFleets])];
       const deletedSet = new Set(nextDeleted);
       const deletedTeamsSet = new Set(nextDeletedTeams);
       const deletedRadioStockSet = new Set(nextDeletedRadioStock);
       const deletedAxiagroPhonesSet = new Set(nextDeletedAxiagroPhones);
+      const deletedAxiagroPlanningSet = new Set(nextDeletedAxiagroPlanning);
       const deletedGpsSet = new Set(nextDeletedGpsEquipment);
       const deletedGpsFleetsSet = new Set(nextDeletedGpsFleets);
       const currentPatches = stored(PATCH_KEY, {});
@@ -4549,6 +5025,7 @@ async function confirmBackupImport(event) {
       nextInstallations = mergeBackupById(stored(AXIAGRO_INSTALLATIONS_KEY, []), data.axiagroInstallations, new Set(), now);
       nextPurchaseOrders = mergeBackupById(stored(AXIAGRO_PURCHASE_ORDERS_KEY, []), data.axiagroPurchaseOrders, new Set(), now);
       nextAxiagroPhones = mergeBackupById(stored(AXIAGRO_PHONES_KEY, []), data.axiagroPhones, deletedAxiagroPhonesSet, now);
+      nextAxiagroPlanning = mergeBackupById(stored(AXIAGRO_PLANNING_KEY, []), data.axiagroPlanning, deletedAxiagroPlanningSet, now);
       nextGps = mergeBackupById(stored(GPS_EQUIPMENT_KEY, []), data.gpsEquipment, deletedGpsSet, now);
       nextGpsFleets = mergeBackupById(stored(GPS_FLEETS_KEY, []), data.gpsFleets, deletedGpsFleetsSet, now);
       nextGpsInstallations = mergeBackupById(stored(GPS_INSTALLATIONS_KEY, []), data.gpsInstallations, new Set(), now);
@@ -4566,12 +5043,14 @@ async function confirmBackupImport(event) {
     localStorage.setItem(DELETED_TEAMS_KEY, JSON.stringify(nextDeletedTeams));
     localStorage.setItem(DELETED_RADIO_STOCK_KEY, JSON.stringify(nextDeletedRadioStock));
     localStorage.setItem(DELETED_AXIAGRO_PHONES_KEY, JSON.stringify(nextDeletedAxiagroPhones));
+    localStorage.setItem(DELETED_AXIAGRO_PLANNING_KEY, JSON.stringify(nextDeletedAxiagroPlanning));
     localStorage.setItem(DELETED_GPS_EQUIPMENT_KEY, JSON.stringify(nextDeletedGpsEquipment));
     localStorage.setItem(DELETED_GPS_FLEETS_KEY, JSON.stringify(nextDeletedGpsFleets));
     localStorage.setItem(TEAMS_KEY, JSON.stringify(nextTeams));
     localStorage.setItem(AXIAGRO_INSTALLATIONS_KEY, JSON.stringify(nextInstallations));
     localStorage.setItem(AXIAGRO_PURCHASE_ORDERS_KEY, JSON.stringify(nextPurchaseOrders));
     localStorage.setItem(AXIAGRO_PHONES_KEY, JSON.stringify(nextAxiagroPhones));
+    localStorage.setItem(AXIAGRO_PLANNING_KEY, JSON.stringify(nextAxiagroPlanning));
     localStorage.setItem(GPS_EQUIPMENT_KEY, JSON.stringify(nextGps));
     localStorage.setItem(GPS_FLEETS_KEY, JSON.stringify(nextGpsFleets));
     localStorage.setItem(GPS_INSTALLATIONS_KEY, JSON.stringify(nextGpsInstallations));
@@ -4651,6 +5130,15 @@ function bindGlobalEvents() {
   $("#axiagroPhoneMac")?.addEventListener("input", updateAxiagroPhoneDialogFields);
   $("#deleteAxiagroPhoneButton")?.addEventListener("click", () => deleteAxiagroPhone($("#axiagroPhoneForm").dataset.phoneId));
   $("#axiagroPhoneBatchForm")?.addEventListener("submit", saveAxiagroPhoneBatch);
+  $("#axiagroPlanForm")?.addEventListener("submit", saveAxiagroPlan);
+  $("#deleteAxiagroPlanButton")?.addEventListener("click", () => deleteAxiagroPlan($("#axiagroPlanForm").dataset.planId));
+  $("#axiagroPlanFleet")?.addEventListener("change", autofillAxiagroPlanFleet);
+  $("#axiagroPlanFleet")?.addEventListener("blur", autofillAxiagroPlanFleet);
+  $("#axiagroPlanKitDefaultBtn")?.addEventListener("click", () => applyDefaultAxiagroPlanKit("#axiagroPlanItemsGrid"));
+  $("#axiagroPlanClearKitBtn")?.addEventListener("click", () => clearAxiagroPlanKit("#axiagroPlanItemsGrid"));
+  $("#axiagroPlanBatchForm")?.addEventListener("submit", saveAxiagroPlanBatch);
+  $("#axiagroPlanBatchDefaultBtn")?.addEventListener("click", () => applyDefaultAxiagroPlanKit("#axiagroPlanBatchItemsGrid"));
+  $("#axiagroPlanBatchClearBtn")?.addEventListener("click", () => clearAxiagroPlanKit("#axiagroPlanBatchItemsGrid"));
   $("#radioStockForm").addEventListener("submit", saveRadioStock);
   $("#deleteRadioStockButton").addEventListener("click", deleteRadioStock);
   $("#radioInstallForm").addEventListener("submit", saveRadioInstall);
