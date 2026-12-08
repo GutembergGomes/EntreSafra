@@ -49,7 +49,7 @@ const LABELS = {
   ,tipoEquipamento: "Equipamento GPS", identificadorGps: "Identificação GPS", localTrabalho: "Local de trabalho", situacaoGps: "Situação", dataInstalacao: "Data da instalação", quebradoAguardando: "Quebrado / aguardando aprovação"
 };
 
-const state = { data: null, baseModules: null, pendingCloudRender: false, checklistStage: null, route: "dashboard", query: "", status: "Todos", company: "Todas", page: 1, pageSize: 25, sortBy: "", sortDir: "asc", selected: null, rawSheet: null, viewMode: "table", documentFilter: "Todos", documentView: "cards", axiagroTab: "instalacoes", axiagroFilter: "Todos", axiagroFront: "Todas", selectedAxiagroInstallation: null, axiagroPhoneStockId: null, axiagroPhoneFilter: "Todos", axiagroPhoneModelFilter: "Todos", axiagroPlanOp: "Todas", employeeLocation: "Todos", employeeView: "locations", selectedTeam: null, teamQuery: "", teamStatus: "Todas", gpsTab: "estoque", gpsTypeFilter: "Todos", gpsStatusFilter: "Todos", purchaseOrderFilter: "Todos", radioTab: "controle", radioFilter: "Todos", notificationTab: "others", activityUser: "Todos", activityModule: "Todos", activityAction: "Todas", curvaSTab: "programacao", curvaSModule: "Todos", curvaSActivity: "Todas", curvaSFilter: "Todos", powerBiForecasts: null };
+const state = { data: null, baseModules: null, pendingCloudRender: false, checklistStage: null, route: "dashboard", query: "", status: "Todos", company: "Todas", page: 1, pageSize: 25, sortBy: "", sortDir: "asc", selected: null, rawSheet: null, viewMode: "table", documentFilter: "Todos", documentView: "cards", axiagroTab: "instalacoes", axiagroFilter: "Todos", axiagroFront: "Todas", selectedAxiagroInstallation: null, axiagroPhoneStockId: null, axiagroPhoneFilter: "Todos", axiagroPhoneModelFilter: "Todos", axiagroPlanOp: "Todas", axiagroPlanType: "Todos", employeeLocation: "Todos", employeeView: "locations", selectedTeam: null, teamQuery: "", teamStatus: "Todas", gpsTab: "estoque", gpsTypeFilter: "Todos", gpsStatusFilter: "Todos", purchaseOrderFilter: "Todos", radioTab: "controle", radioFilter: "Todos", notificationTab: "others", activityUser: "Todos", activityModule: "Todos", activityAction: "Todas", curvaSTab: "programacao", curvaSModule: "Todos", curvaSActivity: "Todas", curvaSFilter: "Todos", powerBiForecasts: null };
 const PATCH_KEY = "entressafra-v1-patches";
 const NEW_KEY = "entressafra-v1-new";
 const DELETE_KEY = "entressafra-v1-deleted";
@@ -1352,6 +1352,82 @@ function renderAxiagroPhones(stockItem) {
 }
 
 const AXIAGRO_PLAN_OPERATIONS = ["Plantio", "Soja", "Safra", "Nonino"];
+const PLANTIO_2027_SEED = [
+  { equipmentType: "Plantadora", count: 3 },
+  { equipmentType: "Distribuidora", count: 5 },
+  { equipmentType: "Tortão", count: 3 },
+  { equipmentType: "Colhedora", count: 5 },
+  { equipmentType: "Trator Transbordo", count: 14 },
+  { equipmentType: "Caminhão Transbordo", count: 6 },
+  { equipmentType: "Vivência", count: 3 }
+];
+const PLANTIO_2027_SEED_AT = "2026-12-08T12:00:00.000Z";
+
+function buildDefaultKitItemsForType(equipmentType, stock = []) {
+  const isVivencia = slug(equipmentType).includes("vivencia");
+  const findStock = (id, regex) => stock.find(item => item.id === id) || stock.find(item => regex.test(slug(`${item.equipamento} ${item.modelo}`)));
+  if (isVivencia) {
+    return [
+      findStock("axiagroEstoque-10", /starlink/),
+      findStock("axiagroEstoque-16", /controladora/)
+    ].filter(Boolean).map(item => ({ stockId: item.id, quantity: 1 }));
+  }
+  return [
+    findStock("axiagro-stock-smartphone-v2", /celular.*axiagro/),
+    findStock("axiagroEstoque-1", /suporte.*carregador/),
+    findStock("axiagroEstoque-2", /carregador.*carro/),
+    findStock("axiagroEstoque-4", /tipo\s*-?\s*c/),
+    findStock("axiagroEstoque-6", /fusivel/)
+  ].filter(Boolean).map(item => ({ stockId: item.id, quantity: 1 }));
+}
+
+function seedPlantio2027Planning() {
+  const stock = state.data?.modules?.axiagroEstoque || [];
+  const plans = stored(AXIAGRO_PLANNING_KEY, []);
+  const deleted = new Set(stored(DELETED_AXIAGRO_PLANNING_KEY, []));
+  const existingIds = new Set(plans.map(p => p.id));
+  let added = 0;
+  PLANTIO_2027_SEED.forEach(group => {
+    const typeSlug = slug(group.equipmentType).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const kit = buildDefaultKitItemsForType(group.equipmentType, stock);
+    for (let idx = 1; idx <= group.count; idx++) {
+      const id = `axi-plan-p27-${typeSlug}-${idx}`;
+      if (existingIds.has(id) || deleted.has(id)) continue;
+      plans.push({
+        id,
+        operation: "Plantio",
+        equipmentType: group.equipmentType,
+        slotNumber: idx,
+        fleet: "",
+        front: "Plantio 2027",
+        description: "",
+        status: "Planejado",
+        notes: "",
+        items: kit.map(e => ({ ...e })),
+        createdAt: PLANTIO_2027_SEED_AT,
+        updatedAt: PLANTIO_2027_SEED_AT
+      });
+      existingIds.add(id);
+      added++;
+    }
+  });
+  if (added > 0) save(AXIAGRO_PLANNING_KEY, plans);
+  return added;
+}
+
+function axiagroPlanLabel(plan) {
+  const type = plan?.equipmentType || "Equipamento";
+  const slot = plan?.slotNumber ? ` #${plan.slotNumber}` : "";
+  return plan?.fleet ? `${type}${slot} · Frota ${plan.fleet}` : `${type}${slot} (sem frota)`;
+}
+
+function nextAxiagroPlanSlot(plans, operation, equipmentType) {
+  const normType = slug(equipmentType || "Equipamento");
+  const maxSlot = plans
+    .filter(p => p.operation === operation && slug(p.equipmentType || "Equipamento") === normType)
+    .reduce((max, p) => Math.max(max, Number(p.slotNumber) || 0), 0);
+  return maxSlot + 1;
+}
 
 function computeAxiagroPlanDemand(stock, opFilter = "Todas") {
   const plans = stored(AXIAGRO_PLANNING_KEY, []);
@@ -1405,40 +1481,74 @@ function renderAxiagroPlanning(stock) {
   const totalToBuyUnits = demandRows.reduce((s, r) => s + r.toBuy, 0);
   const itemsNeedingBuy = demandRows.filter(r => r.toBuy > 0).length;
   const coveredUnits = Math.max(0, totalPlannedUnits - totalToBuyUnits);
-  const scopedPlans = plans
-    .filter(p => (state.axiagroPlanOp === "Todas" || p.operation === state.axiagroPlanOp) &&
-      (!query || slug(`${p.operation} ${p.fleet} ${p.front} ${p.description} ${p.status} ${p.notes} ${(p.items || []).map(e => stockById.get(e.stockId)?.equipamento || "").join(" ")}`).includes(query)))
-    .sort((a, b) => {
-      const stOrder = { "Planejado": 0, "Em instalação": 1, "Instalado": 2 };
-      const diff = (stOrder[a.status] ?? 9) - (stOrder[b.status] ?? 9);
-      if (diff !== 0) return diff;
-      return AXIAGRO_PLAN_OPERATIONS.indexOf(a.operation) - AXIAGRO_PLAN_OPERATIONS.indexOf(b.operation) || String(a.fleet || "").localeCompare(String(b.fleet || ""), "pt-BR", { numeric: true });
-    });
+  const opFilteredPlans = plans.filter(p => state.axiagroPlanOp === "Todas" || p.operation === state.axiagroPlanOp);
+  const assignedCount = opFilteredPlans.filter(p => String(p.fleet || "").trim()).length;
+  const pendingFleetCount = opFilteredPlans.length - assignedCount;
+
+  const seedTypeOrder = PLANTIO_2027_SEED.map(g => g.equipmentType);
+  const sortTypeName = (a, b) => {
+    const ia = seedTypeOrder.indexOf(a);
+    const ib = seedTypeOrder.indexOf(b);
+    if (ia !== -1 || ib !== -1) return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+    return String(a).localeCompare(String(b), "pt-BR");
+  };
+
+  const typeCounts = new Map();
+  opFilteredPlans.forEach(p => {
+    const type = p.equipmentType || "Equipamento";
+    typeCounts.set(type, (typeCounts.get(type) || 0) + 1);
+  });
+  const sortedTypes = [...typeCounts.keys()].sort(sortTypeName);
+  const activeTypeFilter = state.axiagroPlanType !== "Todos" && typeCounts.has(state.axiagroPlanType) ? state.axiagroPlanType : "Todos";
+
+  const scopedPlans = opFilteredPlans
+    .filter(p => (activeTypeFilter === "Todos" || (p.equipmentType || "Equipamento") === activeTypeFilter) &&
+      (!query || slug(`${p.operation} ${p.equipmentType || ""} ${p.slotNumber || ""} ${p.fleet} ${p.front} ${p.description} ${p.status} ${p.notes} ${(p.items || []).map(e => stockById.get(e.stockId)?.equipamento || "").join(" ")}`).includes(query)));
+
+  const groupedMap = new Map();
+  scopedPlans.forEach(plan => {
+    const op = AXIAGRO_PLAN_OPERATIONS.includes(plan.operation) ? plan.operation : "Safra";
+    const type = plan.equipmentType || "Equipamento";
+    const key = `${op}|||${type}`;
+    if (!groupedMap.has(key)) groupedMap.set(key, { operation: op, equipmentType: type, plans: [] });
+    groupedMap.get(key).plans.push(plan);
+  });
+
+  const groups = [...groupedMap.values()].sort((a, b) =>
+    AXIAGRO_PLAN_OPERATIONS.indexOf(a.operation) - AXIAGRO_PLAN_OPERATIONS.indexOf(b.operation) ||
+    sortTypeName(a.equipmentType, b.equipmentType)
+  );
+  groups.forEach(group => {
+    group.plans.sort((a, b) => (Number(a.slotNumber) || 999) - (Number(b.slotNumber) || 999) || String(a.fleet || "").localeCompare(String(b.fleet || ""), "pt-BR", { numeric: true }));
+  });
+
+  const fleetDatalistHtml = `<datalist id="planQuickFleetOptions">${(state.data?.modules?.frotasBusca || []).map(item => `<option value="${escapeHtml(item.frota)}">${escapeHtml(`${item.equipamento || "Equipamento"}${item.modelo ? ` · ${item.modelo}` : ""}`)}</option>`).join("")}</datalist>`;
 
   return `<div class="installations-overview">
+    ${fleetDatalistHtml}
     <div class="installation-overview-head">
       <div>
         <span class="eyebrow">Planejamento AXIAGRO · Compras e Instalações</span>
         <h2>Planejamento · Plantio, Soja, Safra e Nonino</h2>
-        <p>Cadastre os kits previstos por operação para calcular automaticamente o total de equipamentos necessários e o que falta pedir para comprar.</p>
+        <p>Cadastre os equipamentos previstos por operação e tipo (mesmo sem frota definida) para calcular a compra automaticamente e informar cada frota depois.</p>
       </div>
       <div class="radio-inline-actions">
         <button class="secondary-button" data-plan-print>🖨 Imprimir lista de compra</button>
         <button class="secondary-button" data-plan-batch>＋ Planejar em lote</button>
-        <button class="primary-button" data-plan-new>＋ Planejar frota</button>
+        <button class="primary-button" data-plan-new>＋ Planejar equipamento</button>
       </div>
     </div>
     <div class="installation-summary axiagro-phone-kpis">
-      <article><span>Frotas planejadas</span><strong>${plans.length}</strong><small>Plantio: ${opCounts.Plantio} · Soja: ${opCounts.Soja} · Safra: ${opCounts.Safra} · Nonino: ${opCounts.Nonino}</small></article>
-      <article><span>Componentes previstos</span><strong>${totalPlannedUnits}</strong><small>${demandRows.length} tipo${demandRows.length === 1 ? "" : "s"} de material (pendentes)</small></article>
-      <article><span>Atendidos (estoque/pedidos)</span><strong>${coveredUnits}</strong><small>unidades já disponíveis ou em pedido</small></article>
+      <article><span>Equipamentos planejados</span><strong>${plans.length}</strong><small>Plantio: ${opCounts.Plantio} · Soja: ${opCounts.Soja} · Safra: ${opCounts.Safra} · Nonino: ${opCounts.Nonino}</small></article>
+      <article><span>Frotas definidas${state.axiagroPlanOp !== "Todas" ? ` (${escapeHtml(state.axiagroPlanOp)})` : ""}</span><strong>${assignedCount} / ${opFilteredPlans.length}</strong><small>${pendingFleetCount ? `${pendingFleetCount} vaga${pendingFleetCount === 1 ? "" : "s"} aguardando nº de frota` : "Todas as frotas já definidas"}</small></article>
+      <article><span>Componentes previstos</span><strong>${totalPlannedUnits}</strong><small>${demandRows.length} tipo${demandRows.length === 1 ? "" : "s"} · ${coveredUnits} atendido${coveredUnits === 1 ? "" : "s"} (estoque/pedido)</small></article>
       <article class="${totalToBuyUnits ? "danger" : ""}"><span>Faltando / pedir compra</span><strong>${totalToBuyUnits}</strong><small>${itemsNeedingBuy} tipo${itemsNeedingBuy === 1 ? "" : "s"} com necessidade de compra</small></article>
     </div>
     <section class="plan-section-panel">
       <div class="panel-header">
         <div>
           <h3>Resumo de materiais · Estoque × Planejado × Comprar${state.axiagroPlanOp !== "Todas" ? ` (${escapeHtml(state.axiagroPlanOp)})` : ""}</h3>
-          <p>Considera somente frotas ainda não concluídas (Planejado / Em instalação) comparadas ao saldo real do estoque e pedidos em aberto.</p>
+          <p>Considera somente equipamentos ainda não concluídos (Planejado / Em instalação) comparados ao saldo real do estoque e pedidos em aberto.</p>
         </div>
         <div class="axiagro-filters">${[["Todas", plans.length], ...AXIAGRO_PLAN_OPERATIONS.map(op => [op, opCounts[op]])].map(([op, cnt]) => `<button class="filter-chip ${state.axiagroPlanOp === op ? "active" : ""}" data-plan-op="${escapeHtml(op)}">${op === "Todas" ? "Todas operações" : op} (${cnt})</button>`).join("")}</div>
       </div>
@@ -1462,43 +1572,69 @@ function renderAxiagroPlanning(stock) {
             <td>${row.toBuy > 0 ? `<button class="purchase-order" data-plan-order="${escapeHtml(row.stock.id)}|${row.toBuy}">＋ Pedir ${row.toBuy} un.</button>` : `<span class="badge done">Regular</span>`}</td>
           </tr>`;
         }).join("")}
-      </tbody></table></div>` : `<div class="empty-state"><strong>Nenhum material planejado ainda</strong>Clique em <b>＋ Planejar frota</b> ou <b>＋ Planejar em lote</b> para informar o que será instalado em Plantio, Soja, Safra e Nonino.</div>`}
+      </tbody></table></div>` : `<div class="empty-state"><strong>Nenhum material planejado ainda</strong>Clique em <b>＋ Planejar equipamento</b> ou <b>＋ Planejar em lote</b> para informar o que será instalado em Plantio, Soja, Safra e Nonino.</div>`}
     </section>
     <section class="plan-section-panel">
       <div class="panel-header">
-        <div><h3>Frotas e kits planejados</h3><p>Marque como <b>Instalado</b> conforme concluir — os itens saem automaticamente da lista de compra.</p></div>
-        <span class="badge">${scopedPlans.length} de ${plans.length} frotas</span>
+        <div><h3>Equipamentos e vagas planejadas (separados por tipo)</h3><p>Informe o número da frota diretamente em cada linha quando souber, ou clique em <b>⚙ Ajustar kit do grupo</b> para alterar o kit de todos os equipamentos pendentes do tipo.</p></div>
+        <span class="badge">${scopedPlans.length} de ${opFilteredPlans.length} equipamentos</span>
       </div>
       <div class="toolbar">
-        <label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar frota, operação, frente ou componente..."></label>
+        <label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar tipo, frota, operação, frente ou componente..."></label>
         <div class="spacer"></div>
-        <button class="secondary-button" data-plan-batch>＋ Planejar várias frotas</button>
-        <button class="primary-button" data-plan-new>＋ Planejar frota</button>
+        <button class="secondary-button" data-plan-batch>＋ Planejar em lote</button>
+        <button class="primary-button" data-plan-new>＋ Planejar equipamento</button>
       </div>
-      ${scopedPlans.length ? `<div class="table-wrap"><table><thead><tr><th>Operação</th><th>Frota / Equipamento</th><th>Frente / Local</th><th>Kit previsto</th><th>Situação</th><th>Observação</th><th>Ações</th></tr></thead><tbody>
-        ${scopedPlans.map(plan => {
-          const opCls = slug(plan.operation || "safra");
-          const isDone = plan.status === "Instalado";
-          const stBadge = isDone ? `<span class="badge done">Instalado</span>` : plan.status === "Em instalação" ? `<span class="badge progress">Em instalação</span>` : `<span class="badge pending">Planejado</span>`;
-          const kitChips = (plan.items || []).filter(e => Number(e.quantity) > 0).map(e => {
-            const st = stockById.get(e.stockId);
-            return `<span class="badge">${Number(e.quantity)}× ${escapeHtml(st?.equipamento || "Item")}</span>`;
-          }).join(" ");
-          return `<tr>
-            <td><span class="plan-op-badge ${opCls}">${escapeHtml(plan.operation || "Safra")}</span></td>
-            <td><strong>Frota ${escapeHtml(plan.fleet || "—")}</strong>${plan.description ? `<small class="table-subline">${escapeHtml(plan.description)}</small>` : ""}</td>
-            <td>${escapeHtml(plan.front || "—")}</td>
-            <td><div class="axiagro-filters">${kitChips || "—"}</div></td>
-            <td>${stBadge}</td>
-            <td><span class="cell-truncate" title="${escapeHtml(plan.notes)}">${escapeHtml(plan.notes || "—")}</span></td>
-            <td><div class="radio-inline-actions">
-              <button class="stock-quick-btn ${isDone ? "" : "primary"}" data-plan-toggle="${escapeHtml(plan.id)}" title="${isDone ? "Voltar para Planejado" : "Marcar como já instalado"}">${isDone ? "Reabrir" : "✓ Instalado"}</button>
-              <button class="row-action" data-plan-edit="${escapeHtml(plan.id)}" title="Editar planejamento">✎</button>
-              <button class="row-action remove-member" data-plan-delete="${escapeHtml(plan.id)}" title="Excluir planejamento">×</button>
-            </div></td>
-          </tr>`;
-        }).join("")}
-      </tbody></table></div>` : `<div class="empty-state"><strong>${plans.length ? "Nenhuma frota encontrada neste filtro" : "Nenhuma frota planejada ainda"}</strong>${plans.length ? "Altere a operação ou a busca acima." : "Comece cadastrando as frotas de Plantio, Soja, Safra e Nonino com o kit AXIAGRO previsto."}</div>`}
+      ${sortedTypes.length > 1 ? `<div class="plan-type-filters"><div class="axiagro-filters">
+        <button class="filter-chip ${activeTypeFilter === "Todos" ? "active" : ""}" data-plan-type="Todos">Todos os tipos (${opFilteredPlans.length})</button>
+        ${sortedTypes.map(type => `<button class="filter-chip ${activeTypeFilter === type ? "active" : ""}" data-plan-type="${escapeHtml(type)}">${escapeHtml(type)} (${typeCounts.get(type)})</button>`).join("")}
+      </div></div>` : ""}
+      ${groups.length ? groups.map(group => {
+        const opCls = slug(group.operation || "safra");
+        const withFleet = group.plans.filter(p => String(p.fleet || "").trim()).length;
+        const pendingInGroup = group.plans.filter(p => p.status !== "Instalado").length;
+        return `<div class="plan-group-block">
+          <div class="plan-group-head">
+            <div class="plan-group-head-left">
+              <span class="plan-op-badge ${opCls}">${escapeHtml(group.operation)}</span>
+              <strong>${escapeHtml(group.equipmentType)}</strong>
+              <span class="badge">${group.plans.length} equipamento${group.plans.length === 1 ? "" : "s"}</span>
+              <span class="badge ${withFleet === group.plans.length ? "done" : "pending"}">${withFleet}/${group.plans.length} com frota</span>
+            </div>
+            <div class="radio-inline-actions">
+              <button type="button" class="stock-quick-btn" data-plan-group-add="${escapeHtml(group.operation)}|${escapeHtml(group.equipmentType)}" title="Adicionar mais vagas neste tipo">＋ Vaga</button>
+              <button type="button" class="stock-quick-btn ${pendingInGroup ? "primary" : ""}" data-plan-group-kit="${escapeHtml(group.operation)}|${escapeHtml(group.equipmentType)}" title="Ajustar kit de todos os equipamentos pendentes deste tipo">⚙ Ajustar kit do grupo</button>
+            </div>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th style="width:74px">Vaga</th><th style="width:185px">Frota (definir aqui)</th><th>Frente / Descrição</th><th>Kit previsto</th><th>Situação</th><th>Ações</th></tr></thead><tbody>
+            ${group.plans.map((plan, idx) => {
+              const slotNum = plan.slotNumber || (idx + 1);
+              const isDone = plan.status === "Instalado";
+              const stBadge = isDone ? `<span class="badge done">Instalado</span>` : plan.status === "Em instalação" ? `<span class="badge progress">Em instalação</span>` : `<span class="badge pending">Planejado</span>`;
+              const kitChips = (plan.items || []).filter(e => Number(e.quantity) > 0).map(e => {
+                const st = stockById.get(e.stockId);
+                return `<span class="badge">${Number(e.quantity)}× ${escapeHtml(st?.equipamento || "Item")}</span>`;
+              }).join(" ");
+              const subInfo = [plan.front, plan.description, plan.notes].filter(Boolean);
+              return `<tr>
+                <td><strong>#${slotNum}</strong></td>
+                <td><div class="plan-inline-fleet">
+                  <input type="text" list="planQuickFleetOptions" value="${escapeHtml(plan.fleet || "")}" data-plan-fleet-input="${escapeHtml(plan.id)}" placeholder="Nº frota" aria-label="Frota para ${escapeHtml(group.equipmentType)} #${slotNum}">
+                  <button type="button" class="stock-quick-btn ${plan.fleet ? "" : "primary"}" data-plan-fleet-save="${escapeHtml(plan.id)}" title="Salvar número da frota">OK</button>
+                </div></td>
+                <td>${subInfo.length ? `<strong>${escapeHtml(subInfo[0])}</strong>${subInfo.length > 1 ? `<small class="table-subline">${escapeHtml(subInfo.slice(1).join(" · "))}</small>` : ""}` : "—"}</td>
+                <td><div class="axiagro-filters">${kitChips || "—"}</div></td>
+                <td>${stBadge}</td>
+                <td><div class="radio-inline-actions">
+                  <button class="stock-quick-btn ${isDone ? "" : "primary"}" data-plan-toggle="${escapeHtml(plan.id)}" title="${isDone ? "Voltar para Planejado" : "Marcar como já instalado"}">${isDone ? "Reabrir" : "✓ Instalado"}</button>
+                  <button class="row-action" data-plan-edit="${escapeHtml(plan.id)}" title="Editar planejamento">✎</button>
+                  <button class="row-action remove-member" data-plan-delete="${escapeHtml(plan.id)}" title="Excluir planejamento">×</button>
+                </div></td>
+              </tr>`;
+            }).join("")}
+          </tbody></table></div>
+        </div>`;
+      }).join("") : `<div class="empty-state"><strong>${plans.length ? "Nenhum equipamento encontrado neste filtro" : "Nenhum equipamento planejado ainda"}</strong>${plans.length ? "Altere a operação, o tipo ou a busca acima." : "Comece cadastrando os equipamentos de Plantio, Soja, Safra e Nonino com o kit AXIAGRO previsto."}</div>`}
     </section>
   </div>`;
 }
@@ -1552,7 +1688,7 @@ function renderAxiagro() {
       <article class="metric danger"><span class="label">Danificados / pedir</span><strong>${damagedTotal}</strong><small>${planToBuy ? `${planToBuy} un. faltando no planejamento` : `${lowStock} tipos com estoque baixo`}</small></article>
     </div>
     <section class="panel axiagro-panel">
-      <div class="subnav axiagro-subnav-4"><button class="${isInstallation ? "active" : ""}" data-axiagro-tab="instalacoes"><span>⌘</span><div><strong>Instalações por equipamento</strong><small>${installations.length} frotas</small></div></button><button class="${state.axiagroTab==="estoque" ? "active" : ""}" data-axiagro-tab="estoque"><span>▦</span><div><strong>Estoque AXIAGRO</strong><small>${stock.length} tipos de componente</small></div></button><button class="${isPlanning ? "active" : ""}" data-axiagro-tab="planejamento"><span>◷</span><div><strong>Planejamento</strong><small>${planList.length} frotas · ${planToBuy ? `${planToBuy} p/ pedir` : "estoque OK"}</small></div></button><button class="${isPurchaseOrders ? "active" : ""}" data-axiagro-tab="pedidos"><span>▤</span><div><strong>Pedidos de compra</strong><small>${stored(AXIAGRO_PURCHASE_ORDERS_KEY,[]).filter(order=>!['Recebido','Cancelado'].includes(order.status)).length} em aberto</small></div></button></div>
+      <div class="subnav axiagro-subnav-4"><button class="${isInstallation ? "active" : ""}" data-axiagro-tab="instalacoes"><span>⌘</span><div><strong>Instalações por equipamento</strong><small>${installations.length} frotas</small></div></button><button class="${state.axiagroTab==="estoque" ? "active" : ""}" data-axiagro-tab="estoque"><span>▦</span><div><strong>Estoque AXIAGRO</strong><small>${stock.length} tipos de componente</small></div></button><button class="${isPlanning ? "active" : ""}" data-axiagro-tab="planejamento"><span>◷</span><div><strong>Planejamento</strong><small>${planList.length} equip. · ${planToBuy ? `${planToBuy} p/ pedir` : "estoque OK"}</small></div></button><button class="${isPurchaseOrders ? "active" : ""}" data-axiagro-tab="pedidos"><span>▤</span><div><strong>Pedidos de compra</strong><small>${stored(AXIAGRO_PURCHASE_ORDERS_KEY,[]).filter(order=>!['Recebido','Cancelado'].includes(order.status)).length} em aberto</small></div></button></div>
       ${isInstallation?renderAxiagroInstallations(stock):isPlanning?renderAxiagroPlanning(stock):isPurchaseOrders?renderAxiagroPurchaseOrders(stock):selectedPhoneStock?renderAxiagroPhones(selectedPhoneStock):`<div class="toolbar"><label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar equipamento ou modelo..."></label><div class="axiagro-filters">${["Todos","Sem estoque","Estoque baixo","Disponível"].map(value=>`<button class="filter-chip ${state.axiagroFilter===value?'active':''}" data-axiagro-filter="${value}">${value}</button>`).join('')}</div><div class="spacer"></div><button class="secondary-button" data-term-new="axiagro">🖨 Termo de entrega</button><button class="primary-button" data-axiagro-new="${module}">＋ Adicionar item</button></div>
       <div class="table-wrap"><table><thead><tr><th>Equipamento</th><th>Modelo</th><th>Disponível</th><th>Instalado</th><th>Danificado</th><th>Ação</th><th></th></tr></thead><tbody>
         ${rows.length ? rows.map(row => {const available=Number(row.quantidade)||0;const installed=installedByStock.get(row.id)||0;const damaged=damagedByStock.get(row.id)||0;const isPhone=isAxiagroPhone(row);const phoneStats=isPhone?axiagroPhoneStatsForStock(row.id):null;const rowAttr=isPhone?`class="phone-stock-row" data-axiagro-phone-open="${escapeHtml(row.id)}"`:`data-open="${module}|${row.id}"`;return `<tr ${rowAttr}><td><strong>${escapeHtml(row.equipamento)}</strong>${isPhone?`<small class="table-subline">📱 ${phoneStats.total} MAC${phoneStats.total===1?'':'s'} cadastrado${phoneStats.total===1?'':'s'}${phoneStats.broken?` · ${phoneStats.broken} quebrado${phoneStats.broken===1?'':'s'}`:''} · clique para gerenciar</small>`:''}</td><td>${escapeHtml(row.modelo||'—')}</td><td>${badge(available>0?`${available} disponível`:'Sem estoque')}</td><td><span class="badge">${installed} instalado${installed===1?'':'s'}</span></td><td>${damaged?`<span class="badge danger">${damaged} danificado${damaged===1?'':'s'}</span>`:'<span class="badge done">0</span>'}</td><td><div class="radio-inline-actions">${isPhone?`<button class="stock-quick-btn primary" data-axiagro-phone-open="${escapeHtml(row.id)}">📱 MACs (${phoneStats.total})</button>${phoneStats.broken?`<button class="stock-quick-btn danger" data-axiagro-phone-open-broken="${escapeHtml(row.id)}">Quebrados (${phoneStats.broken})</button>`:''}`:''}${damaged||available<=2?`<button class="purchase-order" data-purchase-new="${row.id}">＋ Registrar pedido</button>`:(!isPhone?'<span class="badge done">Regular</span>':'')}</div></td><td><button class="row-action" data-edit="${module}|${row.id}" aria-label="Editar">•••</button></td></tr>`}).join("") : `<tr><td colspan="7"><div class="empty-state"><strong>Nenhum registro encontrado</strong>Ajuste sua busca ou o filtro.</div></td></tr>`}
@@ -2963,8 +3099,13 @@ function bindViewEvents() {
   $$('[data-axiagro-phone-delete]').forEach(button => button.addEventListener("click", () => deleteAxiagroPhone(button.dataset.axiagroPhoneDelete)));
   $$('[data-axiagro-phone-sync]').forEach(button => button.addEventListener("click", () => syncAxiagroPhoneStockQuantity(button.dataset.axiagroPhoneSync)));
   $$('[data-axiagro-phone-go-fleet]').forEach(button => button.addEventListener("click", () => { state.axiagroTab = "instalacoes"; state.axiagroPhoneStockId = null; state.selectedAxiagroInstallation = button.dataset.axiagroPhoneGoFleet; state.query = ""; render(); }));
-  $$('[data-plan-op]').forEach(button => button.addEventListener("click", () => { state.axiagroPlanOp = button.dataset.planOp; render(); }));
+  $$('[data-plan-op]').forEach(button => button.addEventListener("click", () => { state.axiagroPlanOp = button.dataset.planOp; state.axiagroPlanType = "Todos"; render(); }));
+  $$('[data-plan-type]').forEach(button => button.addEventListener("click", () => { state.axiagroPlanType = button.dataset.planType; render(); }));
   $$('[data-plan-new]').forEach(button => button.addEventListener("click", () => openAxiagroPlanDialog()));
+  $$('[data-plan-group-add]').forEach(button => button.addEventListener("click", () => { const [operation, equipmentType] = button.dataset.planGroupAdd.split("|"); openAxiagroPlanDialog(null, { operation, equipmentType }); }));
+  $$('[data-plan-group-kit]').forEach(button => button.addEventListener("click", () => { const [operation, equipmentType] = button.dataset.planGroupKit.split("|"); openAxiagroPlanGroupKitDialog(operation, equipmentType); }));
+  $$('[data-plan-fleet-save]').forEach(button => button.addEventListener("click", () => { const id = button.dataset.planFleetSave; const input = button.closest(".plan-inline-fleet")?.querySelector("[data-plan-fleet-input]"); assignAxiagroPlanFleet(id, input?.value ?? ""); }));
+  $$('[data-plan-fleet-input]').forEach(input => input.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); assignAxiagroPlanFleet(input.dataset.planFleetInput, input.value); } }));
   $$('[data-plan-batch]').forEach(button => button.addEventListener("click", () => openAxiagroPlanBatchDialog()));
   $$('[data-plan-edit]').forEach(button => button.addEventListener("click", () => openAxiagroPlanDialog(button.dataset.planEdit)));
   $$('[data-plan-toggle]').forEach(button => button.addEventListener("click", () => toggleAxiagroPlanStatus(button.dataset.planToggle)));
@@ -3143,15 +3284,15 @@ function readPlanItemsGrid(containerSelector) {
     .filter(e => e.stockId && e.quantity > 0);
 }
 
-function applyDefaultAxiagroPlanKit(containerSelector) {
+function applyDefaultAxiagroPlanKit(containerSelector, equipmentType = "") {
   const container = $(containerSelector);
   if (!container) return;
   const stock = state.data?.modules?.axiagroEstoque || [];
-  const isDefaultKitItem = item => /celular|suporte.*carregador|carregador.*carro|tipo\s*-?\s*c|fusivel/i.test(slug(`${item.equipamento} ${item.modelo}`));
+  const kitMap = new Map(buildDefaultKitItemsForType(equipmentType, stock).map(e => [e.stockId, e.quantity]));
   stock.forEach(item => {
     const input = container.querySelector(`[data-plan-stock-qty="${CSS.escape(item.id)}"]`);
     if (!input) return;
-    const val = isDefaultKitItem(item) ? 1 : 0;
+    const val = kitMap.get(item.id) || 0;
     input.value = String(val);
     input.closest(".plan-item-row")?.classList.toggle("selected", val > 0);
   });
@@ -3176,69 +3317,169 @@ function autofillAxiagroPlanFleet() {
   }
 }
 
-function openAxiagroPlanDialog(planId = null) {
+function updateAxiagroPlanSlotsVisibility() {
+  const form = $("#axiagroPlanForm");
+  const slotsField = $("#axiagroPlanSlotsField");
+  if (!form || !slotsField) return;
+  const isEditing = Boolean(form.dataset.planId);
+  const isGroupKit = Boolean(form.dataset.groupOp);
+  const hasFleet = Boolean(String($("#axiagroPlanFleet")?.value || "").trim());
+  slotsField.classList.toggle("hidden", isEditing || isGroupKit || hasFleet);
+}
+
+function openAxiagroPlanDialog(planId = null, preset = null) {
   const plans = stored(AXIAGRO_PLANNING_KEY, []);
   const plan = planId ? plans.find(p => p.id === planId) : null;
   if (planId && !plan) return;
   const form = $("#axiagroPlanForm");
   form.reset();
+  form.classList.remove("plan-group-kit-mode");
   form.dataset.planId = planId || "";
+  form.dataset.groupOp = "";
+  form.dataset.groupType = "";
   const list = $("#axiagroPlanFleetOptions");
   if (list) {
     list.innerHTML = (state.data?.modules?.frotasBusca || [])
       .map(item => `<option value="${escapeHtml(item.frota)}">${escapeHtml(`${item.equipamento || "Equipamento"}${item.modelo ? ` · ${item.modelo}` : ""}${item.placa ? ` · ${item.placa}` : ""}`)}</option>`)
       .join("");
   }
-  $("#axiagroPlanOperation").value = plan?.operation || (state.axiagroPlanOp !== "Todas" ? state.axiagroPlanOp : "Plantio");
+  const opVal = plan?.operation || preset?.operation || (state.axiagroPlanOp !== "Todas" ? state.axiagroPlanOp : "Plantio");
+  const typeVal = plan?.equipmentType || preset?.equipmentType || (state.axiagroPlanType !== "Todos" ? state.axiagroPlanType : "");
+  $("#axiagroPlanOperation").disabled = false;
+  $("#axiagroPlanType").readOnly = false;
+  $("#axiagroPlanOperation").value = opVal;
+  $("#axiagroPlanType").value = typeVal;
   $("#axiagroPlanStatus").value = plan?.status || "Planejado";
   $("#axiagroPlanFleet").value = plan?.fleet || "";
-  $("#axiagroPlanFront").value = plan?.front || "";
+  $("#axiagroPlanSlots").value = "1";
+  $("#axiagroPlanFront").value = plan?.front || (opVal === "Plantio" ? "Plantio 2027" : "");
   $("#axiagroPlanDescription").value = plan?.description || "";
   $("#axiagroPlanNotes").value = plan?.notes || "";
-  $("#axiagroPlanDialogTitle").textContent = planId ? `Editar planejamento · Frota ${plan.fleet}` : "Planejar instalação AXIAGRO";
+  $("#axiagroPlanDialogTitle").textContent = planId ? `Editar planejamento · ${axiagroPlanLabel(plan)}` : (typeVal ? `Planejar ${typeVal} (${opVal})` : "Planejar equipamento AXIAGRO");
+  $("#axiagroPlanKitHeading").textContent = "Equipamentos do estoque AXIAGRO previstos por unidade";
   $("#saveAxiagroPlanButton").textContent = planId ? "Salvar alterações" : "Salvar planejamento";
   $("#deleteAxiagroPlanButton")?.classList.toggle("hidden", !planId);
   renderPlanItemsGrid("#axiagroPlanItemsGrid", plan?.items || []);
-  if (!planId) applyDefaultAxiagroPlanKit("#axiagroPlanItemsGrid");
+  if (!planId) applyDefaultAxiagroPlanKit("#axiagroPlanItemsGrid", typeVal);
+  updateAxiagroPlanSlotsVisibility();
   $("#axiagroPlanDialog").showModal();
+}
+
+function openAxiagroPlanGroupKitDialog(operation, equipmentType) {
+  const plans = stored(AXIAGRO_PLANNING_KEY, []);
+  const pendingGroup = plans.filter(p => p.operation === operation && (p.equipmentType || "Equipamento") === equipmentType && p.status !== "Instalado");
+  if (!pendingGroup.length) return toast(`Todos os equipamentos de ${equipmentType} (${operation}) já estão marcados como Instalados.`);
+  const form = $("#axiagroPlanForm");
+  form.reset();
+  form.classList.add("plan-group-kit-mode");
+  form.dataset.planId = "";
+  form.dataset.groupOp = operation;
+  form.dataset.groupType = equipmentType;
+  $("#axiagroPlanOperation").value = operation;
+  $("#axiagroPlanOperation").disabled = true;
+  $("#axiagroPlanType").value = equipmentType;
+  $("#axiagroPlanType").readOnly = true;
+  $("#axiagroPlanDialogTitle").textContent = `Ajustar kit do grupo · ${equipmentType} (${operation})`;
+  $("#axiagroPlanKitHeading").textContent = `Kit aplicado aos ${pendingGroup.length} equipamento${pendingGroup.length === 1 ? "" : "s"} pendente${pendingGroup.length === 1 ? "" : "s"} de ${equipmentType}`;
+  $("#saveAxiagroPlanButton").textContent = `Aplicar kit ao grupo (${pendingGroup.length})`;
+  $("#deleteAxiagroPlanButton")?.classList.add("hidden");
+  renderPlanItemsGrid("#axiagroPlanItemsGrid", pendingGroup[0].items || []);
+  updateAxiagroPlanSlotsVisibility();
+  $("#axiagroPlanDialog").showModal();
+}
+
+function assignAxiagroPlanFleet(planId, rawFleet) {
+  const plans = stored(AXIAGRO_PLANNING_KEY, []);
+  const plan = plans.find(p => p.id === planId);
+  if (!plan) return;
+  const fleet = String(rawFleet || "").trim();
+  const prevFleet = String(plan.fleet || "").trim();
+  if (!fleet && !prevFleet) return toast("Digite o número da frota antes de salvar.");
+  if (fleet === prevFleet) return toast(`Frota ${fleet} já está vinculada a ${axiagroPlanLabel(plan)}.`);
+  plan.fleet = fleet;
+  if (fleet && !plan.description) {
+    const info = (state.data?.modules?.frotasBusca || []).find(item => String(item.frota || "").trim() === fleet);
+    if (info?.equipamento) plan.description = [info.equipamento, info.modelo].filter(Boolean).join(" · ");
+  }
+  plan.updatedAt = new Date().toISOString();
+  save(AXIAGRO_PLANNING_KEY, plans);
+  audit("Edição", "axiagroEstoque", { id: plan.id, frota: fleet || plan.equipmentType || "Vaga" }, `Planejamento ${plan.operation} (${plan.equipmentType || "Equipamento"} #${plan.slotNumber || 1}): frota ${prevFleet || "vazia"} → ${fleet || "vazia"}`, [{ field: "fleet", before: prevFleet, after: fleet }]);
+  toast(fleet ? `Frota ${fleet} vinculada a ${plan.equipmentType || "Equipamento"} #${plan.slotNumber || 1}.` : `Frota removida da vaga ${plan.equipmentType || "Equipamento"} #${plan.slotNumber || 1}.`);
+  render();
 }
 
 function saveAxiagroPlan(event) {
   event.preventDefault();
   const form = event.currentTarget;
   const planId = form.dataset.planId || "";
-  const raw = Object.fromEntries(new FormData(form).entries());
-  const fleet = String(raw.fleet || "").trim();
-  if (!fleet) return toast("Informe a frota ou equipamento planejado.");
+  const groupOp = form.dataset.groupOp || "";
+  const groupType = form.dataset.groupType || "";
   const items = readPlanItemsGrid("#axiagroPlanItemsGrid");
   if (!items.length) return toast("Selecione pelo menos 1 equipamento do estoque AXIAGRO com quantidade maior que zero.");
-  const operation = AXIAGRO_PLAN_OPERATIONS.includes(raw.operation) ? raw.operation : "Plantio";
-  const status = raw.status || "Planejado";
   const now = new Date().toISOString();
   const plans = stored(AXIAGRO_PLANNING_KEY, []);
-  const payload = {
-    operation,
-    status,
-    fleet,
-    front: String(raw.front || "").trim(),
-    description: String(raw.description || "").trim(),
-    notes: String(raw.notes || "").trim(),
-    items,
-    updatedAt: now
-  };
+
+  if (groupOp && groupType) {
+    let updated = 0;
+    plans.forEach(p => {
+      if (p.operation === groupOp && (p.equipmentType || "Equipamento") === groupType && p.status !== "Instalado") {
+        p.items = items.map(e => ({ ...e }));
+        p.updatedAt = now;
+        updated++;
+      }
+    });
+    save(AXIAGRO_PLANNING_KEY, plans);
+    audit("Edição", "axiagroEstoque", { id: `axi-plan-group-${Date.now()}`, frota: groupType }, `Kit do grupo ${groupType} (${groupOp}) atualizado em ${updated} equipamento(s)`);
+    $("#axiagroPlanDialog").close();
+    toast(`Kit atualizado para ${updated} equipamento(s) pendente(s) de ${groupType} (${groupOp}).`, 3800);
+    render();
+    return;
+  }
+
+  const raw = Object.fromEntries(new FormData(form).entries());
+  const equipmentType = String(raw.equipmentType || "").trim();
+  if (!equipmentType) return toast("Informe o tipo de equipamento (ex.: Plantadora, Colhedora, Vivência).");
+  const fleet = String(raw.fleet || "").trim();
+  const operation = AXIAGRO_PLAN_OPERATIONS.includes(raw.operation) ? raw.operation : "Plantio";
+  const status = raw.status || "Planejado";
+  const front = String(raw.front || "").trim();
+  const description = String(raw.description || "").trim();
+  const notes = String(raw.notes || "").trim();
+
   if (planId) {
     const existing = plans.find(p => p.id === planId);
     if (!existing) return toast("Planejamento não encontrado.");
-    Object.assign(existing, payload);
-    audit("Edição", "axiagroEstoque", { id: existing.id, frota: fleet }, `Planejamento ${operation} · Frota ${fleet} (${items.reduce((s, e) => s + e.quantity, 0)} itens)`);
-  } else {
-    const created = { id: `axi-plan-${crypto.randomUUID()}`, ...payload, createdAt: now };
-    plans.push(created);
-    audit("Inclusão", "axiagroEstoque", { id: created.id, frota: fleet }, `Planejamento ${operation} · Frota ${fleet} (${items.reduce((s, e) => s + e.quantity, 0)} itens)`);
+    Object.assign(existing, { operation, equipmentType, status, fleet, front, description, notes, items, updatedAt: now });
+    audit("Edição", "axiagroEstoque", { id: existing.id, frota: fleet || equipmentType }, `Planejamento ${operation} · ${axiagroPlanLabel(existing)} (${items.reduce((s, e) => s + e.quantity, 0)} itens)`);
+    save(AXIAGRO_PLANNING_KEY, plans);
+    $("#axiagroPlanDialog").close();
+    toast(`Planejamento de ${axiagroPlanLabel(existing)} atualizado.`);
+    render();
+    return;
+  }
+
+  const count = fleet ? 1 : Math.max(1, Math.min(100, Math.floor(Number(raw.slots) || 1)));
+  const startSlot = nextAxiagroPlanSlot(plans, operation, equipmentType);
+  for (let i = 0; i < count; i++) {
+    plans.push({
+      id: `axi-plan-${crypto.randomUUID()}`,
+      operation,
+      equipmentType,
+      slotNumber: startSlot + i,
+      status,
+      fleet: i === 0 ? fleet : "",
+      front,
+      description,
+      notes,
+      items: items.map(e => ({ ...e })),
+      createdAt: now,
+      updatedAt: now
+    });
   }
   save(AXIAGRO_PLANNING_KEY, plans);
+  audit("Inclusão", "axiagroEstoque", { id: `axi-plan-add-${Date.now()}`, frota: fleet || equipmentType }, `${count}× ${equipmentType} planejado(s) para ${operation}${fleet ? ` (Frota ${fleet})` : " (sem frota definida)"}`);
   $("#axiagroPlanDialog").close();
-  toast(planId ? `Planejamento da frota ${fleet} atualizado.` : `Frota ${fleet} adicionada ao planejamento de ${operation}.`);
+  toast(fleet ? `${equipmentType} (Frota ${fleet}) adicionado ao planejamento de ${operation}.` : `${count} vaga(s) de ${equipmentType} adicionada(s) ao planejamento de ${operation}.`);
   render();
 }
 
@@ -3250,8 +3491,9 @@ function toggleAxiagroPlanStatus(planId) {
   plan.status = prev === "Instalado" ? "Planejado" : "Instalado";
   plan.updatedAt = new Date().toISOString();
   save(AXIAGRO_PLANNING_KEY, plans);
-  audit("Edição", "axiagroEstoque", { id: plan.id, frota: plan.fleet }, `Planejamento ${plan.operation}: ${prev} → ${plan.status}`, [{ field: "status", before: prev, after: plan.status }]);
-  toast(plan.status === "Instalado" ? `Frota ${plan.fleet} marcada como Instalada (removida da necessidade de compra).` : `Frota ${plan.fleet} reaberta como Planejada.`);
+  const label = axiagroPlanLabel(plan);
+  audit("Edição", "axiagroEstoque", { id: plan.id, frota: plan.fleet || plan.equipmentType || "Vaga" }, `Planejamento ${plan.operation} (${label}): ${prev} → ${plan.status}`, [{ field: "status", before: prev, after: plan.status }]);
+  toast(plan.status === "Instalado" ? `${label} marcado como Instalado (removido da necessidade de compra).` : `${label} reaberto como Planejado.`);
   render();
 }
 
@@ -3260,23 +3502,28 @@ function deleteAxiagroPlan(planId) {
   const plans = stored(AXIAGRO_PLANNING_KEY, []);
   const target = plans.find(p => p.id === planId);
   if (!target) return;
-  if (!confirm(`Excluir a frota ${target.fleet} (${target.operation}) do planejamento AXIAGRO?`)) return;
+  const label = axiagroPlanLabel(target);
+  if (!confirm(`Excluir ${label} (${target.operation}) do planejamento AXIAGRO?`)) return;
   const deleted = stored(DELETED_AXIAGRO_PLANNING_KEY, []);
   if (!deleted.includes(planId)) deleted.push(planId);
   save(DELETED_AXIAGRO_PLANNING_KEY, deleted);
   save(AXIAGRO_PLANNING_KEY, plans.filter(p => p.id !== planId));
-  audit("Exclusão", "axiagroEstoque", { id: planId, frota: target.fleet }, `Planejamento ${target.operation} · Frota ${target.fleet} excluído`);
+  audit("Exclusão", "axiagroEstoque", { id: planId, frota: target.fleet || target.equipmentType || "Vaga" }, `Planejamento ${target.operation} · ${label} excluído`);
   if ($("#axiagroPlanDialog")?.open) $("#axiagroPlanDialog").close();
-  toast(`Planejamento da frota ${target.fleet} excluído.`);
+  toast(`Planejamento de ${label} excluído.`);
   render();
 }
 
 function openAxiagroPlanBatchDialog() {
   const form = $("#axiagroPlanBatchForm");
   form.reset();
-  $("#axiagroPlanBatchOperation").value = state.axiagroPlanOp !== "Todas" ? state.axiagroPlanOp : "Plantio";
+  const opVal = state.axiagroPlanOp !== "Todas" ? state.axiagroPlanOp : "Plantio";
+  const typeVal = state.axiagroPlanType !== "Todos" ? state.axiagroPlanType : "";
+  $("#axiagroPlanBatchOperation").value = opVal;
+  $("#axiagroPlanBatchType").value = typeVal;
+  $("#axiagroPlanBatchFront").value = opVal === "Plantio" ? "Plantio 2027" : "";
   renderPlanItemsGrid("#axiagroPlanBatchItemsGrid", []);
-  applyDefaultAxiagroPlanKit("#axiagroPlanBatchItemsGrid");
+  applyDefaultAxiagroPlanKit("#axiagroPlanBatchItemsGrid", typeVal);
   $("#axiagroPlanBatchDialog").showModal();
 }
 
@@ -3284,19 +3531,26 @@ function saveAxiagroPlanBatch(event) {
   event.preventDefault();
   const raw = Object.fromEntries(new FormData(event.currentTarget).entries());
   const operation = AXIAGRO_PLAN_OPERATIONS.includes(raw.operation) ? raw.operation : "Plantio";
+  const equipmentType = String(raw.equipmentType || "").trim();
+  if (!equipmentType) return toast("Informe o tipo de equipamento (ex.: Colhedora, Trator Transbordo).");
   const front = String(raw.front || "").trim();
   const items = readPlanItemsGrid("#axiagroPlanBatchItemsGrid");
   if (!items.length) return toast("Selecione pelo menos 1 componente do kit com quantidade maior que zero.");
   const fleets = [...new Set(String(raw.fleets || "").split(/[\r\n,;]+/).map(s => s.trim()).filter(Boolean))];
-  if (!fleets.length) return toast("Informe pelo menos uma frota na lista.");
+  const qty = fleets.length || Math.max(0, Math.min(100, Math.floor(Number(raw.qty) || 0)));
+  if (!qty) return toast("Informe a quantidade de vagas ou cole os números das frotas.");
   const buscaByFleet = new Map((state.data?.modules?.frotasBusca || []).map(f => [String(f.frota || "").trim(), f]));
   const plans = stored(AXIAGRO_PLANNING_KEY, []);
+  const startSlot = nextAxiagroPlanSlot(plans, operation, equipmentType);
   const now = new Date().toISOString();
-  fleets.forEach(fleet => {
-    const info = buscaByFleet.get(fleet);
+  for (let i = 0; i < qty; i++) {
+    const fleet = fleets[i] || "";
+    const info = fleet ? buscaByFleet.get(fleet) : null;
     plans.push({
       id: `axi-plan-${crypto.randomUUID()}`,
       operation,
+      equipmentType,
+      slotNumber: startSlot + i,
       status: "Planejado",
       fleet,
       front,
@@ -3306,11 +3560,11 @@ function saveAxiagroPlanBatch(event) {
       createdAt: now,
       updatedAt: now
     });
-  });
+  }
   save(AXIAGRO_PLANNING_KEY, plans);
-  audit("Inclusão", "axiagroEstoque", { id: `axi-plan-batch-${Date.now()}`, frota: operation }, `${fleets.length} frota(s) planejada(s) em lote para ${operation}`);
+  audit("Inclusão", "axiagroEstoque", { id: `axi-plan-batch-${Date.now()}`, frota: equipmentType }, `${qty}× ${equipmentType} planejado(s) em lote para ${operation}${fleets.length ? " (com frotas)" : " (aguardando frotas)"}`);
   $("#axiagroPlanBatchDialog").close();
-  toast(`${fleets.length} frota(s) adicionada(s) ao planejamento de ${operation}. Necessidade de compra recalculada.`, 4000);
+  toast(`${qty} equipamento(s) de ${equipmentType} adicionado(s) ao planejamento de ${operation}. Necessidade de compra recalculada.`, 4000);
   render();
 }
 
@@ -3322,6 +3576,12 @@ function buildAxiagroPlanPrintHtml(opFilter = "Todas") {
   const totalPlanned = demand.reduce((s, r) => s + r.totalPlanned, 0);
   const totalBuy = demand.reduce((s, r) => s + r.toBuy, 0);
   const scopeLabel = opFilter === "Todas" ? "Plantio, Soja, Safra e Nonino" : `Operação: ${opFilter}`;
+  const summaryByGroup = new Map();
+  plans.forEach(p => {
+    const key = `${p.operation || "Safra"} · ${p.equipmentType || "Equipamento"}`;
+    summaryByGroup.set(key, (summaryByGroup.get(key) || 0) + 1);
+  });
+  const groupPills = [...summaryByGroup.entries()].map(([k, v]) => `<span class="pill"><strong>${v}×</strong> ${escapeHtml(k)}</span>`).join(" ");
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Planejamento AXIAGRO · Lista de Materiais e Compras</title><style>
     @page { size: A4 landscape; margin: 10mm; }
     * { box-sizing: border-box; }
@@ -3331,12 +3591,14 @@ function buildAxiagroPlanPrintHtml(opFilter = "Todas") {
     .eyebrow { font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #1e564a; }
     .meta { text-align: right; font-size: 10px; color: #4a5a55; }
     .meta strong { display: block; color: #16231f; }
-    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
     .kpi { border: 1px solid #cfd9d5; border-radius: 6px; padding: 8px 10px; background: #f6faf8; }
     .kpi.danger { background: #fdecec; border-color: #eababa; }
     .kpi span { display: block; font-size: 9px; color: #4d5f59; font-weight: 700; text-transform: uppercase; }
     .kpi strong { display: block; font-size: 16px; color: #153c34; margin-top: 2px; }
     .kpi.danger strong { color: #a82828; }
+    .pills { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+    .pill { border: 1px solid #cbd5d1; border-radius: 999px; padding: 3px 8px; font-size: 9.5px; background: #f6faf8; color: #1f332c; }
     table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
     thead { display: table-header-group; }
     tr { break-inside: avoid; }
@@ -3350,14 +3612,15 @@ function buildAxiagroPlanPrintHtml(opFilter = "Todas") {
   </style></head><body>
     <div class="head">
       <div><div class="eyebrow">Usina Cambuí · Gestão AXIAGRO</div><h1>Planejamento de Instalações e Necessidade de Compra</h1></div>
-      <div class="meta"><strong>${escapeHtml(scopeLabel)}</strong>${plans.length} frota(s) pendentes · Gerado em ${escapeHtml(generatedAt)}</div>
+      <div class="meta"><strong>${escapeHtml(scopeLabel)}</strong>${plans.length} equipamento(s) pendentes · Gerado em ${escapeHtml(generatedAt)}</div>
     </div>
     <div class="kpis">
-      <div class="kpi"><span>Frotas planejadas (pendentes)</span><strong>${plans.length}</strong></div>
+      <div class="kpi"><span>Equipamentos planejados</span><strong>${plans.length}</strong></div>
       <div class="kpi"><span>Total de peças previstas</span><strong>${totalPlanned}</strong></div>
       <div class="kpi"><span>Itens no levantamento</span><strong>${demand.length}</strong></div>
       <div class="kpi ${totalBuy ? "danger" : ""}"><span>Total faltando p/ comprar</span><strong>${totalBuy} un.</strong></div>
     </div>
+    ${groupPills ? `<div class="pills">${groupPills}</div>` : ""}
     <table>
       <thead><tr><th>Equipamento AXIAGRO</th><th>Modelo</th><th class="num">Plantio</th><th class="num">Soja</th><th class="num">Safra</th><th class="num">Nonino</th><th class="num">Total Previsto</th><th class="num">Estoque Atual</th><th class="num">Em Pedido</th><th class="num">Pedir / Comprar</th></tr></thead>
       <tbody>
@@ -5132,12 +5395,13 @@ function bindGlobalEvents() {
   $("#axiagroPhoneBatchForm")?.addEventListener("submit", saveAxiagroPhoneBatch);
   $("#axiagroPlanForm")?.addEventListener("submit", saveAxiagroPlan);
   $("#deleteAxiagroPlanButton")?.addEventListener("click", () => deleteAxiagroPlan($("#axiagroPlanForm").dataset.planId));
+  $("#axiagroPlanFleet")?.addEventListener("input", updateAxiagroPlanSlotsVisibility);
   $("#axiagroPlanFleet")?.addEventListener("change", autofillAxiagroPlanFleet);
   $("#axiagroPlanFleet")?.addEventListener("blur", autofillAxiagroPlanFleet);
-  $("#axiagroPlanKitDefaultBtn")?.addEventListener("click", () => applyDefaultAxiagroPlanKit("#axiagroPlanItemsGrid"));
+  $("#axiagroPlanKitDefaultBtn")?.addEventListener("click", () => applyDefaultAxiagroPlanKit("#axiagroPlanItemsGrid", $("#axiagroPlanType")?.value));
   $("#axiagroPlanClearKitBtn")?.addEventListener("click", () => clearAxiagroPlanKit("#axiagroPlanItemsGrid"));
   $("#axiagroPlanBatchForm")?.addEventListener("submit", saveAxiagroPlanBatch);
-  $("#axiagroPlanBatchDefaultBtn")?.addEventListener("click", () => applyDefaultAxiagroPlanKit("#axiagroPlanBatchItemsGrid"));
+  $("#axiagroPlanBatchDefaultBtn")?.addEventListener("click", () => applyDefaultAxiagroPlanKit("#axiagroPlanBatchItemsGrid", $("#axiagroPlanBatchType")?.value));
   $("#axiagroPlanBatchClearBtn")?.addEventListener("click", () => clearAxiagroPlanKit("#axiagroPlanBatchItemsGrid"));
   $("#radioStockForm").addEventListener("submit", saveRadioStock);
   $("#deleteRadioStockButton").addEventListener("click", deleteRadioStock);
@@ -5227,6 +5491,7 @@ async function init() {
     applyLocalChanges();
     ensureAxiagroPhoneStock();
     migrateAxiagroControlsToStock();
+    seedPlantio2027Planning();
     state.route = MODULES[location.hash.slice(1)] ? location.hash.slice(1) : "dashboard";
     initializeNotificationCenter(); bindGlobalEvents(); nav(); render(); window.__entressafraAppReady = true;
   } catch (error) {

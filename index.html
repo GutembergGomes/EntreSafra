@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261208-1">
+  <link rel="stylesheet" href="styles.css?v=20261208-2">
 </head>
 <body>
   <div class="app-shell">
@@ -431,22 +431,24 @@
       <div class="dialog-body">
         <div class="form-grid">
           <div class="form-field"><label for="axiagroPlanOperation">Operação</label><select id="axiagroPlanOperation" name="operation" required><option value="Plantio">Plantio</option><option value="Soja">Soja</option><option value="Safra">Safra</option><option value="Nonino">Nonino</option></select></div>
-          <div class="form-field"><label for="axiagroPlanStatus">Situação do planejamento</label><select id="axiagroPlanStatus" name="status"><option value="Planejado">Planejado (pendente)</option><option value="Em instalação">Em instalação</option><option value="Instalado">Instalado (já atendido)</option></select></div>
-          <div class="form-field"><label for="axiagroPlanFleet">Frota / equipamento</label><input id="axiagroPlanFleet" name="fleet" list="axiagroPlanFleetOptions" required placeholder="Ex.: 6988 ou Lote Frente 1"><datalist id="axiagroPlanFleetOptions"></datalist></div>
-          <div class="form-field"><label for="axiagroPlanFront">Frente / local (opcional)</label><input id="axiagroPlanFront" name="front" placeholder="Ex.: Frente 4001, Base"></div>
-          <div class="form-field wide"><label for="axiagroPlanDescription">Descrição do equipamento</label><input id="axiagroPlanDescription" name="description" placeholder="Ex.: Colhedora, Trator, Plantadeira, Caminhão"></div>
+          <div class="form-field"><label for="axiagroPlanType">Tipo de equipamento</label><input id="axiagroPlanType" name="equipmentType" list="axiagroPlanTypeOptions" required placeholder="Ex.: Plantadora, Colhedora, Vivência"><datalist id="axiagroPlanTypeOptions"><option value="Plantadora"></option><option value="Distribuidora"></option><option value="Tortão"></option><option value="Colhedora"></option><option value="Trator Transbordo"></option><option value="Caminhão Transbordo"></option><option value="Vivência"></option><option value="Trator"></option><option value="Caminhão"></option><option value="Carreta"></option><option value="Pulverizador"></option></datalist></div>
+          <div class="form-field plan-single-only"><label for="axiagroPlanFleet">Frota (opcional — pode colocar depois)</label><input id="axiagroPlanFleet" name="fleet" list="axiagroPlanFleetOptions" placeholder="Deixe vazio se ainda não definiu a frota"><datalist id="axiagroPlanFleetOptions"></datalist></div>
+          <div class="form-field plan-single-only" id="axiagroPlanSlotsField"><label for="axiagroPlanSlots">Quantidade de equipamentos</label><input id="axiagroPlanSlots" name="slots" type="number" min="1" max="100" value="1"><small class="field-help">Cria vagas separadas para informar cada frota depois.</small></div>
+          <div class="form-field plan-single-only"><label for="axiagroPlanStatus">Situação do planejamento</label><select id="axiagroPlanStatus" name="status"><option value="Planejado">Planejado (pendente)</option><option value="Em instalação">Em instalação</option><option value="Instalado">Instalado (já atendido)</option></select></div>
+          <div class="form-field plan-single-only"><label for="axiagroPlanFront">Frente / safra / local</label><input id="axiagroPlanFront" name="front" placeholder="Ex.: Plantio 2027, Frente 4001"></div>
+          <div class="form-field wide plan-single-only"><label for="axiagroPlanDescription">Descrição / observação do equipamento</label><input id="axiagroPlanDescription" name="description" placeholder="Opcional · modelo ou detalhe do equipamento"></div>
         </div>
         <div class="term-items-box">
           <div class="term-items-head">
-            <strong>Equipamentos do estoque AXIAGRO previstos para esta frota</strong>
+            <strong id="axiagroPlanKitHeading">Equipamentos do estoque AXIAGRO previstos por unidade</strong>
             <div class="radio-inline-actions">
-              <button type="button" class="stock-quick-btn" id="axiagroPlanKitDefaultBtn">⚡ Kit padrão AXIAGRO</button>
+              <button type="button" class="stock-quick-btn" id="axiagroPlanKitDefaultBtn">⚡ Kit padrão</button>
               <button type="button" class="stock-quick-btn" id="axiagroPlanClearKitBtn">Zerar</button>
             </div>
           </div>
           <div id="axiagroPlanItemsGrid" class="plan-items-grid"></div>
         </div>
-        <div class="form-grid" style="margin-top:12px">
+        <div class="form-grid plan-single-only" style="margin-top:12px">
           <div class="form-field wide"><label for="axiagroPlanNotes">Observação</label><textarea id="axiagroPlanNotes" name="notes" rows="2" placeholder="Observações de instalação, prazo ou prioridade"></textarea></div>
         </div>
       </div>
@@ -456,25 +458,27 @@
 
   <dialog id="axiagroPlanBatchDialog" class="dialog trailer-report-dialog">
     <form method="dialog" id="axiagroPlanBatchForm">
-      <div class="dialog-header"><div><span class="eyebrow">AXIAGRO · PLANEJAMENTO EM LOTE</span><h2>Planejar várias frotas com o mesmo kit</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
+      <div class="dialog-header"><div><span class="eyebrow">AXIAGRO · PLANEJAMENTO EM LOTE</span><h2>Planejar vários equipamentos / frotas</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
       <div class="dialog-body">
         <div class="form-grid">
           <div class="form-field"><label for="axiagroPlanBatchOperation">Operação</label><select id="axiagroPlanBatchOperation" name="operation" required><option value="Plantio">Plantio</option><option value="Soja">Soja</option><option value="Safra">Safra</option><option value="Nonino">Nonino</option></select></div>
-          <div class="form-field"><label for="axiagroPlanBatchFront">Frente / local padrão (opcional)</label><input id="axiagroPlanBatchFront" name="front" placeholder="Ex.: Frente 4001"></div>
-          <div class="form-field wide"><label for="axiagroPlanBatchFleets">Frotas (uma por linha ou separadas por vírgula)</label><textarea id="axiagroPlanBatchFleets" name="fleets" rows="4" required placeholder="Ex.:&#10;6988&#10;6989&#10;4786, 4787, 4788"></textarea><small class="field-help">Informe as frotas que receberão este kit. A descrição é preenchida automaticamente pela Busca Frota.</small></div>
+          <div class="form-field"><label for="axiagroPlanBatchType">Tipo de equipamento</label><input id="axiagroPlanBatchType" name="equipmentType" list="axiagroPlanTypeOptions" required placeholder="Ex.: Colhedora, Trator Transbordo"></div>
+          <div class="form-field"><label for="axiagroPlanBatchFront">Frente / referência (opcional)</label><input id="axiagroPlanBatchFront" name="front" placeholder="Ex.: Safra 2027, Frente 4001"></div>
+          <div class="form-field"><label for="axiagroPlanBatchQty">Qtd. de vagas (se ainda não tem frotas)</label><input id="axiagroPlanBatchQty" name="qty" type="number" min="1" max="100" value="5"></div>
+          <div class="form-field wide"><label for="axiagroPlanBatchFleets">Frotas específicas (opcional — deixe vazio para usar a Qtd. de vagas acima)</label><textarea id="axiagroPlanBatchFleets" name="fleets" rows="3" placeholder="Opcional · ex.: 6988, 6989, 4786 (uma por linha ou separadas por vírgula)"></textarea><small class="field-help">Se deixar vazio, o sistema cria vagas numeradas (ex.: #1, #2, #3...) para você colocar cada frota depois.</small></div>
         </div>
         <div class="term-items-box">
           <div class="term-items-head">
-            <strong>Kit previsto por frota (multiplicado automaticamente pelo nº de frotas)</strong>
+            <strong>Kit previsto por unidade (multiplicado automaticamente pela quantidade)</strong>
             <div class="radio-inline-actions">
-              <button type="button" class="stock-quick-btn" id="axiagroPlanBatchDefaultBtn">⚡ Kit padrão AXIAGRO</button>
+              <button type="button" class="stock-quick-btn" id="axiagroPlanBatchDefaultBtn">⚡ Kit padrão máquina</button>
               <button type="button" class="stock-quick-btn" id="axiagroPlanBatchClearBtn">Zerar</button>
             </div>
           </div>
           <div id="axiagroPlanBatchItemsGrid" class="plan-items-grid"></div>
         </div>
       </div>
-      <div class="dialog-footer"><div class="spacer"></div><button value="cancel" class="secondary-button">Cancelar</button><button type="submit" value="default" class="primary-button">Adicionar frotas ao planejamento</button></div>
+      <div class="dialog-footer"><div class="spacer"></div><button value="cancel" class="secondary-button">Cancelar</button><button type="submit" value="default" class="primary-button">Adicionar ao planejamento</button></div>
     </form>
   </dialog>
 
@@ -503,6 +507,6 @@
   <script>window.firebaseSyncReady = new Promise(resolve => window.__resolveFirebaseSync = resolve); window.firebaseAuthReady = new Promise(resolve => window.__resolveFirebaseAuth = resolve);</script>
   <script type="module" src="firebase-sync.js?v=20261208-1"></script>
   <script src="data.js?v=20261202-8" defer></script>
-  <script src="app.js?v=20261208-1" defer></script>
+  <script src="app.js?v=20261208-2" defer></script>
 </body>
 </html>
