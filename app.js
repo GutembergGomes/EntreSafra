@@ -1533,7 +1533,7 @@ function renderAxiagroPlanning(stock) {
         <p>Cadastre os equipamentos previstos por operação e tipo (mesmo sem frota definida) para calcular a compra automaticamente e informar cada frota depois.</p>
       </div>
       <div class="radio-inline-actions">
-        <button class="secondary-button" data-plan-print>🖨 Imprimir lista de compra</button>
+        <button class="secondary-button" data-plan-print>🖨 Relatório p/ Gerência</button>
         <button class="secondary-button" data-plan-batch>＋ Planejar em lote</button>
         <button class="primary-button" data-plan-new>＋ Planejar equipamento</button>
       </div>
@@ -3111,7 +3111,7 @@ function bindViewEvents() {
   $$('[data-plan-toggle]').forEach(button => button.addEventListener("click", () => toggleAxiagroPlanStatus(button.dataset.planToggle)));
   $$('[data-plan-delete]').forEach(button => button.addEventListener("click", () => deleteAxiagroPlan(button.dataset.planDelete)));
   $$('[data-plan-order]').forEach(button => button.addEventListener("click", () => { const [stockId, qty] = button.dataset.planOrder.split("|"); openPurchaseOrderDialog(null, stockId, Number(qty) || 1, `Necessidade calculada no Planejamento AXIAGRO (${state.axiagroPlanOp === "Todas" ? "Plantio, Soja, Safra e Nonino" : state.axiagroPlanOp})`); }));
-  $$('[data-plan-print]').forEach(button => button.addEventListener("click", () => printAxiagroPlanReport()));
+  $$('[data-plan-print]').forEach(button => button.addEventListener("click", () => openAxiagroPlanReportDialog()));
   $$('[data-radio-tab]').forEach(button => button.addEventListener("click", () => { state.radioTab = button.dataset.radioTab; state.radioFilter = "Todos"; state.query = ""; state.page = 1; render(); }));
   $$('[data-radio-filter]').forEach(button => button.addEventListener("click", () => { state.radioFilter = button.dataset.radioFilter; state.page = 1; render(); }));
   $$('[data-radio-stock-new]').forEach(button => button.addEventListener("click", () => openRadioStockDialog()));
@@ -3568,85 +3568,336 @@ function saveAxiagroPlanBatch(event) {
   render();
 }
 
-function buildAxiagroPlanPrintHtml(opFilter = "Todas") {
+function readAxiagroPlanReportOptions() {
+  const opFilter = $("#axiagroPlanReportScope")?.value || state.axiagroPlanOp || "Todas";
+  const defaultRef = opFilter === "Plantio" ? "Plantio 2027 — Levantamento AXIAGRO" : opFilter === "Todas" ? "Planejamento Geral AXIAGRO (Plantio, Soja, Safra e Nonino)" : `${opFilter} — Levantamento AXIAGRO`;
+  return {
+    opFilter,
+    reference: String($("#axiagroPlanReportRef")?.value || "").trim() || defaultRef,
+    author: String($("#axiagroPlanReportAuthor")?.value || "").trim(),
+    recipient: String($("#axiagroPlanReportRecipient")?.value || "").trim() || "Gerência Agrícola / Operacional",
+    note: String($("#axiagroPlanReportNote")?.value || "").trim(),
+    showScope: $("#axiagroPlanReportShowScope") ? $("#axiagroPlanReportShowScope").checked : true,
+    showBuyList: $("#axiagroPlanReportShowBuyList") ? $("#axiagroPlanReportShowBuyList").checked : true,
+    showFullStock: $("#axiagroPlanReportShowFullStock") ? $("#axiagroPlanReportShowFullStock").checked : true,
+    showSignatures: $("#axiagroPlanReportShowSignatures") ? $("#axiagroPlanReportShowSignatures").checked : true
+  };
+}
+
+function openAxiagroPlanReportDialog() {
+  const dialog = $("#axiagroPlanReportDialog");
+  if (!dialog) return printAxiagroPlanReport();
+  const scope = $("#axiagroPlanReportScope");
+  if (scope) scope.value = state.axiagroPlanOp || "Todas";
+  const ref = $("#axiagroPlanReportRef");
+  if (ref) {
+    const op = scope?.value || "Todas";
+    ref.value = op === "Plantio" ? "Plantio 2027 — Levantamento AXIAGRO" : op === "Todas" ? "Plantio 2027 / Planejamento Geral AXIAGRO" : `${op} — Levantamento AXIAGRO`;
+  }
+  const author = $("#axiagroPlanReportAuthor");
+  if (author && !author.value.trim()) {
+    const u = window.FirebaseSync?.user;
+    author.value = u?.displayName || u?.email || "";
+  }
+  renderAxiagroPlanReportPreview();
+  dialog.showModal();
+}
+
+function renderAxiagroPlanReportPreview() {
+  const box = $("#axiagroPlanReportPreview");
+  if (!box) return;
+  const opts = readAxiagroPlanReportOptions();
   const stock = state.data?.modules?.axiagroEstoque || [];
-  const demand = computeAxiagroPlanDemand(stock, opFilter);
-  const plans = stored(AXIAGRO_PLANNING_KEY, []).filter(p => p.status !== "Instalado" && (opFilter === "Todas" || p.operation === opFilter));
-  const generatedAt = new Date().toLocaleString("pt-BR");
+  const demand = computeAxiagroPlanDemand(stock, opts.opFilter);
+  const plans = stored(AXIAGRO_PLANNING_KEY, []).filter(p => p.status !== "Instalado" && (opts.opFilter === "Todas" || p.operation === opts.opFilter));
   const totalPlanned = demand.reduce((s, r) => s + r.totalPlanned, 0);
   const totalBuy = demand.reduce((s, r) => s + r.toBuy, 0);
+  const buyRows = demand.filter(r => r.toBuy > 0);
+  const totalStockAvailable = stock.reduce((s, item) => s + (Number.isFinite(Number(item.quantidade)) ? Math.max(0, Number(item.quantidade)) : 0), 0);
+  box.innerHTML = `
+    <div class="trailer-report-kpis">
+      <div><span>Equipamentos previstos</span><strong>${plans.length}</strong></div>
+      <div><span>Peças necessárias</span><strong>${totalPlanned}</strong></div>
+      <div><span>Estoque atual (geral)</span><strong>${totalStockAvailable}</strong></div>
+      <div><span>Faltando comprar</span><strong style="color:${totalBuy ? "#a82828" : "#175c45"}">${totalBuy} un.</strong></div>
+    </div>
+    ${buyRows.length ? `<div class="table-wrap" style="margin-top:10px"><table><thead><tr><th>Resumo do que precisa comprar</th><th>Necessário</th><th>Estoque hoje</th><th>Em pedido</th><th>Comprar</th></tr></thead><tbody>
+      ${buyRows.map(r => `<tr><td><strong>${escapeHtml(r.stock.equipamento)}</strong></td><td>${r.totalPlanned}</td><td>${r.available}</td><td>${r.inOpenOrders || "—"}</td><td><span class="badge danger">Pedir ${r.toBuy} un.</span></td></tr>`).join("")}
+    </tbody></table></div>` : `<div class="empty-state" style="padding:18px"><strong>${demand.length ? "Estoque atual atende 100% do planejamento selecionado!" : "Nenhum item planejado nesta operação."}</strong></div>`}
+  `;
+}
+
+function buildAxiagroPlanPrintHtml(opFilterOrOptions = "Todas") {
+  const opts = typeof opFilterOrOptions === "string"
+    ? { opFilter: opFilterOrOptions, reference: opFilterOrOptions === "Todas" ? "Planejamento Geral AXIAGRO (Plantio, Soja, Safra e Nonino)" : `${opFilterOrOptions} — Levantamento AXIAGRO`, author: "", recipient: "Gerência Agrícola / Operacional", note: "", showScope: true, showBuyList: true, showFullStock: true, showSignatures: true }
+    : opFilterOrOptions;
+  const opFilter = opts.opFilter || "Todas";
+  const stock = state.data?.modules?.axiagroEstoque || [];
+  const stockById = new Map(stock.map(item => [item.id, item]));
+  const demand = computeAxiagroPlanDemand(stock, opFilter);
+  const demandById = new Map(demand.map(r => [r.stock.id, r]));
+  const plans = stored(AXIAGRO_PLANNING_KEY, []).filter(p => p.status !== "Instalado" && (opFilter === "Todas" || p.operation === opFilter));
+  const installations = stored(AXIAGRO_INSTALLATIONS_KEY, []);
+  const installedByStock = new Map();
+  installations.forEach(inst => (inst.items || []).forEach(e => installedByStock.set(e.stockId, (installedByStock.get(e.stockId) || 0) + (Number(e.quantity) || 0))));
+  const damagedByStock = axiagroDamagedMap(installations, stock);
+
+  const generatedAt = new Date().toLocaleString("pt-BR");
+  const generatedDate = new Date().toLocaleDateString("pt-BR");
+  const totalPlanned = demand.reduce((s, r) => s + r.totalPlanned, 0);
+  const totalBuy = demand.reduce((s, r) => s + r.toBuy, 0);
+  const totalDemandAvailable = demand.reduce((s, r) => s + r.available, 0);
+  const totalDemandOrders = demand.reduce((s, r) => s + r.inOpenOrders, 0);
+  const totalCovered = Math.max(0, totalPlanned - totalBuy);
+  const buyRows = demand.filter(r => r.toBuy > 0);
+  const totalStockAll = stock.reduce((s, item) => s + (Number.isFinite(Number(item.quantidade)) ? Math.max(0, Number(item.quantidade)) : 0), 0);
   const scopeLabel = opFilter === "Todas" ? "Plantio, Soja, Safra e Nonino" : `Operação: ${opFilter}`;
-  const summaryByGroup = new Map();
+
+  const seedTypeOrder = PLANTIO_2027_SEED.map(g => g.equipmentType);
+  const sortTypeName = (a, b) => {
+    const ia = seedTypeOrder.indexOf(a);
+    const ib = seedTypeOrder.indexOf(b);
+    if (ia !== -1 || ib !== -1) return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+    return String(a).localeCompare(String(b), "pt-BR");
+  };
+
+  const groupMap = new Map();
   plans.forEach(p => {
-    const key = `${p.operation || "Safra"} · ${p.equipmentType || "Equipamento"}`;
-    summaryByGroup.set(key, (summaryByGroup.get(key) || 0) + 1);
+    const op = AXIAGRO_PLAN_OPERATIONS.includes(p.operation) ? p.operation : "Safra";
+    const type = p.equipmentType || "Equipamento";
+    const key = `${op}|||${type}`;
+    if (!groupMap.has(key)) groupMap.set(key, { op, type, count: 0, withFleet: 0, sampleItems: p.items || [], totalComponents: 0 });
+    const g = groupMap.get(key);
+    g.count++;
+    if (String(p.fleet || "").trim()) g.withFleet++;
+    g.totalComponents += (p.items || []).reduce((s, e) => s + (Number(e.quantity) || 0), 0);
   });
-  const groupPills = [...summaryByGroup.entries()].map(([k, v]) => `<span class="pill"><strong>${v}×</strong> ${escapeHtml(k)}</span>`).join(" ");
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Planejamento AXIAGRO · Lista de Materiais e Compras</title><style>
-    @page { size: A4 landscape; margin: 10mm; }
+  const scopeGroups = [...groupMap.values()].sort((a, b) =>
+    AXIAGRO_PLAN_OPERATIONS.indexOf(a.op) - AXIAGRO_PLAN_OPERATIONS.indexOf(b.op) || sortTypeName(a.type, b.type)
+  );
+
+  const showAllOpCols = opFilter === "Todas";
+  const sortedFullStock = [...stock].sort((a, b) => {
+    const da = demandById.get(a.id);
+    const db = demandById.get(b.id);
+    return (db?.toBuy || 0) - (da?.toBuy || 0) || (db?.totalPlanned || 0) - (da?.totalPlanned || 0) || (Number(b.quantidade) || 0) - (Number(a.quantidade) || 0) || String(a.equipamento).localeCompare(String(b.equipamento), "pt-BR");
+  });
+
+  const formatKitSummary = (items) => (items || [])
+    .filter(e => Number(e.quantity) > 0)
+    .map(e => `${Number(e.quantity)}× ${stockById.get(e.stockId)?.equipamento || "Item"}`)
+    .join(", ") || "—";
+
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório Gerencial AXIAGRO · ${escapeHtml(opts.reference)}</title><style>
+    @page { size: A4 portrait; margin: 11mm 12mm; }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #16231f; font-size: 10.5px; line-height: 1.35; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .head { display: flex; justify-content: space-between; align-items: flex-end; padding-bottom: 8px; border-bottom: 2px solid #1e564a; margin-bottom: 10px; }
-    .head h1 { margin: 2px 0 0; font-size: 16px; color: #153c34; }
-    .eyebrow { font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #1e564a; }
-    .meta { text-align: right; font-size: 10px; color: #4a5a55; }
-    .meta strong { display: block; color: #16231f; }
-    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
-    .kpi { border: 1px solid #cfd9d5; border-radius: 6px; padding: 8px 10px; background: #f6faf8; }
-    .kpi.danger { background: #fdecec; border-color: #eababa; }
-    .kpi span { display: block; font-size: 9px; color: #4d5f59; font-weight: 700; text-transform: uppercase; }
-    .kpi strong { display: block; font-size: 16px; color: #153c34; margin-top: 2px; }
+    body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #16231f; font-size: 9.8px; line-height: 1.38; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .doc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; padding-bottom: 9px; border-bottom: 2.5px solid #1e564a; margin-bottom: 10px; }
+    .doc-brand { font-size: 8.5px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: #1e564a; }
+    .doc-head h1 { margin: 2px 0 3px; font-size: 15px; color: #11352d; line-height: 1.2; }
+    .doc-sub { font-size: 10px; color: #465953; font-weight: 600; }
+    .doc-meta { text-align: right; font-size: 9px; color: #4a5a55; white-space: nowrap; }
+    .doc-meta strong { display: block; font-size: 10px; color: #11352d; margin-bottom: 2px; }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 11px; }
+    .kpi { border: 1px solid #cbd7d2; border-radius: 6px; padding: 7px 9px; background: #f6faf8; }
+    .kpi.danger { background: #fdecec; border-color: #e6aaaa; }
+    .kpi.ok { background: #e8f5ee; border-color: #a9d5be; }
+    .kpi span { display: block; font-size: 8px; color: #4d5f59; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+    .kpi strong { display: block; font-size: 15px; color: #11352d; margin: 2px 0 1px; }
     .kpi.danger strong { color: #a82828; }
-    .pills { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
-    .pill { border: 1px solid #cbd5d1; border-radius: 999px; padding: 3px 8px; font-size: 9.5px; background: #f6faf8; color: #1f332c; }
-    table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+    .kpi.ok strong { color: #175c45; }
+    .kpi small { display: block; font-size: 8.3px; color: #566862; }
+    .note-box { border-left: 3.5px solid #1e564a; background: #f4f8f6; padding: 7px 10px; margin-bottom: 11px; border-radius: 0 5px 5px 0; font-size: 9.5px; }
+    .note-box strong { display: block; font-size: 8.5px; text-transform: uppercase; color: #1e564a; margin-bottom: 2px; }
+    .sec-title { display: flex; justify-content: space-between; align-items: baseline; margin: 12px 0 5px; padding-bottom: 3px; border-bottom: 1.5px solid #cfd9d5; page-break-after: avoid; break-after: avoid; }
+    .sec-title h2 { margin: 0; font-size: 11.2px; color: #153c34; text-transform: uppercase; letter-spacing: .03em; }
+    .sec-title span { font-size: 8.8px; color: #566862; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
     thead { display: table-header-group; }
     tr { break-inside: avoid; }
-    th, td { border: 1px solid #cbd5d1; padding: 5.5px 7px; text-align: left; }
-    th { background: #1e564a; color: #fff; font-size: 9px; text-transform: uppercase; }
-    td.num, th.num { text-align: center; }
+    th, td { border: 1px solid #cbd5d1; padding: 4.5px 6px; text-align: left; vertical-align: middle; }
+    th { background: #1e564a; color: #fff; font-size: 8.3px; text-transform: uppercase; letter-spacing: .03em; }
+    td.num, th.num { text-align: center; white-space: nowrap; }
     tbody tr:nth-child(even) { background: #f9fbfa; }
-    td.buy { background: #fdecec; color: #a82828; font-weight: 800; text-align: center; }
-    td.ok { background: #e6f4ee; color: #175c45; font-weight: 700; text-align: center; }
-    tfoot td { background: #eaf3f0; font-weight: 800; }
+    .sub { display: block; font-size: 8.3px; color: #586a64; font-weight: 400; margin-top: 1px; }
+    td.buy { background: #fdecec !important; color: #a82828; font-weight: 800; text-align: center; white-space: nowrap; }
+    td.warn { background: #fff6e0 !important; color: #8c5a00; font-weight: 700; text-align: center; white-space: nowrap; }
+    td.ok { background: #e6f4ee !important; color: #175c45; font-weight: 700; text-align: center; white-space: nowrap; }
+    td.muted { color: #5f6f6a; text-align: center; }
+    tfoot td { background: #e8f1ee !important; font-weight: 800; color: #11352d; }
+    .buy-callout { border: 1.5px solid #d98282; border-radius: 6px; padding: 8px 10px 4px; background: #fff9f9; margin-top: 10px; break-inside: avoid; }
+    .buy-callout .sec-title { margin-top: 0; border-bottom-color: #eababa; }
+    .buy-callout .sec-title h2 { color: #9c1f1f; }
+    .buy-callout th { background: #9c1f1f; }
+    .sigs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 22px; break-inside: avoid; page-break-inside: avoid; }
+    .sig { text-align: center; padding-top: 28px; }
+    .sig-line { border-top: 1px solid #354742; padding-top: 4px; font-size: 9px; font-weight: 700; color: #16231f; }
+    .sig-role { font-size: 8.2px; color: #586a64; margin-top: 1px; }
+    .doc-foot { margin-top: 14px; padding-top: 6px; border-top: 1px solid #d4deda; display: flex; justify-content: space-between; font-size: 8px; color: #647570; }
   </style></head><body>
-    <div class="head">
-      <div><div class="eyebrow">Usina Cambuí · Gestão AXIAGRO</div><h1>Planejamento de Instalações e Necessidade de Compra</h1></div>
-      <div class="meta"><strong>${escapeHtml(scopeLabel)}</strong>${plans.length} equipamento(s) pendentes · Gerado em ${escapeHtml(generatedAt)}</div>
+    <div class="doc-head">
+      <div>
+        <div class="doc-brand">Usina Cambuí · Gestão de Equipamentos e Tecnologia (AXIAGRO)</div>
+        <h1>Relatório Gerencial — Estoque Atual × Necessidade de Compra</h1>
+        <div class="doc-sub">${escapeHtml(opts.reference)} · Destinatário: ${escapeHtml(opts.recipient)}</div>
+      </div>
+      <div class="doc-meta">
+        <strong>${escapeHtml(scopeLabel)}</strong>
+        Emitido em ${escapeHtml(generatedAt)}
+        ${opts.author ? `<br>Responsável: ${escapeHtml(opts.author)}` : ""}
+      </div>
     </div>
+
     <div class="kpis">
-      <div class="kpi"><span>Equipamentos planejados</span><strong>${plans.length}</strong></div>
-      <div class="kpi"><span>Total de peças previstas</span><strong>${totalPlanned}</strong></div>
-      <div class="kpi"><span>Itens no levantamento</span><strong>${demand.length}</strong></div>
-      <div class="kpi ${totalBuy ? "danger" : ""}"><span>Total faltando p/ comprar</span><strong>${totalBuy} un.</strong></div>
+      <div class="kpi">
+        <span>Equipamentos previstos</span>
+        <strong>${plans.length}</strong>
+        <small>${scopeGroups.length} tipo${scopeGroups.length === 1 ? "" : "s"} no escopo</small>
+      </div>
+      <div class="kpi">
+        <span>Total necessário</span>
+        <strong>${totalPlanned} un.</strong>
+        <small>${demand.length} tipo${demand.length === 1 ? "" : "s"} de material</small>
+      </div>
+      <div class="kpi ok">
+        <span>Atendido (estoque/pedido)</span>
+        <strong>${totalCovered} un.</strong>
+        <small>${totalStockAll} un. disponíveis no estoque geral</small>
+      </div>
+      <div class="kpi ${totalBuy ? "danger" : "ok"}">
+        <span>Faltando para comprar</span>
+        <strong>${totalBuy} un.</strong>
+        <small>${buyRows.length ? `${buyRows.length} item(ns) para aprovação` : "Nenhuma compra necessária"}</small>
+      </div>
     </div>
-    ${groupPills ? `<div class="pills">${groupPills}</div>` : ""}
+
+    ${opts.note ? `<div class="note-box"><strong>Observação para a Gerência</strong>${escapeHtml(opts.note).replace(/\n/g, "<br>")}</div>` : ""}
+
+    ${opts.showScope && scopeGroups.length ? `
+    <div class="sec-title"><h2>1. Escopo do Planejamento — Equipamentos Previstos por Tipo</h2><span>Total: ${plans.length} equipamento(s)</span></div>
     <table>
-      <thead><tr><th>Equipamento AXIAGRO</th><th>Modelo</th><th class="num">Plantio</th><th class="num">Soja</th><th class="num">Safra</th><th class="num">Nonino</th><th class="num">Total Previsto</th><th class="num">Estoque Atual</th><th class="num">Em Pedido</th><th class="num">Pedir / Comprar</th></tr></thead>
+      <thead><tr><th style="width:72px">Operação</th><th style="width:135px">Tipo de Equipamento</th><th class="num" style="width:52px">Qtd.</th><th class="num" style="width:70px">Frotas def.</th><th>Kit AXIAGRO Previsto (por unidade)</th></tr></thead>
       <tbody>
-        ${demand.map(r => `<tr>
-          <td><strong>${escapeHtml(r.stock.equipamento)}</strong></td>
-          <td>${escapeHtml(r.stock.modelo || "—")}</td>
-          <td class="num">${r.byOp.Plantio || "—"}</td>
-          <td class="num">${r.byOp.Soja || "—"}</td>
-          <td class="num">${r.byOp.Safra || "—"}</td>
-          <td class="num">${r.byOp.Nonino || "—"}</td>
-          <td class="num"><strong>${r.totalPlanned}</strong></td>
-          <td class="num">${r.available}</td>
-          <td class="num">${r.inOpenOrders || "—"}</td>
-          <td class="${r.toBuy > 0 ? "buy" : "ok"}">${r.toBuy > 0 ? `PEDIR ${r.toBuy} UN.` : "ESTOQUE OK"}</td>
+        ${scopeGroups.map(g => `<tr>
+          <td><strong>${escapeHtml(g.op)}</strong></td>
+          <td><strong>${escapeHtml(g.type)}</strong></td>
+          <td class="num"><strong>${g.count}</strong></td>
+          <td class="num">${g.withFleet} / ${g.count}</td>
+          <td>${escapeHtml(formatKitSummary(g.sampleItems))}</td>
         </tr>`).join("")}
       </tbody>
-      <tfoot><tr><td colspan="6">TOTAIS</td><td class="num">${totalPlanned}</td><td class="num">—</td><td class="num">—</td><td class="num">${totalBuy} UN.</td></tr></tfoot>
+      <tfoot><tr><td colspan="2">TOTAL DE EQUIPAMENTOS NO ESCOPO</td><td class="num">${plans.length}</td><td class="num">${plans.filter(p => String(p.fleet || "").trim()).length} / ${plans.length}</td><td>${totalPlanned} componentes previstos no total</td></tr></tfoot>
+    </table>` : ""}
+
+    <div class="sec-title"><h2>${opts.showScope && scopeGroups.length ? "2." : "1."} Comparativo de Materiais — O que Temos × O que Vamos Precisar</h2><span>Estoque atual comparado à demanda pendente</span></div>
+    <table>
+      <thead><tr>
+        <th>Material / Equipamento AXIAGRO</th>
+        ${showAllOpCols ? `<th class="num">Plantio</th><th class="num">Soja</th><th class="num">Safra</th><th class="num">Nonino</th>` : `<th style="width:110px">Modelo</th>`}
+        <th class="num">Necessário</th>
+        <th class="num">Estoque Atual</th>
+        <th class="num">Em Pedido</th>
+        <th class="num">Situação / Comprar</th>
+      </tr></thead>
+      <tbody>
+        ${demand.map(r => {
+          const stClass = r.toBuy > 0 ? "buy" : r.deficitGross > 0 ? "warn" : "ok";
+          const stText = r.toBuy > 0 ? `COMPRAR ${r.toBuy} UN.` : r.deficitGross > 0 ? "COBERTO P/ PEDIDO" : `OK (+${r.surplus} sobra)`;
+          return `<tr>
+            <td><strong>${escapeHtml(r.stock.equipamento)}</strong>${showAllOpCols && r.stock.modelo && r.stock.modelo !== "-" ? `<span class="sub">${escapeHtml(r.stock.modelo)}</span>` : ""}</td>
+            ${showAllOpCols
+              ? `<td class="num">${r.byOp.Plantio || "—"}</td><td class="num">${r.byOp.Soja || "—"}</td><td class="num">${r.byOp.Safra || "—"}</td><td class="num">${r.byOp.Nonino || "—"}</td>`
+              : `<td>${escapeHtml(r.stock.modelo || "—")}</td>`}
+            <td class="num"><strong>${r.totalPlanned}</strong></td>
+            <td class="num">${r.available}</td>
+            <td class="num">${r.inOpenOrders || "—"}</td>
+            <td class="${stClass}">${stText}</td>
+          </tr>`;
+        }).join("")}
+      </tbody>
+      <tfoot><tr>
+        <td colspan="${showAllOpCols ? 5 : 2}">TOTAIS DOS ITENS DEMANDADOS</td>
+        <td class="num">${totalPlanned}</td>
+        <td class="num">${totalDemandAvailable}</td>
+        <td class="num">${totalDemandOrders || "—"}</td>
+        <td class="${totalBuy ? "buy" : "ok"}">${totalBuy ? `COMPRAR ${totalBuy} UN.` : "ESTOQUE OK"}</td>
+      </tr></tfoot>
     </table>
+
+    ${opts.showBuyList && buyRows.length ? `
+    <div class="buy-callout">
+      <div class="sec-title"><h2>Resumo Prioritário de Compras — Aprovação da Gerência</h2><span>${buyRows.length} item(ns) · ${totalBuy} unidade(s)</span></div>
+      <table>
+        <thead><tr><th>Item a Comprar</th><th>Modelo</th><th class="num">Necessário</th><th class="num">Temos Hoje</th><th class="num">Em Pedido</th><th class="num">Qtd. Comprar</th><th class="num" style="width:92px">Aprovação</th></tr></thead>
+        <tbody>
+          ${buyRows.map(r => `<tr>
+            <td><strong>${escapeHtml(r.stock.equipamento)}</strong></td>
+            <td>${escapeHtml(r.stock.modelo || "—")}</td>
+            <td class="num">${r.totalPlanned}</td>
+            <td class="num">${r.available}</td>
+            <td class="num">${r.inOpenOrders || "—"}</td>
+            <td class="buy">${r.toBuy} un.</td>
+            <td class="num">☐ Sim &nbsp; ☐ Não</td>
+          </tr>`).join("")}
+        </tbody>
+        <tfoot><tr><td colspan="5">TOTAL GERAL A COMPRAR</td><td class="buy">${totalBuy} un.</td><td class="num">—</td></tr></tfoot>
+      </table>
+    </div>` : ""}
+
+    ${opts.showFullStock ? `
+    <div class="sec-title"><h2>Inventário Completo do Estoque AXIAGRO Atual (Tudo o que Temos Hoje)</h2><span>${stock.length} itens cadastrados no estoque · ${totalStockAll} unidades disponíveis</span></div>
+    <table>
+      <thead><tr><th>Equipamento / Componente</th><th>Modelo</th><th class="num">Disponível Hoje</th><th class="num">Instalado</th><th class="num">Danificado</th><th class="num">Previsto Plano</th><th class="num">Situação</th></tr></thead>
+      <tbody>
+        ${sortedFullStock.map(item => {
+          const avail = Number.isFinite(Number(item.quantidade)) ? Math.max(0, Number(item.quantidade)) : 0;
+          const inst = installedByStock.get(item.id) || 0;
+          const dmg = damagedByStock.get(item.id) || 0;
+          const dRow = demandById.get(item.id);
+          const phoneInfo = isAxiagroPhone(item) ? axiagroPhoneStatsForStock(item.id) : null;
+          const phoneSub = phoneInfo && phoneInfo.total ? `<span class="sub">MACs cadastrados: ${phoneInfo.available} disp. · ${phoneInfo.installed} instalados · ${phoneInfo.broken} quebrados</span>` : "";
+          let stCls = "muted";
+          let stLabel = avail > 0 ? "Em estoque" : "Zerado";
+          if (dRow) {
+            if (dRow.toBuy > 0) { stCls = "buy"; stLabel = `Comprar ${dRow.toBuy} un.`; }
+            else if (dRow.deficitGross > 0) { stCls = "warn"; stLabel = "Coberto p/ pedido"; }
+            else { stCls = "ok"; stLabel = `Atende (+${dRow.surplus})`; }
+          } else if (avail > 0) {
+            stCls = "ok";
+          }
+          return `<tr>
+            <td><strong>${escapeHtml(item.equipamento)}</strong>${phoneSub}</td>
+            <td>${escapeHtml(item.modelo || "—")}</td>
+            <td class="num"><strong>${avail}</strong></td>
+            <td class="num">${inst || "—"}</td>
+            <td class="num">${dmg || "—"}</td>
+            <td class="num">${dRow ? dRow.totalPlanned : "—"}</td>
+            <td class="${stCls}">${stLabel}</td>
+          </tr>`;
+        }).join("")}
+      </tbody>
+    </table>` : ""}
+
+    ${opts.showSignatures ? `
+    <div class="sigs">
+      <div class="sig"><div class="sig-line">${escapeHtml(opts.author || "Elaborado por")}</div><div class="sig-role">Responsável pelo Levantamento · ${escapeHtml(generatedDate)}</div></div>
+      <div class="sig"><div class="sig-line">Coordenação / TI</div><div class="sig-role">Conferência de Estoque e Kits</div></div>
+      <div class="sig"><div class="sig-line">${escapeHtml(opts.recipient)}</div><div class="sig-role">Ciência e Aprovação de Compra</div></div>
+    </div>` : ""}
+
+    <div class="doc-foot">
+      <span>Sistema EntreSafra · Usina Cambuí · Módulo AXIAGRO</span>
+      <span>Relatório gerado em ${escapeHtml(generatedAt)}</span>
+    </div>
   </body></html>`;
 }
 
-function printAxiagroPlanReport() {
+function printAxiagroPlanReport(customOptions = null) {
+  const opts = customOptions || readAxiagroPlanReportOptions();
   const stock = state.data?.modules?.axiagroEstoque || [];
-  const demand = computeAxiagroPlanDemand(stock, state.axiagroPlanOp);
-  if (!demand.length) return toast("Cadastre pelo menos 1 frota no planejamento antes de imprimir.");
-  const html = buildAxiagroPlanPrintHtml(state.axiagroPlanOp);
+  const demand = computeAxiagroPlanDemand(stock, opts.opFilter);
+  if (!demand.length && !opts.showFullStock) return toast("Cadastre pelo menos 1 equipamento no planejamento antes de imprimir.");
+  const html = buildAxiagroPlanPrintHtml(opts);
   let frame = $("#printReportFrame");
   if (!frame) {
     frame = document.createElement("iframe");
@@ -3664,6 +3915,17 @@ function printAxiagroPlanReport() {
   if (!popup) return toast("Libere pop-ups no navegador para imprimir.");
   popup.document.open(); popup.document.write(html); popup.document.close();
   setTimeout(() => { popup.focus(); popup.print(); }, 200);
+}
+
+function exportAxiagroPlanReportCsv() {
+  const opts = readAxiagroPlanReportOptions();
+  const demand = computeAxiagroPlanDemand(state.data?.modules?.axiagroEstoque || [], opts.opFilter);
+  const headers = ["Equipamento", "Modelo", "Plantio", "Soja", "Safra", "Nonino", "Total necessario", "Estoque atual", "Em pedido aberto", "Faltando p/ comprar"];
+  const csv = "\ufeff" + [
+    headers.map(csvValue).join(";"),
+    ...demand.map(r => [r.stock.equipamento, r.stock.modelo || "", r.byOp.Plantio, r.byOp.Soja, r.byOp.Safra, r.byOp.Nonino, r.totalPlanned, r.available, r.inOpenOrders, r.toBuy].map(csvValue).join(";"))
+  ].join("\r\n");
+  download(new Blob([csv], { type: "text/csv;charset=utf-8" }), `relatorio-gerencia-axiagro-${slug(opts.opFilter)}-${new Date().toISOString().slice(0, 10)}.csv`);
 }
 
 function savePurchaseOrder(event){
@@ -5403,6 +5665,15 @@ function bindGlobalEvents() {
   $("#axiagroPlanBatchForm")?.addEventListener("submit", saveAxiagroPlanBatch);
   $("#axiagroPlanBatchDefaultBtn")?.addEventListener("click", () => applyDefaultAxiagroPlanKit("#axiagroPlanBatchItemsGrid", $("#axiagroPlanBatchType")?.value));
   $("#axiagroPlanBatchClearBtn")?.addEventListener("click", () => clearAxiagroPlanKit("#axiagroPlanBatchItemsGrid"));
+  $("#axiagroPlanReportScope")?.addEventListener("change", () => {
+    const op = $("#axiagroPlanReportScope")?.value || "Todas";
+    const ref = $("#axiagroPlanReportRef");
+    if (ref) ref.value = op === "Plantio" ? "Plantio 2027 — Levantamento AXIAGRO" : op === "Todas" ? "Plantio 2027 / Planejamento Geral AXIAGRO" : `${op} — Levantamento AXIAGRO`;
+    renderAxiagroPlanReportPreview();
+  });
+  ["#axiagroPlanReportShowScope", "#axiagroPlanReportShowBuyList", "#axiagroPlanReportShowFullStock", "#axiagroPlanReportShowSignatures"].forEach(sel => $(sel)?.addEventListener("change", renderAxiagroPlanReportPreview));
+  $("#printAxiagroPlanReportButton")?.addEventListener("click", () => printAxiagroPlanReport());
+  $("#exportAxiagroPlanReportCsvButton")?.addEventListener("click", () => exportAxiagroPlanReportCsv());
   $("#radioStockForm").addEventListener("submit", saveRadioStock);
   $("#deleteRadioStockButton").addEventListener("click", deleteRadioStock);
   $("#radioInstallForm").addEventListener("submit", saveRadioInstall);

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261208-2">
+  <link rel="stylesheet" href="styles.css?v=20261208-3">
 </head>
 <body>
   <div class="app-shell">
@@ -482,6 +482,34 @@
     </form>
   </dialog>
 
+  <dialog id="axiagroPlanReportDialog" class="dialog trailer-report-dialog">
+    <form method="dialog" id="axiagroPlanReportForm">
+      <div class="dialog-header"><div><span class="eyebrow">AXIAGRO · RELATÓRIO PARA A GERÊNCIA</span><h2>Relatório Gerencial — O que Temos × O que Precisamos</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
+      <div class="dialog-body">
+        <div class="form-grid">
+          <div class="form-field"><label for="axiagroPlanReportScope">Operação / escopo</label><select id="axiagroPlanReportScope"><option value="Todas">Todas operações (Plantio, Soja, Safra e Nonino)</option><option value="Plantio">Somente Plantio</option><option value="Soja">Somente Soja</option><option value="Safra">Somente Safra</option><option value="Nonino">Somente Nonino</option></select></div>
+          <div class="form-field"><label for="axiagroPlanReportRef">Título / referência do relatório</label><input id="axiagroPlanReportRef" placeholder="Ex.: Plantio 2027 — Levantamento AXIAGRO"></div>
+          <div class="form-field"><label for="axiagroPlanReportAuthor">Elaborado por</label><input id="axiagroPlanReportAuthor" placeholder="Nome do responsável"></div>
+          <div class="form-field"><label for="axiagroPlanReportRecipient">Destinatário / Gerência</label><input id="axiagroPlanReportRecipient" value="Gerência Agrícola / Operacional"></div>
+          <div class="form-field wide"><label for="axiagroPlanReportNote">Resumo / observação para a Gerência (opcional)</label><textarea id="axiagroPlanReportNote" rows="2" placeholder="Ex.: Levantamento baseado nas quantidades previstas por setor. Os itens destacados em vermelho necessitam de aprovação de compra."></textarea></div>
+        </div>
+        <div class="plan-report-checks">
+          <label class="plan-report-check"><input type="checkbox" id="axiagroPlanReportShowScope" checked><span>Incluir quadro de equipamentos previstos por tipo</span></label>
+          <label class="plan-report-check"><input type="checkbox" id="axiagroPlanReportShowBuyList" checked><span>Incluir resumo prioritário de compras para aprovação</span></label>
+          <label class="plan-report-check"><input type="checkbox" id="axiagroPlanReportShowFullStock" checked><span>Incluir inventário completo do estoque atual (tudo o que temos)</span></label>
+          <label class="plan-report-check"><input type="checkbox" id="axiagroPlanReportShowSignatures" checked><span>Incluir bloco de assinaturas e aprovação da Gerência</span></label>
+        </div>
+        <div id="axiagroPlanReportPreview" class="trailer-report-preview"></div>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="secondary-button" id="exportAxiagroPlanReportCsvButton">⬇ Exportar CSV (Excel)</button>
+        <div class="spacer"></div>
+        <button value="cancel" class="secondary-button">Fechar</button>
+        <button type="button" class="primary-button" id="printAxiagroPlanReportButton">🖨 Imprimir / Salvar PDF</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="importBackupDialog" class="dialog import-backup-dialog">
     <form method="dialog" id="importBackupForm">
       <div class="dialog-header"><div><span class="eyebrow">BACKUP DOS DADOS</span><h2>Importar backup</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
@@ -507,6 +535,6 @@
   <script>window.firebaseSyncReady = new Promise(resolve => window.__resolveFirebaseSync = resolve); window.firebaseAuthReady = new Promise(resolve => window.__resolveFirebaseAuth = resolve);</script>
   <script type="module" src="firebase-sync.js?v=20261208-1"></script>
   <script src="data.js?v=20261202-8" defer></script>
-  <script src="app.js?v=20261208-2" defer></script>
+  <script src="app.js?v=20261208-3" defer></script>
 </body>
 </html>
