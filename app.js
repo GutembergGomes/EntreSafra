@@ -49,7 +49,7 @@ const LABELS = {
   ,tipoEquipamento: "Equipamento GPS", identificadorGps: "Identificação GPS", localTrabalho: "Local de trabalho", situacaoGps: "Situação", dataInstalacao: "Data da instalação", quebradoAguardando: "Quebrado / aguardando aprovação"
 };
 
-const state = { data: null, baseModules: null, pendingCloudRender: false, checklistStage: null, route: "dashboard", query: "", status: "Todos", company: "Todas", page: 1, pageSize: 25, sortBy: "", sortDir: "asc", selected: null, rawSheet: null, viewMode: "table", documentFilter: "Todos", documentView: "cards", axiagroTab: "instalacoes", axiagroFilter: "Todos", axiagroFront: "Todas", selectedAxiagroInstallation: null, axiagroPhoneStockId: null, axiagroPhoneFilter: "Todos", axiagroPhoneModelFilter: "Todos", axiagroPlanOp: "Todas", axiagroPlanType: "Todos", axiagroBatteryFront: "Todas", axiagroBatteryApp: "Todas", axiagroBatteryStatus: "Todas", employeeLocation: "Todos", employeeView: "locations", selectedTeam: null, teamQuery: "", teamStatus: "Todas", gpsTab: "estoque", gpsTypeFilter: "Todos", gpsStatusFilter: "Todos", purchaseOrderFilter: "Todos", radioTab: "controle", radioFilter: "Todos", notificationTab: "others", activityUser: "Todos", activityModule: "Todos", activityAction: "Todas", curvaSTab: "programacao", curvaSModule: "Todos", curvaSActivity: "Todas", curvaSFilter: "Todos", powerBiForecasts: null };
+const state = { data: null, baseModules: null, pendingCloudRender: false, checklistStage: null, route: "dashboard", query: "", status: "Todos", company: "Todas", page: 1, pageSize: 25, sortBy: "", sortDir: "asc", selected: null, rawSheet: null, viewMode: "table", documentFilter: "Todos", documentView: "cards", plantioTab: "plantio2027", plantioClass: "Todas", axiagroTab: "instalacoes", axiagroFilter: "Todos", axiagroFront: "Todas", selectedAxiagroInstallation: null, axiagroPhoneStockId: null, axiagroPhoneFilter: "Todos", axiagroPhoneModelFilter: "Todos", axiagroPlanOp: "Todas", axiagroPlanType: "Todos", axiagroBatteryFront: "Todas", axiagroBatteryApp: "Todas", axiagroBatteryStatus: "Todas", employeeLocation: "Todos", employeeView: "locations", selectedTeam: null, teamQuery: "", teamStatus: "Todas", gpsTab: "estoque", gpsTypeFilter: "Todos", gpsStatusFilter: "Todos", purchaseOrderFilter: "Todos", radioTab: "controle", radioFilter: "Todos", notificationTab: "others", activityUser: "Todos", activityModule: "Todos", activityAction: "Todas", curvaSTab: "programacao", curvaSModule: "Todos", curvaSActivity: "Todas", curvaSFilter: "Todos", powerBiForecasts: null };
 const PATCH_KEY = "entressafra-v1-patches";
 const NEW_KEY = "entressafra-v1-new";
 const DELETE_KEY = "entressafra-v1-deleted";
@@ -611,37 +611,113 @@ function pageHeading(title, description, actions = true) {
   </div>`;
 }
 
-function buildPlantioWhatsAppText(rows = []) {
+const PLANTIO_2027_GROUPS = [
+  { key: "Plantadora", label: "Plantadora", target: 3, defaultEquipamento: "PLANTADORA" },
+  { key: "Distribuidora", label: "Distribuidora", target: 5, defaultEquipamento: "DISTRIBUIDORA" },
+  { key: "Tortão", label: "Tortão", target: 3, defaultEquipamento: "SULCADOR TORTÃO" },
+  { key: "Colhedora", label: "Colhedora", target: 5, defaultEquipamento: "COLHEDORA" },
+  { key: "Trator Transbordo", label: "Trator Transbordo", target: 14, defaultEquipamento: "TRATOR TRANSBORDO" },
+  { key: "Caminhão Transbordo", label: "Caminhão Transbordo", target: 6, defaultEquipamento: "CAMINHÃO TRANSBORDO" },
+  { key: "Vivências", label: "Vivências", target: 3, defaultEquipamento: "ÁREA DE VIVÊNCIA" }
+];
+
+function plantio2027ClassFor(row) {
+  const eq = slug(row?.equipamento || "").replace(/\s+/g, " ").trim();
+  if (!eq) return null;
+  if (eq === "plantadora") return "Plantadora";
+  if (eq === "distruidora" || eq === "distribuidora") return "Distribuidora";
+  if (eq === "sulcador tortao" || eq === "tortao") return "Tortão";
+  if (eq === "colhedora") return "Colhedora";
+  if (eq === "trator transbordo") return "Trator Transbordo";
+  if (eq === "caminhao transbordo") return "Caminhão Transbordo";
+  if (eq.includes("vivencia")) return "Vivências";
+  return null;
+}
+
+function plantioWhatsStatusIcon(row) {
+  const norm = normalizeStatus(row);
+  if (norm === "Concluído") return "✅";
+  if (norm === "Em andamento") return "🟡";
+  if (norm === "Pendente") return "🔴";
+  return "⚪";
+}
+
+function buildPlantioWhatsAppText(rows = [], mode = null) {
+  const activeMode = mode || state.plantioTab || "plantio2027";
+  const filterParts = [];
+  if (state.status && state.status !== "Todos") filterParts.push(`Situação: ${state.status}`);
+  if (state.query && state.query.trim()) filterParts.push(`Busca: "${state.query.trim()}"`);
+  const hasFilter = filterParts.length > 0;
+
+  const formatRowLine = row => {
+    const fleet = String(row.frota ?? "").trim() || "Sem frota";
+    const frontRaw = String(row.frente ?? "").trim();
+    const frontLabel = frontRaw ? (/^\d+$/.test(frontRaw) ? `Frente ${frontRaw}` : frontRaw) : "";
+    const statusText = String(row.status ?? "").trim() || normalizeStatus(row);
+    const pendRaw = String(row.pendencias ?? "").trim().replace(/\s+/g, " ");
+    const pendClean = pendRaw && !["ok", "-", "—"].includes(slug(pendRaw))
+      ? (pendRaw.length > 110 ? `${pendRaw.slice(0, 107)}…` : pendRaw)
+      : "";
+    const icon = plantioWhatsStatusIcon(row);
+    return `• ${fleet}${frontLabel ? ` (${frontLabel})` : ""} — ${icon} ${statusText}${pendClean ? ` | ${pendClean}` : ""}`;
+  };
+
+  if (activeMode === "plantio2027") {
+    const targetGroups = state.plantioClass && state.plantioClass !== "Todas"
+      ? PLANTIO_2027_GROUPS.filter(g => g.key === state.plantioClass)
+      : PLANTIO_2027_GROUPS;
+    const grouped = targetGroups.map(g => ({
+      ...g,
+      items: rows.filter(r => plantio2027ClassFor(r) === g.key)
+    }));
+    const allMatched = grouped.flatMap(g => g.items);
+    const totalTarget = targetGroups.reduce((s, g) => s + g.target, 0);
+    const done = allMatched.filter(r => normalizeStatus(r) === "Concluído").length;
+    const inProg = allMatched.filter(r => normalizeStatus(r) === "Em andamento").length;
+    const pend = allMatched.filter(r => normalizeStatus(r) === "Pendente").length;
+    const other = allMatched.length - done - inProg - pend;
+
+    const lines = [
+      "*PLANTIO 2027 — ANDAMENTO DA MANUTENÇÃO*",
+      `Frotas: ${allMatched.length}/${totalTarget} cadastradas | ✅ ${done} concluídos | 🟡 ${inProg} em andamento${pend ? ` | 🔴 ${pend} pendentes` : ""}${other ? ` | ⚪ ${other} outros` : ""}${hasFilter ? ` · ${filterParts.join(" · ")}` : ""}`
+    ];
+
+    grouped.forEach((g, idx) => {
+      const gDone = g.items.filter(r => normalizeStatus(r) === "Concluído").length;
+      lines.push("", `*${idx + 1}. ${g.label.toUpperCase()} (${g.items.length}/${g.target} · ${gDone} concluído${gDone === 1 ? "" : "s"})*`);
+      g.items.forEach(row => lines.push(formatRowLine(row)));
+      const missing = Math.max(0, g.target - g.items.length);
+      if (missing > 0 && !hasFilter) {
+        lines.push(`• _+${missing} vaga${missing === 1 ? "" : "s"} a definir frota_`);
+      }
+    });
+    return { text: lines.join("\n"), total: allMatched.length, classes: grouped.length };
+  }
+
   const groups = new Map();
   rows.forEach(row => {
     const cls = String(row.equipamento || "SEM CLASSE").trim().replace(/\s+/g, " ");
     if (!groups.has(cls)) groups.set(cls, []);
     groups.get(cls).push(row);
   });
-  const filterParts = [];
-  if (state.status && state.status !== "Todos") filterParts.push(`Situação: ${state.status}`);
-  if (state.query && state.query.trim()) filterParts.push(`Busca: "${state.query.trim()}"`);
+  const done = rows.filter(r => normalizeStatus(r) === "Concluído").length;
+  const inProg = rows.filter(r => normalizeStatus(r) === "Em andamento").length;
   const lines = [
-    "*EQUIPAMENTOS DE PLANTIO — FROTAS POR CLASSE*",
-    `Total: ${rows.length} equipamento${rows.length === 1 ? "" : "s"} (${groups.size} classe${groups.size === 1 ? "" : "s"})${filterParts.length ? ` · ${filterParts.join(" · ")}` : ""}`
+    "*EQUIPAMENTOS DE PLANTIO — ANDAMENTO DA MANUTENÇÃO*",
+    `Total: ${rows.length} equipamento${rows.length === 1 ? "" : "s"} (${groups.size} classe${groups.size === 1 ? "" : "s"}) | ✅ ${done} concluídos | 🟡 ${inProg} em andamento${hasFilter ? ` · ${filterParts.join(" · ")}` : ""}`
   ];
   groups.forEach((items, cls) => {
-    lines.push("", `*${cls} (${items.length})*`);
-    items.forEach(row => {
-      const fleet = String(row.frota ?? "").trim();
-      const frontRaw = String(row.frente ?? "").trim();
-      const frontLabel = frontRaw ? (/^\d+$/.test(frontRaw) ? `Frente ${frontRaw}` : frontRaw) : "";
-      const label = fleet || "Sem frota";
-      lines.push(`• ${label}${frontLabel ? ` - ${frontLabel}` : ""}`);
-    });
+    const gDone = items.filter(r => normalizeStatus(r) === "Concluído").length;
+    lines.push("", `*${cls} (${items.length} · ${gDone} concluído${gDone === 1 ? "" : "s"})*`);
+    items.forEach(row => lines.push(formatRowLine(row)));
   });
   return { text: lines.join("\n"), total: rows.length, classes: groups.size };
 }
 
 async function copyPlantioFleetsForWhatsApp() {
   const rows = filteredRows("plantio");
-  if (!rows.length) return toast("Nenhuma frota encontrada em Equipamentos de plantio para copiar.");
-  const { text, total, classes } = buildPlantioWhatsAppText(rows);
+  const { text, total, classes } = buildPlantioWhatsAppText(rows, state.plantioTab);
+  if (!total && state.plantioTab !== "plantio2027") return toast("Nenhuma frota encontrada em Equipamentos de plantio para copiar.");
   let copied = false;
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -661,8 +737,30 @@ async function copyPlantioFleetsForWhatsApp() {
       ta.remove();
     } catch {}
   }
-  if (copied) toast(`${total} frota(s) em ${classes} classe(s) copiadas! Só colar no WhatsApp.`, 3800);
+  if (copied) toast(`Plantio 2027 (${total} frotas em ${classes} classes com andamento) copiado! Só colar no WhatsApp.`, 3800);
   else toast("Não foi possível copiar automaticamente. Verifique as permissões do navegador.");
+}
+
+function updatePlantioQuickStatus(rowId, nextStatus) {
+  const row = findRecord("plantio", rowId);
+  if (!row) return;
+  const prevStatus = String(row.status ?? "");
+  if (prevStatus === nextStatus) return;
+  const norm = normalizeStatus({ status: nextStatus });
+  const patches = stored(PATCH_KEY, {});
+  patches[rowId] = { ...(patches[rowId] || {}), status: nextStatus, statusNormalizado: norm };
+  save(PATCH_KEY, patches);
+  const additions = stored(NEW_KEY, {});
+  const addedRow = (additions.plantio || []).find(item => item.id === rowId);
+  if (addedRow) {
+    Object.assign(addedRow, { status: nextStatus, statusNormalizado: norm, updatedAt: new Date().toISOString() });
+    save(NEW_KEY, additions);
+  }
+  row.status = nextStatus;
+  row.statusNormalizado = norm;
+  audit("Edição", "plantio", row, `Situação alterada: ${prevStatus || "vazio"} → ${nextStatus}`, [{ field: "status", before: prevStatus, after: nextStatus }]);
+  toast(`Frota ${row.frota || "—"} atualizada para "${nextStatus}".`);
+  render();
 }
 
 function renderDashboard() {
@@ -1078,6 +1176,100 @@ function renderKanban(module, rows) {
     const list = rows.filter(row => normalizeStatus(row) === group);
     return `<section class="kanban-column"><header><span class="kanban-dot ${slug(group).replace(/\s+/g,"-")}"></span><strong>${group}</strong><span>${list.length}</span></header><div>${list.length ? list.map(row => `<button class="kanban-card" data-open="${module}|${row.id}"><span class="eyebrow">Frota ${escapeHtml(row.frota || "—")}</span><strong>${escapeHtml(row.placa || row.equipamento || row.funcao || "Equipamento")}</strong><p>${escapeHtml(row.pendencias || row.localizacao || "Sem observações")}</p>${row.fim || row.previsaoEntrega ? `<small>Prazo: ${formatValue(row.fim || row.previsaoEntrega,"fim")}</small>` : ""}</button>`).join("") : `<div class="kanban-empty">Nenhum item</div>`}</div></section>`;
   }).join("")}</div>`;
+}
+
+function renderPlantio() {
+  const config = MODULES.plantio;
+  const allRows = state.data.modules.plantio || [];
+  const filtered = filteredRows("plantio");
+  const isPlantio2027 = state.plantioTab !== "todos";
+  const all2027Rows = allRows.filter(r => Boolean(plantio2027ClassFor(r)));
+  const totalTarget = PLANTIO_2027_GROUPS.reduce((s, g) => s + g.target, 0);
+
+  const subnavHtml = `<div class="subnav" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:14px">
+    <button class="${isPlantio2027 ? "active" : ""}" data-plantio-tab="plantio2027"><span>🌱</span><div><strong>Plantio 2027 (7 classes)</strong><small>${all2027Rows.length} de ${totalTarget} equipamentos cadastrados</small></div></button>
+    <button class="${!isPlantio2027 ? "active" : ""}" data-plantio-tab="todos"><span>▦</span><div><strong>Todos os equipamentos (tabela geral)</strong><small>${allRows.length} registros totais da planilha</small></div></button>
+  </div>`;
+
+  if (!isPlantio2027) {
+    const modHtml = renderModule("plantio");
+    return modHtml.replace('<section class="panel">', `${subnavHtml}<section class="panel">`);
+  }
+
+  const filtered2027 = filtered.filter(r => Boolean(plantio2027ClassFor(r)));
+  const doneCount = filtered2027.filter(r => normalizeStatus(r) === "Concluído").length;
+  const inProgCount = filtered2027.filter(r => normalizeStatus(r) === "Em andamento").length;
+  const pendOtherCount = filtered2027.length - doneCount - inProgCount;
+  const hasFilter = Boolean((state.query && state.query.trim()) || (state.status && state.status !== "Todos"));
+  const visibleGroups = state.plantioClass && state.plantioClass !== "Todas"
+    ? PLANTIO_2027_GROUPS.filter(g => g.key === state.plantioClass)
+    : PLANTIO_2027_GROUPS;
+
+  const statusOptionsFor = current => {
+    const base = ["FEITO", "FEITO (C/ Pend)", "EM ANDAMENTO", "PENDENTE", "AG. MANUTENÇÃO"];
+    const cur = String(current || "").trim();
+    if (cur && !base.some(v => slug(v) === slug(cur))) return [cur, ...base];
+    return base;
+  };
+
+  return `${pageHeading(config.title, "Plantio 2027 separado pelas 7 classes oficiais com andamento da manutenção em tempo real e cópia rápida para WhatsApp.")}
+    <div class="module-summary">
+      <article><span>Meta Plantio 2027</span><strong>${filtered2027.length} / ${totalTarget}</strong></article>
+      <article><span>Concluído</span><strong>${doneCount}</strong></article>
+      <article><span>Em andamento</span><strong>${inProgCount}</strong></article>
+      <article><span>Pendente / outros</span><strong>${pendOtherCount}</strong></article>
+    </div>
+    ${subnavHtml}
+    <section class="panel">
+      <div class="toolbar">
+        <label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar frota, modelo, frente ou pendência..."></label>
+        <label class="field-inline"><span>Situação</span><select data-status-filter>${["Todos", "Concluído", "Em andamento", "Pendente", "Não informado"].map(value => `<option ${state.status === value ? "selected" : ""}>${value}</option>`).join("")}</select></label>
+        <div class="spacer"></div>
+        <button class="secondary-button" data-action="copy-plantio-whats">📋 Copiar Plantio 2027 p/ WhatsApp</button>
+      </div>
+      <div class="plan-type-filters"><div class="axiagro-filters">
+        <button class="filter-chip ${state.plantioClass === "Todas" ? "active" : ""}" data-plantio-class="Todas">Todas as 7 classes (${filtered2027.length}/${totalTarget})</button>
+        ${PLANTIO_2027_GROUPS.map(g => {
+          const cnt = filtered2027.filter(r => plantio2027ClassFor(r) === g.key).length;
+          return `<button class="filter-chip ${state.plantioClass === g.key ? "active" : ""}" data-plantio-class="${escapeHtml(g.key)}">${escapeHtml(g.label)} (${cnt}/${g.target})</button>`;
+        }).join("")}
+      </div></div>
+      ${visibleGroups.map((group, gIdx) => {
+        const rows = filtered2027.filter(r => plantio2027ClassFor(r) === group.key);
+        const gDone = rows.filter(r => normalizeStatus(r) === "Concluído").length;
+        const gInProg = rows.filter(r => normalizeStatus(r) === "Em andamento").length;
+        const missing = Math.max(0, group.target - rows.length);
+        const pct = group.target ? Math.min(100, Math.round((gDone / group.target) * 100)) : 0;
+        return `<div class="plan-group-block">
+          <div class="plan-group-head">
+            <div class="plan-group-head-left">
+              <span class="plan-op-badge plantio">${gIdx + 1}</span>
+              <strong>${escapeHtml(group.label)}</strong>
+              <span class="badge">${rows.length} / ${group.target} frotas</span>
+              <span class="badge done">${gDone} concluído${gDone === 1 ? "" : "s"} (${pct}%)</span>
+              ${gInProg ? `<span class="badge progress">${gInProg} em andamento</span>` : ""}
+              ${missing && !hasFilter ? `<span class="badge pending">Faltam ${missing} frota${missing === 1 ? "" : "s"}</span>` : ""}
+            </div>
+            <div class="radio-inline-actions">
+              <button type="button" class="stock-quick-btn primary" data-plantio-add-class="${escapeHtml(group.defaultEquipamento)}">＋ Adicionar frota</button>
+            </div>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th style="width:110px">Frota</th><th>Modelo</th><th style="width:95px">Frente</th><th style="width:185px">Andamento da manutenção</th><th>Pendências</th><th style="width:105px">Previsão</th><th style="width:52px"></th></tr></thead><tbody>
+            ${rows.map(row => `<tr data-open="plantio|${escapeHtml(row.id)}">
+              <td><strong>${escapeHtml(row.frota || "Sem frota")}</strong></td>
+              <td>${escapeHtml(row.modelo || "—")}</td>
+              <td>${escapeHtml(row.frente || "—")}</td>
+              <td onclick="event.stopPropagation()"><select class="plan-status-select" data-plantio-quick-status="${escapeHtml(row.id)}" aria-label="Situação da frota ${escapeHtml(row.frota)}">${!row.status ? `<option value="" selected>Não informado</option>` : ""}${statusOptionsFor(row.status).map(opt => `<option value="${escapeHtml(opt)}" ${slug(opt) === slug(row.status) ? "selected" : ""}>${escapeHtml(opt)}</option>`).join("")}</select></td>
+              <td><span class="cell-truncate" title="${escapeHtml(row.pendencias)}">${escapeHtml(row.pendencias || "—")}</span></td>
+              <td>${formatValue(row.previsaoEntrega, "previsaoEntrega")}</td>
+              <td><button class="row-action" data-edit="plantio|${escapeHtml(row.id)}" aria-label="Editar">✎</button></td>
+            </tr>`).join("")}
+            ${missing && !hasFilter ? `<tr><td colspan="7" style="background:var(--canvas);color:var(--muted);font-size:12px"><span>＋ ${missing} vaga${missing === 1 ? "" : "s"} prevista${missing === 1 ? "" : "s"} para <strong>${escapeHtml(group.label)}</strong> ainda sem frota cadastrada.</span> <button type="button" class="stock-quick-btn" style="margin-left:8px" data-plantio-add-class="${escapeHtml(group.defaultEquipamento)}">Cadastrar frota</button></td></tr>` : ""}
+            ${!rows.length && hasFilter ? `<tr><td colspan="7" style="color:var(--muted);font-size:12px;text-align:center;padding:12px">Nenhuma frota de ${escapeHtml(group.label)} corresponde ao filtro atual.</td></tr>` : ""}
+          </tbody></table></div>
+        </div>`;
+      }).join("")}
+    </section>`;
 }
 
 function renderModule(module) {
@@ -2217,7 +2409,7 @@ function render() {
   state.pendingCloudRender = false;
   $("#breadcrumb").textContent = MODULES[state.route].label;
   $("#newRecordButton").classList.toggle("hidden", ["dashboard", "analytics", "deadlines", "quality", "search", "axiagro", "radios", "curvaS", "tacografos", "gpsMonitoramento", "frotasBusca", "activity", "raw"].includes(state.route));
-  const special = { dashboard: renderDashboard, analytics: renderAnalytics, deadlines: renderDeadlines, quality: renderQuality, search: renderGlobalSearch, caminhoesInfo: renderTruckDocuments, tacografos: renderTacographs, gpsMonitoramento: renderGpsMonitoring, radios: renderRadios, axiagro: renderAxiagro, curvaS: renderCurvaS, funcionarios: renderEmployees, activity: renderActivity, raw: renderRaw };
+  const special = { dashboard: renderDashboard, analytics: renderAnalytics, deadlines: renderDeadlines, quality: renderQuality, search: renderGlobalSearch, plantio: renderPlantio, caminhoesInfo: renderTruckDocuments, tacografos: renderTacographs, gpsMonitoramento: renderGpsMonitoring, radios: renderRadios, axiagro: renderAxiagro, curvaS: renderCurvaS, funcionarios: renderEmployees, activity: renderActivity, raw: renderRaw };
   $("#app").innerHTML = special[state.route] ? special[state.route]() : renderModule(state.route);
   if(!["dashboard","analytics","deadlines","quality","search","activity","raw"].includes(state.route)){
     const anchor=$("#app .metrics, #app .module-summary, #app .page-heading");
@@ -3320,6 +3512,9 @@ function renderProgressInsights(route){
   }else if(route==="carretasInfo"){
     rows=source; title="Conformidade dos documentos de carretas";
     bucketFor=row=>slug(row.possuiCrlv)==="sim"&&!isBlank(row.antt)?"done":isBlank(row.possuiCrlv)&&isBlank(row.antt)?"unknown":"pending";
+  }else if(route==="plantio" && state.plantioTab !== "todos"){
+    rows=source.filter(r=>Boolean(plantio2027ClassFor(r))); title="Andamento da manutenção · Plantio 2027 (7 classes)";
+    bucketFor=row=>({"Concluído":"done","Em andamento":"progress","Pendente":"pending","Não informado":"unknown"})[normalizeStatus(row)]||"unknown";
   }else if(route==="curvaS"){
     rows=curvaSRows(); title="Andamento geral das frotas programadas";
     bucketFor=row=>({"Concluído":"done","Em andamento":"progress","Pendente":"pending","Não informado":"unknown"})[row.statusNorm]||"unknown";
@@ -3496,6 +3691,10 @@ function bindViewEvents() {
     });
   }));
   $$('[data-action="copy-plantio-whats"]').forEach(button => button.addEventListener("click", () => copyPlantioFleetsForWhatsApp()));
+  $$('[data-plantio-tab]').forEach(button => button.addEventListener("click", () => { state.plantioTab = button.dataset.plantioTab; state.page = 1; render(); }));
+  $$('[data-plantio-class]').forEach(button => button.addEventListener("click", () => { state.plantioClass = button.dataset.plantioClass; render(); }));
+  $$('[data-plantio-add-class]').forEach(button => button.addEventListener("click", event => { event.stopPropagation(); openForm("plantio", null, { equipamento: button.dataset.plantioAddClass }); }));
+  $$('[data-plantio-quick-status]').forEach(select => select.addEventListener("change", event => { event.stopPropagation(); updatePlantioQuickStatus(select.dataset.plantioQuickStatus, select.value); }));
   $$('[data-action="print"]').forEach(button => button.addEventListener("click", () => state.route === "carretasReforma" ? openTrailerReportDialog() : print()));
   $$('[data-action="export-csv"]').forEach(button => button.addEventListener("click", () => exportCsv(state.route)));
   $$('[data-raw-sheet]').forEach(button => button.addEventListener("click", () => { state.rawSheet = { index: Number(button.dataset.rawSheet) }; render(); }));
@@ -6035,9 +6234,9 @@ function inputType(field, value) {
   return "text";
 }
 
-function openForm(module = state.route, id = null) {
+function openForm(module = state.route, id = null, preset = null) {
   const config = MODULES[module];
-  const original = id ? findRecord(module, id) : {};
+  const original = id ? findRecord(module, id) : (preset ? { ...preset } : {});
   if (!config || !config.columns) return;
   state.selected = { module, id };
   const extraMaintenance = MAINTENANCE_MODULES.includes(module) ? ["previsaoEntrega"] : [];
