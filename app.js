@@ -49,7 +49,7 @@ const LABELS = {
   ,tipoEquipamento: "Equipamento GPS", identificadorGps: "Identificação GPS", localTrabalho: "Local de trabalho", situacaoGps: "Situação", dataInstalacao: "Data da instalação", quebradoAguardando: "Quebrado / aguardando aprovação"
 };
 
-const state = { data: null, baseModules: null, pendingCloudRender: false, checklistStage: null, route: "dashboard", query: "", status: "Todos", company: "Todas", page: 1, pageSize: 25, sortBy: "", sortDir: "asc", selected: null, rawSheet: null, viewMode: "table", documentFilter: "Todos", documentView: "cards", axiagroTab: "instalacoes", axiagroFilter: "Todos", axiagroFront: "Todas", selectedAxiagroInstallation: null, axiagroPhoneStockId: null, axiagroPhoneFilter: "Todos", axiagroPhoneModelFilter: "Todos", axiagroPlanOp: "Todas", axiagroPlanType: "Todos", employeeLocation: "Todos", employeeView: "locations", selectedTeam: null, teamQuery: "", teamStatus: "Todas", gpsTab: "estoque", gpsTypeFilter: "Todos", gpsStatusFilter: "Todos", purchaseOrderFilter: "Todos", radioTab: "controle", radioFilter: "Todos", notificationTab: "others", activityUser: "Todos", activityModule: "Todos", activityAction: "Todas", curvaSTab: "programacao", curvaSModule: "Todos", curvaSActivity: "Todas", curvaSFilter: "Todos", powerBiForecasts: null };
+const state = { data: null, baseModules: null, pendingCloudRender: false, checklistStage: null, route: "dashboard", query: "", status: "Todos", company: "Todas", page: 1, pageSize: 25, sortBy: "", sortDir: "asc", selected: null, rawSheet: null, viewMode: "table", documentFilter: "Todos", documentView: "cards", axiagroTab: "instalacoes", axiagroFilter: "Todos", axiagroFront: "Todas", selectedAxiagroInstallation: null, axiagroPhoneStockId: null, axiagroPhoneFilter: "Todos", axiagroPhoneModelFilter: "Todos", axiagroPlanOp: "Todas", axiagroPlanType: "Todos", axiagroBatteryFront: "Todas", axiagroBatteryApp: "Todas", axiagroBatteryStatus: "Todas", employeeLocation: "Todos", employeeView: "locations", selectedTeam: null, teamQuery: "", teamStatus: "Todas", gpsTab: "estoque", gpsTypeFilter: "Todos", gpsStatusFilter: "Todos", purchaseOrderFilter: "Todos", radioTab: "controle", radioFilter: "Todos", notificationTab: "others", activityUser: "Todos", activityModule: "Todos", activityAction: "Todas", curvaSTab: "programacao", curvaSModule: "Todos", curvaSActivity: "Todas", curvaSFilter: "Todos", powerBiForecasts: null };
 const PATCH_KEY = "entressafra-v1-patches";
 const NEW_KEY = "entressafra-v1-new";
 const DELETE_KEY = "entressafra-v1-deleted";
@@ -63,6 +63,8 @@ const AXIAGRO_PHONES_KEY = "entressafra-v1-axiagro-phones";
 const DELETED_AXIAGRO_PHONES_KEY = "entressafra-v1-deleted-axiagro-phones";
 const AXIAGRO_PLANNING_KEY = "entressafra-v1-axiagro-planning";
 const DELETED_AXIAGRO_PLANNING_KEY = "entressafra-v1-deleted-axiagro-planning";
+const AXIAGRO_BATTERIES_KEY = "entressafra-v1-axiagro-batteries";
+const DELETED_AXIAGRO_BATTERIES_KEY = "entressafra-v1-deleted-axiagro-batteries";
 const AXIAGRO_STOCK_MIGRATION_KEY = "entressafra-v1-axiagro-stock-migrated";
 const AXIAGRO_PHONE_SEED_KEY = "entressafra-v1-axiagro-phone-seeded";
 const GPS_EQUIPMENT_KEY = "entressafra-v1-gps-equipments";
@@ -125,6 +127,90 @@ function applyLocalChanges() {
       .map(row => mergeRow(row, isMaint));
     state.data.modules[module] = [...mergedBase, ...mergedAdded];
   });
+}
+
+const AXIAGRO_BATTERIES_SEED_AT = "2026-12-09T10:00:00.000Z";
+const AXIAGRO_BATTERIES_SEED = [
+  // Frente 4001 – Vivência 0432 - Iluminação (4× Fulguris 150Ah)
+  { id: "axi-bat-4001-ilum-1", front: "Frente 4001", vivencia: "0432", application: "Iluminação", number: 1, brand: "Fulguris", capacity: "20h / 150Ah", voltage: "12V", cca: "900A", reserve: "-", type: "Estacionária", weight: "44,0kg", status: "Almoxarifado Agrícola", notes: "" },
+  { id: "axi-bat-4001-ilum-2", front: "Frente 4001", vivencia: "0432", application: "Iluminação", number: 2, brand: "Fulguris", capacity: "20h / 150Ah", voltage: "12V", cca: "900A", reserve: "-", type: "Estacionária", weight: "44,0kg", status: "Almoxarifado Agrícola", notes: "" },
+  { id: "axi-bat-4001-ilum-3", front: "Frente 4001", vivencia: "0432", application: "Iluminação", number: 3, brand: "Fulguris", capacity: "20h / 150Ah", voltage: "12V", cca: "900A", reserve: "-", type: "Estacionária", weight: "44,0kg", status: "Almoxarifado Agrícola", notes: "" },
+  { id: "axi-bat-4001-ilum-4", front: "Frente 4001", vivencia: "0432", application: "Iluminação", number: 4, brand: "Fulguris", capacity: "20h / 150Ah", voltage: "12V", cca: "900A", reserve: "-", type: "Estacionária", weight: "44,0kg", status: "Almoxarifado Agrícola", notes: "" },
+  // Frente 4001 – Vivência 0432 - AXIAGRO (2× Max Power 400Ah)
+  { id: "axi-bat-4001-axi-1", front: "Frente 4001", vivencia: "0432", application: "AXIAGRO", number: 1, brand: "Max Power 400 A/H", capacity: "400Ah", voltage: "12V", cca: "2500A", reserve: "900 min", type: "Estacionária", weight: "-", status: "Almoxarifado Agrícola", notes: "" },
+  { id: "axi-bat-4001-axi-2", front: "Frente 4001", vivencia: "0432", application: "AXIAGRO", number: 2, brand: "Max Power 400 A/H", capacity: "400Ah", voltage: "12V", cca: "2500A", reserve: "900 min", type: "Estacionária", weight: "-", status: "Almoxarifado Agrícola", notes: "" },
+  // Frente 4002 – Vivência 6600 - Iluminação (2× Tudor 12 TE150 + 2× Fulguris)
+  { id: "axi-bat-4002-ilum-1", front: "Frente 4002", vivencia: "6600", application: "Iluminação", number: 1, brand: "Tudor 12 TE150", capacity: "150Ah", voltage: "12V", cca: "-", reserve: "-", type: "Estacionária", weight: "43kg", status: "Almoxarifado Agrícola", notes: "" },
+  { id: "axi-bat-4002-ilum-2", front: "Frente 4002", vivencia: "6600", application: "Iluminação", number: 2, brand: "Tudor 12 TE150", capacity: "150Ah", voltage: "12V", cca: "-", reserve: "-", type: "Estacionária", weight: "43kg", status: "Almoxarifado Agrícola", notes: "" },
+  { id: "axi-bat-4002-ilum-3", front: "Frente 4002", vivencia: "6600", application: "Iluminação", number: 3, brand: "Fulguris", capacity: "20h / 150Ah", voltage: "12V", cca: "900A", reserve: "-", type: "Estacionária", weight: "44,0kg", status: "Almoxarifado Agrícola", notes: "" },
+  { id: "axi-bat-4002-ilum-4", front: "Frente 4002", vivencia: "6600", application: "Iluminação", number: 4, brand: "Fulguris", capacity: "20h / 150Ah", voltage: "12V", cca: "900A", reserve: "-", type: "Estacionária", weight: "44,0kg", status: "Almoxarifado Agrícola", notes: "" },
+  // Frente 4002 – Vivência 6600 - AXIAGRO (2× Zetta 150Ah)
+  { id: "axi-bat-4002-axi-1", front: "Frente 4002", vivencia: "6600", application: "AXIAGRO", number: 1, brand: "Zetta", capacity: "12VC20 – 150Ah", voltage: "12V", cca: "900A", reserve: "230 min", type: "Estacionária", weight: "39,5kg", status: "Almoxarifado Agrícola", notes: "" },
+  { id: "axi-bat-4002-axi-2", front: "Frente 4002", vivencia: "6600", application: "AXIAGRO", number: 2, brand: "Zetta", capacity: "12VC20 – 150Ah", voltage: "12V", cca: "900A", reserve: "230 min", type: "Estacionária", weight: "39,5kg", status: "Almoxarifado Agrícola", notes: "" },
+  // Frente 4003 – Vivência 3541 - Iluminação (2× Tudor 12 TE150 + 2× Fulguris)
+  { id: "axi-bat-4003-ilum-1", front: "Frente 4003", vivencia: "3541", application: "Iluminação", number: 1, brand: "Tudor 12 TE150", capacity: "150Ah", voltage: "12V", cca: "-", reserve: "-", type: "Estacionária", weight: "43kg", status: "Almoxarifado Agrícola", notes: "" },
+  { id: "axi-bat-4003-ilum-2", front: "Frente 4003", vivencia: "3541", application: "Iluminação", number: 2, brand: "Tudor 12 TE150", capacity: "150Ah", voltage: "12V", cca: "-", reserve: "-", type: "Estacionária", weight: "43kg", status: "Almoxarifado Agrícola", notes: "" },
+  { id: "axi-bat-4003-ilum-3", front: "Frente 4003", vivencia: "3541", application: "Iluminação", number: 3, brand: "Fulguris", capacity: "20h / 150Ah", voltage: "12V", cca: "900A", reserve: "-", type: "Estacionária", weight: "44,0kg", status: "Almoxarifado Agrícola", notes: "" },
+  { id: "axi-bat-4003-ilum-4", front: "Frente 4003", vivencia: "3541", application: "Iluminação", number: 4, brand: "Fulguris", capacity: "20h / 150Ah", voltage: "12V", cca: "900A", reserve: "-", type: "Estacionária", weight: "44,0kg", status: "Almoxarifado Agrícola", notes: "" },
+  // Frente 4003 – Vivência 3541 - AXIAGRO (2× Zetta 150Ah)
+  { id: "axi-bat-4003-axi-1", front: "Frente 4003", vivencia: "3541", application: "AXIAGRO", number: 1, brand: "Zetta", capacity: "12VC20 – 150Ah", voltage: "12V", cca: "900A", reserve: "230 min", type: "Estacionária", weight: "39,5kg", status: "Almoxarifado Agrícola", notes: "" },
+  { id: "axi-bat-4003-axi-2", front: "Frente 4003", vivencia: "3541", application: "AXIAGRO", number: 2, brand: "Zetta", capacity: "12VC20 – 150Ah", voltage: "12V", cca: "900A", reserve: "230 min", type: "Estacionária", weight: "39,5kg", status: "Almoxarifado Agrícola", notes: "" }
+];
+
+const AXIAGRO_BATTERY_STOCK_150_ID = "axiagro-stock-bat-estacionaria-150";
+const AXIAGRO_BATTERY_STOCK_400_ID = "axiagro-stock-bat-estacionaria-400";
+
+function isAxiagroBatteryStock(row) {
+  return row && [AXIAGRO_BATTERY_STOCK_150_ID, AXIAGRO_BATTERY_STOCK_400_ID].includes(row.id);
+}
+
+function batteryBucketForRecord(bat) {
+  return /400/i.test(`${bat?.capacity || ""} ${bat?.brand || ""}`) ? AXIAGRO_BATTERY_STOCK_400_ID : AXIAGRO_BATTERY_STOCK_150_ID;
+}
+
+function axiagroBatteryStatsForStock(stockId = null) {
+  const list = stored(AXIAGRO_BATTERIES_KEY, []).filter(b => !stockId || batteryBucketForRecord(b) === stockId);
+  const warehouse = list.filter(b => slug(b.status).includes("almox") || slug(b.status) === "disponivel").length;
+  const installed = list.filter(b => slug(b.status).includes("instalad")).length;
+  const maintenance = list.filter(b => slug(b.status).includes("manut")).length;
+  const damaged = list.filter(b => slug(b.status).includes("danific") || slug(b.status).includes("descart")).length;
+  return { total: list.length, warehouse, installed, maintenance, damaged };
+}
+
+function seedAxiagroBatteries() {
+  const list = stored(AXIAGRO_BATTERIES_KEY, []);
+  const deleted = new Set(stored(DELETED_AXIAGRO_BATTERIES_KEY, []));
+  const existingIds = new Set(list.map(b => b.id));
+  let added = 0;
+  AXIAGRO_BATTERIES_SEED.forEach(item => {
+    if (existingIds.has(item.id) || deleted.has(item.id)) return;
+    list.push({ ...item, createdAt: AXIAGRO_BATTERIES_SEED_AT, updatedAt: AXIAGRO_BATTERIES_SEED_AT });
+    existingIds.add(item.id);
+    added++;
+  });
+  if (added > 0) save(AXIAGRO_BATTERIES_KEY, list);
+  return added;
+}
+
+function syncAxiagroBatteryStockQuantities() {
+  const stock = state.data?.modules?.axiagroEstoque || [];
+  [AXIAGRO_BATTERY_STOCK_150_ID, AXIAGRO_BATTERY_STOCK_400_ID].forEach(stockId => {
+    const item = stock.find(row => row.id === stockId);
+    if (!item) return;
+    const stats = axiagroBatteryStatsForStock(stockId);
+    item.quantidade = stats.warehouse;
+  });
+}
+
+function ensureAxiagroBatteryStock() {
+  const stock = state.data?.modules?.axiagroEstoque || (state.data.modules.axiagroEstoque = []);
+  if (!stock.some(row => row.id === AXIAGRO_BATTERY_STOCK_150_ID)) {
+    stock.push({ id: AXIAGRO_BATTERY_STOCK_150_ID, equipamento: "Bateria Estacionária 150Ah (Vivência)", modelo: "12V · Fulguris / Tudor / Zetta", quantidade: 0, _sourceRow: "Sistema" });
+  }
+  if (!stock.some(row => row.id === AXIAGRO_BATTERY_STOCK_400_ID)) {
+    stock.push({ id: AXIAGRO_BATTERY_STOCK_400_ID, equipamento: "Bateria Estacionária 400Ah (Vivência)", modelo: "12V · Max Power 400 A/H", quantidade: 0, _sourceRow: "Sistema" });
+  }
+  syncAxiagroBatteryStockQuantities();
 }
 
 function ensureAxiagroPhoneStock() {
@@ -1639,7 +1725,153 @@ function renderAxiagroPlanning(stock) {
   </div>`;
 }
 
+function renderAxiagroBatteries() {
+  const list = stored(AXIAGRO_BATTERIES_KEY, []);
+  const query = slug(state.query);
+  const warehouseCount = list.filter(b => slug(b.status).includes("almox") || slug(b.status) === "disponivel").length;
+  const installedCount = list.filter(b => slug(b.status).includes("instalad")).length;
+  const issueCount = list.filter(b => slug(b.status).includes("manut") || slug(b.status).includes("danific")).length;
+  const ilumCount = list.filter(b => slug(b.application).includes("ilumin")).length;
+  const axiCount = list.filter(b => slug(b.application) === "axiagro").length;
+
+  const frontKeyFor = b => `${b.front || "Sem frente"}${b.vivencia ? ` · Vivência ${b.vivencia}` : ""}`;
+  const frontCounts = new Map();
+  list.forEach(b => {
+    const k = frontKeyFor(b);
+    frontCounts.set(k, (frontCounts.get(k) || 0) + 1);
+  });
+  const sortedFronts = [...frontCounts.keys()].sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true }));
+  const activeFront = state.axiagroBatteryFront !== "Todas" && frontCounts.has(state.axiagroBatteryFront) ? state.axiagroBatteryFront : "Todas";
+
+  const brandCounts = new Map();
+  list.forEach(b => {
+    const label = `${b.brand || "Sem marca"} (${b.capacity || "—"})`;
+    brandCounts.set(label, (brandCounts.get(label) || 0) + 1);
+  });
+
+  const filtered = list.filter(b => {
+    if (activeFront !== "Todas" && frontKeyFor(b) !== activeFront) return false;
+    if (state.axiagroBatteryApp !== "Todas" && slug(b.application) !== slug(state.axiagroBatteryApp)) return false;
+    if (state.axiagroBatteryStatus !== "Todas" && slug(b.status) !== slug(state.axiagroBatteryStatus)) return false;
+    if (query && !slug(`${b.front} ${b.vivencia} ${b.application} ${b.brand} ${b.capacity} ${b.voltage} ${b.cca} ${b.reserve} ${b.weight} ${b.status} ${b.notes}`).includes(query)) return false;
+    return true;
+  });
+
+  const groupMap = new Map();
+  filtered.forEach(b => {
+    const key = frontKeyFor(b);
+    if (!groupMap.has(key)) groupMap.set(key, { key, front: b.front || "Sem frente", vivencia: b.vivencia || "", items: [] });
+    groupMap.get(key).items.push(b);
+  });
+  const groups = [...groupMap.values()].sort((a, b) => a.key.localeCompare(b.key, "pt-BR", { numeric: true }));
+
+  const statusBadge = st => {
+    const s = slug(st);
+    if (s.includes("instalad")) return `<span class="badge done">Instalada na Vivência</span>`;
+    if (s.includes("almox") || s === "disponivel") return `<span class="badge progress">Almoxarifado Agrícola</span>`;
+    if (s.includes("manut")) return `<span class="badge pending">Em manutenção</span>`;
+    return `<span class="badge danger">${escapeHtml(st || "Danificada")}</span>`;
+  };
+
+  return `<div class="installations-overview">
+    <div class="installation-overview-head">
+      <div>
+        <span class="eyebrow">AXIAGRO · Áreas de Vivência · Baterias Estacionárias</span>
+        <h2>Baterias das Áreas de Vivência</h2>
+        <p>Controle individual das baterias estacionárias de Iluminação e AXIAGRO por Frente / Vivência, com situação no Almoxarifado Agrícola e emissão do Termo oficial.</p>
+      </div>
+      <div class="radio-inline-actions">
+        <button class="secondary-button" data-battery-print-term>🖨 Termo de Entrega das Baterias</button>
+        <button class="primary-button" data-battery-new>＋ Cadastrar bateria</button>
+      </div>
+    </div>
+    <div class="installation-summary axiagro-phone-kpis">
+      <article><span>Total de baterias</span><strong>${list.length}</strong><small>${ilumCount} Iluminação · ${axiCount} AXIAGRO</small></article>
+      <article><span>No Almoxarifado Agrícola</span><strong>${warehouseCount}</strong><small>guardadas · sincronizadas no estoque</small></article>
+      <article><span>Instaladas nas Vivências</span><strong>${installedCount}</strong><small>em operação no campo</small></article>
+      <article class="${issueCount ? "danger" : ""}"><span>Manutenção / danificadas</span><strong>${issueCount}</strong><small>${issueCount ? "exigem verificação ou reposição" : "todas em perfeito estado"}</small></article>
+    </div>
+    <section class="plan-section-panel">
+      <div class="panel-header">
+        <div>
+          <h3>Resumo por marca / modelo</h3>
+          <div class="axiagro-filters" style="margin-top:6px">
+            ${[...brandCounts.entries()].sort((a, b) => b[1] - a[1]).map(([label, qty]) => `<span class="badge">${qty}× ${escapeHtml(label)}</span>`).join("") || `<span class="badge">Nenhuma bateria cadastrada</span>`}
+          </div>
+        </div>
+        <span class="badge">${filtered.length} de ${list.length} baterias</span>
+      </div>
+      <div class="toolbar">
+        <label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar frente, vivência, marca, capacidade ou status..."></label>
+        <div class="axiagro-filters">
+          ${[["Todas", list.length], ["Iluminação", ilumCount], ["AXIAGRO", axiCount]].map(([app, cnt]) => `<button class="filter-chip ${state.axiagroBatteryApp === app ? "active" : ""}" data-battery-app="${escapeHtml(app)}">${app === "Todas" ? "Todas aplicações" : app} (${cnt})</button>`).join("")}
+        </div>
+        <div class="spacer"></div>
+        <div class="axiagro-filters">
+          ${["Todas", "Almoxarifado Agrícola", "Instalada na Vivência", "Em manutenção", "Danificada"].map(st => `<button class="filter-chip ${state.axiagroBatteryStatus === st ? "active" : ""}" data-battery-status="${escapeHtml(st)}">${st === "Todas" ? "Todas situações" : st === "Almoxarifado Agrícola" ? "Almoxarifado" : st === "Instalada na Vivência" ? "Instaladas" : st}</button>`).join("")}
+        </div>
+      </div>
+      ${sortedFronts.length > 1 ? `<div class="plan-type-filters"><div class="axiagro-filters">
+        <button class="filter-chip ${activeFront === "Todas" ? "active" : ""}" data-battery-front="Todas">Todas as vivências (${list.length})</button>
+        ${sortedFronts.map(fk => `<button class="filter-chip ${activeFront === fk ? "active" : ""}" data-battery-front="${escapeHtml(fk)}">${escapeHtml(fk)} (${frontCounts.get(fk)})</button>`).join("")}
+      </div></div>` : ""}
+      ${groups.length ? groups.map(group => {
+        const ilumItems = group.items.filter(b => slug(b.application).includes("ilumin")).sort((a, b) => (Number(a.number) || 99) - (Number(b.number) || 99));
+        const axiItems = group.items.filter(b => !slug(b.application).includes("ilumin")).sort((a, b) => (Number(a.number) || 99) - (Number(b.number) || 99));
+        const inAlmox = group.items.filter(b => slug(b.status).includes("almox") || slug(b.status) === "disponivel").length;
+        const subsections = [
+          { title: `${group.front.toUpperCase()}${group.vivencia ? ` – VIVÊNCIA ${group.vivencia}` : ""} · ILUMINAÇÃO`, app: "Iluminação", items: ilumItems },
+          { title: `${group.front.toUpperCase()} · AXIAGRO`, app: "AXIAGRO", items: axiItems }
+        ].filter(s => s.items.length);
+        return `<div class="plan-group-block">
+          <div class="plan-group-head">
+            <div class="plan-group-head-left">
+              <span class="plan-op-badge plantio">${escapeHtml(group.front)}</span>
+              <strong>${group.vivencia ? `Vivência ${escapeHtml(group.vivencia)}` : "Sem vivência vinculada"}</strong>
+              <span class="badge">${group.items.length} bateria${group.items.length === 1 ? "" : "s"} (${ilumItems.length} Ilum. · ${axiItems.length} AXIAGRO)</span>
+              <span class="badge ${inAlmox === group.items.length ? "progress" : "done"}">${inAlmox} no Almox. · ${group.items.length - inAlmox} em campo/outros</span>
+            </div>
+            <div class="radio-inline-actions">
+              <button type="button" class="stock-quick-btn" data-battery-new-group="${escapeHtml(group.front)}|${escapeHtml(group.vivencia)}">＋ Bateria</button>
+              <button type="button" class="stock-quick-btn ${inAlmox ? "primary" : ""}" data-battery-group-status="${escapeHtml(group.front)}|${escapeHtml(group.vivencia)}|${inAlmox ? "Instalada na Vivência" : "Almoxarifado Agrícola"}">${inAlmox ? "⚡ Instalar todas na Vivência" : "📦 Guardar todas no Almox."}</button>
+            </div>
+          </div>
+          ${subsections.map(sub => `
+            <div class="battery-subhead"><span>${escapeHtml(sub.title)}</span><small>${sub.items.length} bateria${sub.items.length === 1 ? "" : "s"}</small></div>
+            <div class="table-wrap"><table><thead><tr><th style="width:52px">Nº</th><th>Marca / Modelo</th><th>Capacidade</th><th>Tensão</th><th>CCA / Corrente</th><th>Reserva / RC</th><th>Tipo</th><th>Peso</th><th>Situação</th><th>Ações</th></tr></thead><tbody>
+              ${sub.items.map((bat, idx) => {
+                const isAlmox = slug(bat.status).includes("almox") || slug(bat.status) === "disponivel";
+                return `<tr>
+                  <td><strong>${bat.number || (idx + 1)}</strong></td>
+                  <td><strong>${escapeHtml(bat.brand || "—")}</strong>${bat.notes ? `<small class="table-subline">${escapeHtml(bat.notes)}</small>` : ""}</td>
+                  <td>${escapeHtml(bat.capacity || "—")}</td>
+                  <td>${escapeHtml(bat.voltage || "12V")}</td>
+                  <td>${escapeHtml(bat.cca || "—")}</td>
+                  <td>${escapeHtml(bat.reserve || "—")}</td>
+                  <td>${escapeHtml(bat.type || "Estacionária")}</td>
+                  <td>${escapeHtml(bat.weight || "—")}</td>
+                  <td>${statusBadge(bat.status)}</td>
+                  <td><div class="radio-inline-actions">
+                    <button type="button" class="stock-quick-btn ${isAlmox ? "primary" : ""}" data-battery-toggle="${escapeHtml(bat.id)}" title="${isAlmox ? "Marcar como instalada na Vivência" : "Devolver para o Almoxarifado Agrícola"}">${isAlmox ? "⚡ Instalar" : "📦 Almox."}</button>
+                    <button type="button" class="row-action" data-battery-edit="${escapeHtml(bat.id)}" title="Editar bateria">✎</button>
+                    <button type="button" class="row-action remove-member" data-battery-delete="${escapeHtml(bat.id)}" title="Excluir bateria">×</button>
+                  </div></td>
+                </tr>`;
+              }).join("")}
+            </tbody></table></div>
+          `).join("")}
+        </div>`;
+      }).join("") : `<div class="empty-state"><strong>Nenhuma bateria encontrada neste filtro</strong>Altere a busca ou os filtros acima, ou clique em <b>＋ Cadastrar bateria</b>.</div>`}
+    </section>
+    <div class="battery-auth-banner">
+      <strong>Regra de retirada no Almoxarifado Agrícola (Termo Oficial)</strong>
+      Retirada autorizada somente para <b>Gutemberg Gomes Do Nascimento (Matrícula: 622671)</b> e <b>Marcos Vinicius Evaristo Santos (Matrícula: 624025)</b>, mediante solicitação e confirmação prévia via e-mail: <b>axiagro.cambui@usinacambui.com.br</b>.
+    </div>
+  </div>`;
+}
+
 function renderAxiagro() {
+  ensureAxiagroBatteryStock();
   const controls = state.data.modules.axiagroControle || [];
   const stock = state.data.modules.axiagroEstoque || [];
   const duplicateValues = field => { const counts=new Map(); controls.forEach(row=>{const value=slug(row[field]);if(value)counts.set(value,(counts.get(value)||0)+1)});return new Set([...counts].filter(([,count])=>count>1).map(([value])=>value)); };
@@ -1653,6 +1885,11 @@ function renderAxiagro() {
   const installedByStock=new Map();
   installations.forEach(installation=>{(installation.items||[]).forEach(entry=>installedByStock.set(entry.stockId,(installedByStock.get(entry.stockId)||0)+Number(entry.quantity||0)));});
   const damagedByStock=axiagroDamagedMap(installations,stock);
+  [AXIAGRO_BATTERY_STOCK_150_ID, AXIAGRO_BATTERY_STOCK_400_ID].forEach(batStockId => {
+    const bStats = axiagroBatteryStatsForStock(batStockId);
+    installedByStock.set(batStockId, (installedByStock.get(batStockId) || 0) + bStats.installed);
+    if (bStats.damaged) damagedByStock.set(batStockId, (damagedByStock.get(batStockId) || 0) + bStats.damaged);
+  });
   const knownStock = stock.filter(row => Number.isFinite(Number(row.quantidade)));
   const totalStock = knownStock.reduce((sum,row) => sum + Number(row.quantidade), 0);
   const lowStock = knownStock.filter(row => Number(row.quantidade) <= 2).length;
@@ -1672,26 +1909,28 @@ function renderAxiagro() {
   const isControl = state.axiagroTab === "controle";
   const isInstallation = state.axiagroTab === "instalacoes";
   const isPlanning = state.axiagroTab === "planejamento";
+  const isBatteries = state.axiagroTab === "baterias";
   const isPurchaseOrders = state.axiagroTab === "pedidos";
-  const selectedPhoneStock = !isInstallation && !isPlanning && !isPurchaseOrders && !isControl && state.axiagroPhoneStockId ? stock.find(item => item.id === state.axiagroPhoneStockId) : null;
+  const selectedPhoneStock = !isInstallation && !isPlanning && !isBatteries && !isPurchaseOrders && !isControl && state.axiagroPhoneStockId ? stock.find(item => item.id === state.axiagroPhoneStockId) : null;
   const rows = isControl ? controlRows : stockRows;
   const columns = isControl ? controlColumns : stockColumns;
   const module = isControl ? "axiagroControle" : "axiagroEstoque";
   const installedTotal=installations.reduce((sum,item)=>sum+(item.items||[]).reduce((total,entry)=>total+Number(entry.quantity),0),0); const damagedTotal=[...damagedByStock.values()].reduce((sum,value)=>sum+value,0);
   const planList = stored(AXIAGRO_PLANNING_KEY, []);
   const planToBuy = computeAxiagroPlanDemand(stock, "Todas").reduce((s, r) => s + r.toBuy, 0);
-  return `${pageHeading("Gestão AXIAGRO", "Controle os componentes instalados por frota, planeje instalações (Plantio, Soja, Safra e Nonino) e acompanhe compras e estoque.")}
+  const batStatsAll = axiagroBatteryStatsForStock();
+  return `${pageHeading("Gestão AXIAGRO", "Controle os componentes instalados por frota, baterias das áreas de vivência, planejamento (Plantio, Soja, Safra e Nonino) e compras.")}
     <div class="metrics axiagro-metrics">
       <article class="metric"><span class="label">Frotas com AXIAGRO</span><strong>${installations.length}</strong><small>equipamentos cadastrados nas instalações</small></article>
       <article class="metric"><span class="label">Componentes instalados</span><strong>${installedTotal}</strong><small>celulares, cabos e acessórios em uso</small></article>
-      <article class="metric"><span class="label">Itens disponíveis</span><strong>${totalStock}</strong><small>${stock.length} tipos no catálogo</small></article>
+      <article class="metric"><span class="label">Itens disponíveis</span><strong>${totalStock}</strong><small>${stock.length} tipos no catálogo · ${batStatsAll.warehouse} baterias no almox.</small></article>
       <article class="metric danger"><span class="label">Danificados / pedir</span><strong>${damagedTotal}</strong><small>${planToBuy ? `${planToBuy} un. faltando no planejamento` : `${lowStock} tipos com estoque baixo`}</small></article>
     </div>
     <section class="panel axiagro-panel">
-      <div class="subnav axiagro-subnav-4"><button class="${isInstallation ? "active" : ""}" data-axiagro-tab="instalacoes"><span>⌘</span><div><strong>Instalações por equipamento</strong><small>${installations.length} frotas</small></div></button><button class="${state.axiagroTab==="estoque" ? "active" : ""}" data-axiagro-tab="estoque"><span>▦</span><div><strong>Estoque AXIAGRO</strong><small>${stock.length} tipos de componente</small></div></button><button class="${isPlanning ? "active" : ""}" data-axiagro-tab="planejamento"><span>◷</span><div><strong>Planejamento</strong><small>${planList.length} equip. · ${planToBuy ? `${planToBuy} p/ pedir` : "estoque OK"}</small></div></button><button class="${isPurchaseOrders ? "active" : ""}" data-axiagro-tab="pedidos"><span>▤</span><div><strong>Pedidos de compra</strong><small>${stored(AXIAGRO_PURCHASE_ORDERS_KEY,[]).filter(order=>!['Recebido','Cancelado'].includes(order.status)).length} em aberto</small></div></button></div>
-      ${isInstallation?renderAxiagroInstallations(stock):isPlanning?renderAxiagroPlanning(stock):isPurchaseOrders?renderAxiagroPurchaseOrders(stock):selectedPhoneStock?renderAxiagroPhones(selectedPhoneStock):`<div class="toolbar"><label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar equipamento ou modelo..."></label><div class="axiagro-filters">${["Todos","Sem estoque","Estoque baixo","Disponível"].map(value=>`<button class="filter-chip ${state.axiagroFilter===value?'active':''}" data-axiagro-filter="${value}">${value}</button>`).join('')}</div><div class="spacer"></div><button class="secondary-button" data-term-new="axiagro">🖨 Termo de entrega</button><button class="primary-button" data-axiagro-new="${module}">＋ Adicionar item</button></div>
+      <div class="subnav axiagro-subnav-5"><button class="${isInstallation ? "active" : ""}" data-axiagro-tab="instalacoes"><span>⌘</span><div><strong>Instalações</strong><small>${installations.length} frotas</small></div></button><button class="${state.axiagroTab==="estoque" ? "active" : ""}" data-axiagro-tab="estoque"><span>▦</span><div><strong>Estoque AXIAGRO</strong><small>${stock.length} tipos de componente</small></div></button><button class="${isBatteries ? "active" : ""}" data-axiagro-tab="baterias"><span>🔋</span><div><strong>Baterias · Vivências</strong><small>${batStatsAll.total} baterias · ${batStatsAll.warehouse} almox.</small></div></button><button class="${isPlanning ? "active" : ""}" data-axiagro-tab="planejamento"><span>◷</span><div><strong>Planejamento</strong><small>${planList.length} equip. · ${planToBuy ? `${planToBuy} p/ pedir` : "estoque OK"}</small></div></button><button class="${isPurchaseOrders ? "active" : ""}" data-axiagro-tab="pedidos"><span>▤</span><div><strong>Pedidos de compra</strong><small>${stored(AXIAGRO_PURCHASE_ORDERS_KEY,[]).filter(order=>!['Recebido','Cancelado'].includes(order.status)).length} em aberto</small></div></button></div>
+      ${isInstallation?renderAxiagroInstallations(stock):isBatteries?renderAxiagroBatteries():isPlanning?renderAxiagroPlanning(stock):isPurchaseOrders?renderAxiagroPurchaseOrders(stock):selectedPhoneStock?renderAxiagroPhones(selectedPhoneStock):`<div class="toolbar"><label class="field-inline"><span>⌕</span><input data-local-search type="search" value="${escapeHtml(state.query)}" placeholder="Buscar equipamento ou modelo..."></label><div class="axiagro-filters">${["Todos","Sem estoque","Estoque baixo","Disponível"].map(value=>`<button class="filter-chip ${state.axiagroFilter===value?'active':''}" data-axiagro-filter="${value}">${value}</button>`).join('')}</div><div class="spacer"></div><button class="secondary-button" data-term-new="axiagro">🖨 Termo de entrega</button><button class="primary-button" data-axiagro-new="${module}">＋ Adicionar item</button></div>
       <div class="table-wrap"><table><thead><tr><th>Equipamento</th><th>Modelo</th><th>Disponível</th><th>Instalado</th><th>Danificado</th><th>Ação</th><th></th></tr></thead><tbody>
-        ${rows.length ? rows.map(row => {const available=Number(row.quantidade)||0;const installed=installedByStock.get(row.id)||0;const damaged=damagedByStock.get(row.id)||0;const isPhone=isAxiagroPhone(row);const phoneStats=isPhone?axiagroPhoneStatsForStock(row.id):null;const rowAttr=isPhone?`class="phone-stock-row" data-axiagro-phone-open="${escapeHtml(row.id)}"`:`data-open="${module}|${row.id}"`;return `<tr ${rowAttr}><td><strong>${escapeHtml(row.equipamento)}</strong>${isPhone?`<small class="table-subline">📱 ${phoneStats.total} MAC${phoneStats.total===1?'':'s'} cadastrado${phoneStats.total===1?'':'s'}${phoneStats.broken?` · ${phoneStats.broken} quebrado${phoneStats.broken===1?'':'s'}`:''} · clique para gerenciar</small>`:''}</td><td>${escapeHtml(row.modelo||'—')}</td><td>${badge(available>0?`${available} disponível`:'Sem estoque')}</td><td><span class="badge">${installed} instalado${installed===1?'':'s'}</span></td><td>${damaged?`<span class="badge danger">${damaged} danificado${damaged===1?'':'s'}</span>`:'<span class="badge done">0</span>'}</td><td><div class="radio-inline-actions">${isPhone?`<button class="stock-quick-btn primary" data-axiagro-phone-open="${escapeHtml(row.id)}">📱 MACs (${phoneStats.total})</button>${phoneStats.broken?`<button class="stock-quick-btn danger" data-axiagro-phone-open-broken="${escapeHtml(row.id)}">Quebrados (${phoneStats.broken})</button>`:''}`:''}${damaged||available<=2?`<button class="purchase-order" data-purchase-new="${row.id}">＋ Registrar pedido</button>`:(!isPhone?'<span class="badge done">Regular</span>':'')}</div></td><td><button class="row-action" data-edit="${module}|${row.id}" aria-label="Editar">•••</button></td></tr>`}).join("") : `<tr><td colspan="7"><div class="empty-state"><strong>Nenhum registro encontrado</strong>Ajuste sua busca ou o filtro.</div></td></tr>`}
+        ${rows.length ? rows.map(row => {const available=Number(row.quantidade)||0;const installed=installedByStock.get(row.id)||0;const damaged=damagedByStock.get(row.id)||0;const isPhone=isAxiagroPhone(row);const phoneStats=isPhone?axiagroPhoneStatsForStock(row.id):null;const isBattery=isAxiagroBatteryStock(row);const batStats=isBattery?axiagroBatteryStatsForStock(row.id):null;const rowAttr=isPhone?`class="phone-stock-row" data-axiagro-phone-open="${escapeHtml(row.id)}"`:isBattery?`class="phone-stock-row" data-axiagro-tab-open="baterias"`:`data-open="${module}|${row.id}"`;return `<tr ${rowAttr}><td><strong>${escapeHtml(row.equipamento)}</strong>${isPhone?`<small class="table-subline">📱 ${phoneStats.total} MAC${phoneStats.total===1?'':'s'} cadastrado${phoneStats.total===1?'':'s'}${phoneStats.broken?` · ${phoneStats.broken} quebrado${phoneStats.broken===1?'':'s'}`:''} · clique para gerenciar</small>`:isBattery?`<small class="table-subline">🔋 ${batStats.total} cadastrada${batStats.total===1?'':'s'} (${batStats.warehouse} no Almoxarifado Agrícola · ${batStats.installed} em vivências) · clique para gerenciar</small>`:''}</td><td>${escapeHtml(row.modelo||'—')}</td><td>${badge(available>0?`${available} disponível`:'Sem estoque')}</td><td><span class="badge">${installed} instalado${installed===1?'':'s'}</span></td><td>${damaged?`<span class="badge danger">${damaged} danificado${damaged===1?'':'s'}</span>`:'<span class="badge done">0</span>'}</td><td><div class="radio-inline-actions">${isPhone?`<button class="stock-quick-btn primary" data-axiagro-phone-open="${escapeHtml(row.id)}">📱 MACs (${phoneStats.total})</button>${phoneStats.broken?`<button class="stock-quick-btn danger" data-axiagro-phone-open-broken="${escapeHtml(row.id)}">Quebrados (${phoneStats.broken})</button>`:''}`:isBattery?`<button class="stock-quick-btn primary" data-axiagro-tab-open="baterias">🔋 Ver baterias (${batStats.total})</button>`:''}${damaged||available<=2?`<button class="purchase-order" data-purchase-new="${row.id}">＋ Registrar pedido</button>`:(!isPhone&&!isBattery?'<span class="badge done">Regular</span>':'')}</div></td><td><button class="row-action" data-edit="${module}|${row.id}" aria-label="Editar">•••</button></td></tr>`}).join("") : `<tr><td colspan="7"><div class="empty-state"><strong>Nenhum registro encontrado</strong>Ajuste sua busca ou o filtro.</div></td></tr>`}
       </tbody></table></div><div class="table-footer"><span>${rows.length} registros exibidos</span><span>${isControl?`${attention} controles exigem revisão`:`${lowStock} itens precisam de reposição`}</span></div>`}
     </section>`;
 }
@@ -1882,6 +2121,7 @@ function rebuildDataFromLocal() {
   );
   applyLocalChanges();
   ensureAxiagroPhoneStock();
+  ensureAxiagroBatteryStock();
 }
 
 function isUserEditing() {
@@ -2994,7 +3234,11 @@ function renderProgressInsights(route){
       labels = { done: "Com rádio (Sim)", progress: "Em andamento", pending: "Pendentes (Não)", unknown: "Sem informação", centerSub: "com rádio", badgeSuffix: "com rádio", summarySuffix: "frotas com rádio instalado" };
     }
   }else if(route==="axiagro"){
-    if(state.axiagroTab==="planejamento"){
+    if(state.axiagroTab==="baterias"){
+      rows=stored(AXIAGRO_BATTERIES_KEY,[]); title="Situação das baterias estacionárias (Áreas de Vivência)";
+      bucketFor=row=>{const s=slug(row.status); return s.includes("instalad")?"done":(s.includes("almox")||s==="disponivel")?"progress":"pending";};
+      labels = { done: "Instaladas nas Vivências", progress: "No Almoxarifado Agrícola", pending: "Manutenção / danificadas", unknown: "Sem informação", centerSub: "instaladas", badgeSuffix: "instaladas", summarySuffix: "baterias estacionárias instaladas nas vivências" };
+    }else if(state.axiagroTab==="planejamento"){
       rows=stored(AXIAGRO_PLANNING_KEY,[]); title="Andamento do planejamento (Plantio, Soja, Safra e Nonino)";
       bucketFor=row=>row.status==="Instalado"?"done":row.status==="Em instalação"?"progress":"pending";
       labels = { done: "Instalados", progress: "Em instalação", pending: "Planejados (pendentes)", unknown: "Sem informação", centerSub: "instalados", badgeSuffix: "instalados", summarySuffix: "frotas planejadas já instaladas" };
@@ -3112,6 +3356,17 @@ function bindViewEvents() {
   $$('[data-plan-delete]').forEach(button => button.addEventListener("click", () => deleteAxiagroPlan(button.dataset.planDelete)));
   $$('[data-plan-order]').forEach(button => button.addEventListener("click", () => { const [stockId, qty] = button.dataset.planOrder.split("|"); openPurchaseOrderDialog(null, stockId, Number(qty) || 1, `Necessidade calculada no Planejamento AXIAGRO (${state.axiagroPlanOp === "Todas" ? "Plantio, Soja, Safra e Nonino" : state.axiagroPlanOp})`); }));
   $$('[data-plan-print]').forEach(button => button.addEventListener("click", () => openAxiagroPlanReportDialog()));
+  $$('[data-axiagro-tab-open]').forEach(el => el.addEventListener("click", event => { if (event.target.closest("button.purchase-order, button.row-action")) return; event.stopPropagation(); state.axiagroTab = el.dataset.axiagroTabOpen; state.query = ""; render(); }));
+  $$('[data-battery-front]').forEach(button => button.addEventListener("click", () => { state.axiagroBatteryFront = button.dataset.batteryFront; render(); }));
+  $$('[data-battery-app]').forEach(button => button.addEventListener("click", () => { state.axiagroBatteryApp = button.dataset.batteryApp; render(); }));
+  $$('[data-battery-status]').forEach(button => button.addEventListener("click", () => { state.axiagroBatteryStatus = button.dataset.batteryStatus; render(); }));
+  $$('[data-battery-new]').forEach(button => button.addEventListener("click", () => openAxiagroBatteryDialog()));
+  $$('[data-battery-new-group]').forEach(button => button.addEventListener("click", () => { const [front, vivencia] = button.dataset.batteryNewGroup.split("|"); openAxiagroBatteryDialog(null, { front, vivencia }); }));
+  $$('[data-battery-edit]').forEach(button => button.addEventListener("click", () => openAxiagroBatteryDialog(button.dataset.batteryEdit)));
+  $$('[data-battery-toggle]').forEach(button => button.addEventListener("click", () => toggleAxiagroBatteryStatus(button.dataset.batteryToggle)));
+  $$('[data-battery-group-status]').forEach(button => button.addEventListener("click", () => { const [front, vivencia, nextStatus] = button.dataset.batteryGroupStatus.split("|"); setAxiagroBatteryGroupStatus(front, vivencia, nextStatus); }));
+  $$('[data-battery-delete]').forEach(button => button.addEventListener("click", () => deleteAxiagroBattery(button.dataset.batteryDelete)));
+  $$('[data-battery-print-term]').forEach(button => button.addEventListener("click", () => printAxiagroBatteriesTerm()));
   $$('[data-radio-tab]').forEach(button => button.addEventListener("click", () => { state.radioTab = button.dataset.radioTab; state.radioFilter = "Todos"; state.query = ""; state.page = 1; render(); }));
   $$('[data-radio-filter]').forEach(button => button.addEventListener("click", () => { state.radioFilter = button.dataset.radioFilter; state.page = 1; render(); }));
   $$('[data-radio-stock-new]').forEach(button => button.addEventListener("click", () => openRadioStockDialog()));
@@ -3628,6 +3883,7 @@ function renderAxiagroPlanReportPreview() {
 }
 
 function buildAxiagroPlanPrintHtml(opFilterOrOptions = "Todas") {
+  ensureAxiagroBatteryStock();
   const opts = typeof opFilterOrOptions === "string"
     ? { opFilter: opFilterOrOptions, reference: opFilterOrOptions === "Todas" ? "Planejamento Geral AXIAGRO (Plantio, Soja, Safra e Nonino)" : `${opFilterOrOptions} — Levantamento AXIAGRO`, author: "", recipient: "Gerência Agrícola / Operacional", note: "", showScope: true, showBuyList: true, showFullStock: true, showSignatures: true }
     : opFilterOrOptions;
@@ -3641,6 +3897,11 @@ function buildAxiagroPlanPrintHtml(opFilterOrOptions = "Todas") {
   const installedByStock = new Map();
   installations.forEach(inst => (inst.items || []).forEach(e => installedByStock.set(e.stockId, (installedByStock.get(e.stockId) || 0) + (Number(e.quantity) || 0))));
   const damagedByStock = axiagroDamagedMap(installations, stock);
+  [AXIAGRO_BATTERY_STOCK_150_ID, AXIAGRO_BATTERY_STOCK_400_ID].forEach(batStockId => {
+    const bStats = axiagroBatteryStatsForStock(batStockId);
+    installedByStock.set(batStockId, (installedByStock.get(batStockId) || 0) + bStats.installed);
+    if (bStats.damaged) damagedByStock.set(batStockId, (damagedByStock.get(batStockId) || 0) + bStats.damaged);
+  });
 
   const generatedAt = new Date().toLocaleString("pt-BR");
   const generatedDate = new Date().toLocaleDateString("pt-BR");
@@ -3856,6 +4117,8 @@ function buildAxiagroPlanPrintHtml(opFilterOrOptions = "Todas") {
           const dRow = demandById.get(item.id);
           const phoneInfo = isAxiagroPhone(item) ? axiagroPhoneStatsForStock(item.id) : null;
           const phoneSub = phoneInfo && phoneInfo.total ? `<span class="sub">MACs cadastrados: ${phoneInfo.available} disp. · ${phoneInfo.installed} instalados · ${phoneInfo.broken} quebrados</span>` : "";
+          const batInfo = isAxiagroBatteryStock(item) ? axiagroBatteryStatsForStock(item.id) : null;
+          const batSub = batInfo && batInfo.total ? `<span class="sub">Áreas de Vivência: ${batInfo.warehouse} no Almoxarifado Agrícola · ${batInfo.installed} instaladas${batInfo.damaged ? ` · ${batInfo.damaged} danificadas` : ""}</span>` : "";
           let stCls = "muted";
           let stLabel = avail > 0 ? "Em estoque" : "Zerado";
           if (dRow) {
@@ -3866,7 +4129,7 @@ function buildAxiagroPlanPrintHtml(opFilterOrOptions = "Todas") {
             stCls = "ok";
           }
           return `<tr>
-            <td><strong>${escapeHtml(item.equipamento)}</strong>${phoneSub}</td>
+            <td><strong>${escapeHtml(item.equipamento)}</strong>${phoneSub}${batSub}</td>
             <td>${escapeHtml(item.modelo || "—")}</td>
             <td class="num"><strong>${avail}</strong></td>
             <td class="num">${inst || "—"}</td>
@@ -3926,6 +4189,284 @@ function exportAxiagroPlanReportCsv() {
     ...demand.map(r => [r.stock.equipamento, r.stock.modelo || "", r.byOp.Plantio, r.byOp.Soja, r.byOp.Safra, r.byOp.Nonino, r.totalPlanned, r.available, r.inOpenOrders, r.toBuy].map(csvValue).join(";"))
   ].join("\r\n");
   download(new Blob([csv], { type: "text/csv;charset=utf-8" }), `relatorio-gerencia-axiagro-${slug(opts.opFilter)}-${new Date().toISOString().slice(0, 10)}.csv`);
+}
+
+function nextAxiagroBatteryNumber(list, front, vivencia, application) {
+  const maxNum = list
+    .filter(b => slug(b.front) === slug(front) && slug(b.vivencia) === slug(vivencia) && slug(b.application) === slug(application))
+    .reduce((max, b) => Math.max(max, Number(b.number) || 0), 0);
+  return maxNum + 1;
+}
+
+function openAxiagroBatteryDialog(batteryId = null, preset = null) {
+  const list = stored(AXIAGRO_BATTERIES_KEY, []);
+  const bat = batteryId ? list.find(b => b.id === batteryId) : null;
+  if (batteryId && !bat) return;
+  const form = $("#axiagroBatteryForm");
+  form.reset();
+  form.dataset.batteryId = batteryId || "";
+  $("#axiagroBatteryFront").value = bat?.front || preset?.front || "Frente 4001";
+  $("#axiagroBatteryVivencia").value = bat?.vivencia || preset?.vivencia || "";
+  $("#axiagroBatteryApp").value = bat?.application || preset?.application || "Iluminação";
+  $("#axiagroBatteryStatus").value = bat?.status || "Almoxarifado Agrícola";
+  $("#axiagroBatteryBrand").value = bat?.brand || "";
+  $("#axiagroBatteryCapacity").value = bat?.capacity || "20h / 150Ah";
+  $("#axiagroBatteryVoltage").value = bat?.voltage || "12V";
+  $("#axiagroBatteryCca").value = bat?.cca || "";
+  $("#axiagroBatteryReserve").value = bat?.reserve || "";
+  $("#axiagroBatteryWeight").value = bat?.weight || "";
+  $("#axiagroBatteryType").value = bat?.type || "Estacionária";
+  $("#axiagroBatteryQty").value = "1";
+  $("#axiagroBatteryNotes").value = bat?.notes || "";
+  $("#axiagroBatteryQtyField")?.classList.toggle("hidden", Boolean(batteryId));
+  $("#axiagroBatteryDialogTitle").textContent = batteryId ? `Editar bateria · ${bat.front} (Vivência ${bat.vivencia || "—"})` : "Cadastrar bateria estacionária";
+  $("#saveAxiagroBatteryButton").textContent = batteryId ? "Salvar alterações" : "Salvar bateria";
+  $("#deleteAxiagroBatteryButton")?.classList.toggle("hidden", !batteryId);
+  $("#axiagroBatteryDialog").showModal();
+}
+
+function saveAxiagroBattery(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const batteryId = form.dataset.batteryId || "";
+  const raw = Object.fromEntries(new FormData(form).entries());
+  const front = String(raw.front || "").trim();
+  const vivencia = String(raw.vivencia || "").trim();
+  const brand = String(raw.brand || "").trim();
+  if (!front || !brand) return toast("Informe a Frente e a Marca / Modelo da bateria.");
+  const application = raw.application || "Iluminação";
+  const status = raw.status || "Almoxarifado Agrícola";
+  const capacity = String(raw.capacity || "").trim() || "150Ah";
+  const voltage = String(raw.voltage || "").trim() || "12V";
+  const cca = String(raw.cca || "").trim() || "-";
+  const reserve = String(raw.reserve || "").trim() || "-";
+  const weight = String(raw.weight || "").trim() || "-";
+  const type = String(raw.type || "").trim() || "Estacionária";
+  const notes = String(raw.notes || "").trim();
+  const now = new Date().toISOString();
+  const list = stored(AXIAGRO_BATTERIES_KEY, []);
+
+  if (batteryId) {
+    const existing = list.find(b => b.id === batteryId);
+    if (!existing) return toast("Bateria não encontrada.");
+    Object.assign(existing, { front, vivencia, application, status, brand, capacity, voltage, cca, reserve, weight, type, notes, updatedAt: now });
+    save(AXIAGRO_BATTERIES_KEY, list);
+    syncAxiagroBatteryStockQuantities();
+    audit("Edição", "axiagroEstoque", { id: existing.id, equipamento: `${brand} (${front})` }, `Bateria ${brand} · ${front} Vivência ${vivencia} (${application}) → ${status}`);
+    $("#axiagroBatteryDialog").close();
+    toast("Bateria atualizada com sucesso.");
+    render();
+    return;
+  }
+
+  const qty = Math.max(1, Math.min(50, Math.floor(Number(raw.quantity) || 1)));
+  const startNum = nextAxiagroBatteryNumber(list, front, vivencia, application);
+  for (let i = 0; i < qty; i++) {
+    list.push({
+      id: `axi-bat-${crypto.randomUUID()}`,
+      front,
+      vivencia,
+      application,
+      number: startNum + i,
+      brand,
+      capacity,
+      voltage,
+      cca,
+      reserve,
+      type,
+      weight,
+      status,
+      notes,
+      createdAt: now,
+      updatedAt: now
+    });
+  }
+  save(AXIAGRO_BATTERIES_KEY, list);
+  syncAxiagroBatteryStockQuantities();
+  audit("Inclusão", "axiagroEstoque", { id: `axi-bat-add-${Date.now()}`, equipamento: `${qty}× ${brand}` }, `${qty} bateria(s) ${brand} cadastrada(s) em ${front} · Vivência ${vivencia} (${application})`);
+  $("#axiagroBatteryDialog").close();
+  toast(`${qty} bateria(s) ${brand} cadastrada(s) em ${front} · Vivência ${vivencia}.`);
+  render();
+}
+
+function toggleAxiagroBatteryStatus(batteryId) {
+  const list = stored(AXIAGRO_BATTERIES_KEY, []);
+  const bat = list.find(b => b.id === batteryId);
+  if (!bat) return;
+  const prev = bat.status || "Almoxarifado Agrícola";
+  const isAlmox = slug(prev).includes("almox") || slug(prev) === "disponivel";
+  bat.status = isAlmox ? "Instalada na Vivência" : "Almoxarifado Agrícola";
+  bat.updatedAt = new Date().toISOString();
+  save(AXIAGRO_BATTERIES_KEY, list);
+  syncAxiagroBatteryStockQuantities();
+  audit("Edição", "axiagroEstoque", { id: bat.id, equipamento: `${bat.brand} #${bat.number || 1}` }, `Bateria ${bat.front} Vivência ${bat.vivencia} (${bat.application}): ${prev} → ${bat.status}`, [{ field: "status", before: prev, after: bat.status }]);
+  toast(`${bat.brand} #${bat.number || 1} (${bat.front} · Vivência ${bat.vivencia}) → ${bat.status}.`);
+  render();
+}
+
+function setAxiagroBatteryGroupStatus(front, vivencia, nextStatus) {
+  const list = stored(AXIAGRO_BATTERIES_KEY, []);
+  const now = new Date().toISOString();
+  let updated = 0;
+  list.forEach(b => {
+    if (b.front === front && String(b.vivencia || "") === String(vivencia || "") && b.status !== nextStatus) {
+      b.status = nextStatus;
+      b.updatedAt = now;
+      updated++;
+    }
+  });
+  if (!updated) return toast("Todas as baterias desta vivência já estão nesta situação.");
+  save(AXIAGRO_BATTERIES_KEY, list);
+  syncAxiagroBatteryStockQuantities();
+  audit("Edição", "axiagroEstoque", { id: `axi-bat-grp-${Date.now()}`, equipamento: `${front} Vivência ${vivencia}` }, `${updated} bateria(s) de ${front} · Vivência ${vivencia} atualizadas para ${nextStatus}`);
+  toast(`${updated} bateria(s) de ${front} · Vivência ${vivencia} marcada(s) como "${nextStatus}".`);
+  render();
+}
+
+function deleteAxiagroBattery(batteryId) {
+  if (!batteryId) return;
+  const list = stored(AXIAGRO_BATTERIES_KEY, []);
+  const target = list.find(b => b.id === batteryId);
+  if (!target) return;
+  if (!confirm(`Excluir a bateria ${target.brand} #${target.number || 1} (${target.front} · Vivência ${target.vivencia})?`)) return;
+  const deleted = stored(DELETED_AXIAGRO_BATTERIES_KEY, []);
+  if (!deleted.includes(batteryId)) deleted.push(batteryId);
+  save(DELETED_AXIAGRO_BATTERIES_KEY, deleted);
+  save(AXIAGRO_BATTERIES_KEY, list.filter(b => b.id !== batteryId));
+  syncAxiagroBatteryStockQuantities();
+  audit("Exclusão", "axiagroEstoque", { id: batteryId, equipamento: `${target.brand} (${target.front})` }, `Bateria ${target.brand} #${target.number || 1} removida de ${target.front} · Vivência ${target.vivencia}`);
+  if ($("#axiagroBatteryDialog")?.open) $("#axiagroBatteryDialog").close();
+  toast(`Bateria ${target.brand} excluída.`);
+  render();
+}
+
+function buildAxiagroBatteriesTermHtml(frontFilter = "Todas") {
+  const all = stored(AXIAGRO_BATTERIES_KEY, []);
+  const frontKeyFor = b => `${b.front || "Sem frente"}${b.vivencia ? ` · Vivência ${b.vivencia}` : ""}`;
+  const list = frontFilter === "Todas" ? all : all.filter(b => frontKeyFor(b) === frontFilter);
+  const groupMap = new Map();
+  list.forEach(b => {
+    const key = frontKeyFor(b);
+    if (!groupMap.has(key)) groupMap.set(key, { key, front: b.front || "Sem frente", vivencia: b.vivencia || "", items: [] });
+    groupMap.get(key).items.push(b);
+  });
+  const groups = [...groupMap.values()].sort((a, b) => a.key.localeCompare(b.key, "pt-BR", { numeric: true }));
+  const today = new Date().toLocaleDateString("pt-BR");
+  const ilumTotal = list.filter(b => slug(b.application).includes("ilumin")).length;
+  const axiTotal = list.length - ilumTotal;
+
+  const sectionsHtml = groups.map(group => {
+    const ilum = group.items.filter(b => slug(b.application).includes("ilumin")).sort((a, b) => (Number(a.number) || 99) - (Number(b.number) || 99));
+    const axi = group.items.filter(b => !slug(b.application).includes("ilumin")).sort((a, b) => (Number(a.number) || 99) - (Number(b.number) || 99));
+    const renderBlock = (heading, rows) => rows.length ? `
+      <div class="block">
+        <div class="block-title">${escapeHtml(heading)}</div>
+        <table>
+          <thead><tr><th class="num" style="width:32px">Nº</th><th>Marca / Modelo</th><th>Capacidade</th><th class="num" style="width:46px">Tensão</th><th class="num" style="width:66px">CCA / Corr.</th><th class="num" style="width:66px">Reserva / RC</th><th class="num" style="width:76px">Tipo</th><th class="num" style="width:54px">Peso</th></tr></thead>
+          <tbody>
+            ${rows.map((b, idx) => `<tr>
+              <td class="num"><strong>${b.number || (idx + 1)}</strong></td>
+              <td><strong>${escapeHtml(b.brand || "—")}</strong></td>
+              <td>${escapeHtml(b.capacity || "—")}</td>
+              <td class="num">${escapeHtml(b.voltage || "12V")}</td>
+              <td class="num">${escapeHtml(b.cca || "-")}</td>
+              <td class="num">${escapeHtml(b.reserve || "-")}</td>
+              <td class="num">${escapeHtml(b.type || "Estacionária")}</td>
+              <td class="num">${escapeHtml(b.weight || "-")}</td>
+            </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>` : "";
+    return `${renderBlock(`${group.front.toUpperCase()}${group.vivencia ? ` – VIVÊNCIA ${group.vivencia}` : ""} - ILUMINAÇÃO`, ilum)}${renderBlock(`${group.front.toUpperCase()} – AXIAGRO`, axi)}`;
+  }).join("");
+
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Termo de Entrega das Baterias Estacionárias · Usina Cambuí</title><style>
+    @page { size: A4 portrait; margin: 10mm 12mm; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #16231f; font-size: 9.4px; line-height: 1.35; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .head { text-align: center; border-bottom: 2px solid #1e564a; padding-bottom: 6px; margin-bottom: 8px; }
+    .head .unit { font-size: 13px; font-weight: 800; letter-spacing: .06em; color: #153c34; }
+    .head h1 { margin: 2px 0 0; font-size: 12.5px; color: #16231f; text-transform: uppercase; }
+    .meta { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; border: 1px solid #cbd5d1; border-radius: 5px; padding: 6px 8px; background: #f6faf8; margin-bottom: 8px; font-size: 9.2px; }
+    .meta div strong { color: #153c34; }
+    .block { margin-bottom: 7px; break-inside: avoid; }
+    .block-title { background: #1e564a; color: #fff; font-weight: 800; font-size: 9px; padding: 4px 7px; letter-spacing: .03em; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #cbd5d1; padding: 3.5px 5.5px; text-align: left; }
+    th { background: #e8f1ee; color: #153c34; font-size: 8.2px; text-transform: uppercase; }
+    td.num, th.num { text-align: center; }
+    tbody tr:nth-child(even) { background: #f9fbfa; }
+    .summary-bar { text-align: right; font-size: 9.2px; font-weight: 700; color: #153c34; margin: 4px 0 8px; }
+    .decl { border: 1px solid #cbd5d1; border-radius: 5px; padding: 7px 9px; margin-bottom: 10px; background: #fcfdfd; break-inside: avoid; }
+    .decl h2, .obs h2 { margin: 0 0 3px; font-size: 9.2px; text-transform: uppercase; color: #153c34; }
+    .decl p, .obs p { margin: 0; text-align: justify; }
+    .sigs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 14px 0 10px; break-inside: avoid; }
+    .sig-box { border: 1px solid #cbd5d1; border-radius: 5px; padding: 8px 10px; }
+    .sig-field { border-bottom: 1px solid #4d5f59; margin-top: 16px; padding-bottom: 2px; font-size: 8.8px; color: #364741; }
+    .obs { border: 1.5px solid #1e564a; border-radius: 5px; padding: 7px 9px; background: #f4f9f7; break-inside: avoid; }
+    .obs ul { margin: 4px 0; padding-left: 16px; font-weight: 700; }
+  </style></head><body>
+    <div class="head">
+      <div class="unit">USINA CAMBUÍ</div>
+      <h1>Termo de Entrega das Baterias Estacionárias</h1>
+    </div>
+    <div class="meta">
+      <div><strong>Setor:</strong> Agrícola</div>
+      <div><strong>Departamento:</strong> CCT</div>
+      <div><strong>Local:</strong> Almoxarifado Agrícola</div>
+      <div><strong>Data:</strong> ${escapeHtml(today)}</div>
+    </div>
+    ${sectionsHtml}
+    <div class="summary-bar">TOTAL GERAL: ${list.length} bateria(s) estacionária(s) (${ilumTotal} Iluminação · ${axiTotal} AXIAGRO)</div>
+    <div class="decl">
+      <h2>Declaração</h2>
+      <p>Declaro, para os devidos fins, que as baterias estacionárias descritas neste termo estão sendo entregues ao Almoxarifado Agrícola da Usina Cambuí, em perfeito estado de conservação, limpas e em conformidade com as especificações técnicas informadas, sendo conferidas e aceitas conforme as quantidades e descrições acima.</p>
+    </div>
+    <div class="sigs">
+      <div class="sig-box">
+        <div class="sig-field"><strong>Recebido por (Almoxarifado):</strong></div>
+        <div class="sig-field"><strong>Cargo:</strong></div>
+        <div class="sig-field"><strong>Data:</strong> ____/____/________</div>
+      </div>
+      <div class="sig-box">
+        <div class="sig-field"><strong>Entregue por:</strong></div>
+        <div class="sig-field"><strong>Cargo:</strong></div>
+        <div class="sig-field"><strong>Data:</strong> ____/____/________</div>
+      </div>
+    </div>
+    <div class="obs">
+      <h2>Observação</h2>
+      <p>As baterias mencionadas neste termo somente poderão ser retiradas do Almoxarifado Agrícola pelas pessoas autorizadas abaixo:</p>
+      <ul>
+        <li>Gutemberg Gomes Do Nascimento – Matrícula: 622671</li>
+        <li>Marcos Vinicius Evaristo Santos – Matrícula: 624025</li>
+      </ul>
+      <p>Em caso de necessidade de utilização das baterias citadas acima, deverá ser solicitada autorização via e-mail para as pessoas mencionadas, através do endereço: <strong>axiagro.cambui@usinacambui.com.br</strong>, e aguardar a confirmação de autorização por e-mail antes de realizar a retirada.</p>
+    </div>
+  </body></html>`;
+}
+
+function printAxiagroBatteriesTerm() {
+  const list = stored(AXIAGRO_BATTERIES_KEY, []);
+  if (!list.length) return toast("Nenhuma bateria estacionária cadastrada para gerar o termo.");
+  const html = buildAxiagroBatteriesTermHtml(state.axiagroBatteryFront || "Todas");
+  let frame = $("#printReportFrame");
+  if (!frame) {
+    frame = document.createElement("iframe");
+    frame.id = "printReportFrame";
+    frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;";
+    document.body.appendChild(frame);
+  }
+  const doc = frame.contentDocument || frame.contentWindow?.document;
+  if (doc && frame.contentWindow) {
+    doc.open(); doc.write(html); doc.close();
+    setTimeout(() => { try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch { toast("Não foi possível abrir a janela de impressão."); } }, 180);
+    return;
+  }
+  const popup = window.open("", "_blank");
+  if (!popup) return toast("Libere pop-ups no navegador para imprimir.");
+  popup.document.open(); popup.document.write(html); popup.document.close();
+  setTimeout(() => { popup.focus(); popup.print(); }, 200);
 }
 
 function savePurchaseOrder(event){
@@ -5348,6 +5889,14 @@ function exportCsv(module) {
     const csv="\ufeff"+[columns.map(column=>csvValue(labels[column])).join(";"),...rows.map(row=>columns.map(column=>csvValue(row[column])).join(";"))].join("\r\n");
     download(new Blob([csv],{type:"text/csv;charset=utf-8"}),`pedidos-axiagro-${new Date().toISOString().slice(0,10)}.csv`);return;
   }
+  if (module === "axiagro" && state.axiagroTab === "baterias") {
+    const columns = ["front", "vivencia", "application", "number", "brand", "capacity", "voltage", "cca", "reserve", "type", "weight", "status", "notes"];
+    const labels = { front: "Frente", vivencia: "Vivência", application: "Aplicação", number: "Nº", brand: "Marca / Modelo", capacity: "Capacidade", voltage: "Tensão", cca: "CCA / Corrente", reserve: "Reserva / RC", type: "Tipo", weight: "Peso", status: "Situação", notes: "Observação" };
+    const rows = stored(AXIAGRO_BATTERIES_KEY, []);
+    const csv = "\ufeff" + [columns.map(c => csvValue(labels[c])).join(";"), ...rows.map(r => columns.map(c => csvValue(r[c])).join(";"))].join("\r\n");
+    download(new Blob([csv], { type: "text/csv;charset=utf-8" }), `baterias-vivencias-axiagro-${new Date().toISOString().slice(0, 10)}.csv`);
+    return;
+  }
   if (module === "axiagro" && state.axiagroTab === "planejamento") {
     const demand = computeAxiagroPlanDemand(state.data.modules.axiagroEstoque || [], state.axiagroPlanOp);
     const headers = ["Equipamento", "Modelo", "Plantio", "Soja", "Safra", "Nonino", "Total previsto", "Estoque atual", "Em pedido aberto", "Faltando p/ comprar"];
@@ -5377,7 +5926,7 @@ let pendingBackupImport = null;
 function isPlainObject(value) { return Boolean(value) && typeof value === "object" && !Array.isArray(value); }
 function normalizeBackupPayload(raw) {
   if (!isPlainObject(raw)) return null;
-  const recognized = ["patches", "additions", "deleted", "deletedTeams", "deletedRadioStock", "deletedAxiagroPhones", "deletedAxiagroPlanning", "deletedGpsEquipment", "deletedGpsFleets", "teams", "axiagroInstallations", "installations", "axiagroPurchaseOrders", "purchaseOrders", "axiagroPhones", "axiagroPlanning", "gpsEquipment", "gpsFleets", "gpsInstallations", "radioStock", "radioInstallations", "audit"];
+  const recognized = ["patches", "additions", "deleted", "deletedTeams", "deletedRadioStock", "deletedAxiagroPhones", "deletedAxiagroPlanning", "deletedAxiagroBatteries", "deletedGpsEquipment", "deletedGpsFleets", "teams", "axiagroInstallations", "installations", "axiagroPurchaseOrders", "purchaseOrders", "axiagroPhones", "axiagroPlanning", "axiagroBatteries", "gpsEquipment", "gpsFleets", "gpsInstallations", "radioStock", "radioInstallations", "audit"];
   if (!recognized.some(key => key in raw)) return null;
   const patches = isPlainObject(raw.patches) ? raw.patches : {};
   const additions = {};
@@ -5399,6 +5948,7 @@ function normalizeBackupPayload(raw) {
     deletedRadioStock: asIds(raw.deletedRadioStock),
     deletedAxiagroPhones: asIds(raw.deletedAxiagroPhones),
     deletedAxiagroPlanning: asIds(raw.deletedAxiagroPlanning),
+    deletedAxiagroBatteries: asIds(raw.deletedAxiagroBatteries),
     deletedGpsEquipment: asIds(raw.deletedGpsEquipment),
     deletedGpsFleets: asIds(raw.deletedGpsFleets),
     teams: asObjects(raw.teams),
@@ -5406,6 +5956,7 @@ function normalizeBackupPayload(raw) {
     axiagroPurchaseOrders: asObjects(raw.axiagroPurchaseOrders ?? raw.purchaseOrders),
     axiagroPhones: asObjects(raw.axiagroPhones),
     axiagroPlanning: asObjects(raw.axiagroPlanning),
+    axiagroBatteries: asObjects(raw.axiagroBatteries),
     gpsEquipment: asObjects(raw.gpsEquipment),
     gpsFleets: asObjects(raw.gpsFleets),
     gpsInstallations: asObjects(raw.gpsInstallations),
@@ -5437,7 +5988,7 @@ function mergeBackupById(current = [], incoming = [], deleted = new Set(), stamp
   return [...result.values()];
 }
 function backup() {
-  const payload = { version: 9, generatedAt: new Date().toISOString(), source: state.data.meta, patches: stored(PATCH_KEY, {}), additions: stored(NEW_KEY, {}), deleted: stored(DELETE_KEY, []), deletedTeams: stored(DELETED_TEAMS_KEY, []), deletedRadioStock: stored(DELETED_RADIO_STOCK_KEY, []), deletedAxiagroPhones: stored(DELETED_AXIAGRO_PHONES_KEY, []), deletedAxiagroPlanning: stored(DELETED_AXIAGRO_PLANNING_KEY, []), deletedGpsEquipment: stored(DELETED_GPS_EQUIPMENT_KEY, []), deletedGpsFleets: stored(DELETED_GPS_FLEETS_KEY, []), teams: stored(TEAMS_KEY, []), axiagroInstallations: stored(AXIAGRO_INSTALLATIONS_KEY, []), axiagroPurchaseOrders: stored(AXIAGRO_PURCHASE_ORDERS_KEY, []), axiagroPhones: stored(AXIAGRO_PHONES_KEY, []), axiagroPlanning: stored(AXIAGRO_PLANNING_KEY, []), gpsEquipment: stored(GPS_EQUIPMENT_KEY, []), gpsFleets: stored(GPS_FLEETS_KEY, []), gpsInstallations: stored(GPS_INSTALLATIONS_KEY, []), radioStock: stored(RADIO_STOCK_KEY, []), radioInstallations: stored(RADIO_INSTALLATIONS_KEY, []), audit: stored(AUDIT_KEY, []) };
+  const payload = { version: 10, generatedAt: new Date().toISOString(), source: state.data.meta, patches: stored(PATCH_KEY, {}), additions: stored(NEW_KEY, {}), deleted: stored(DELETE_KEY, []), deletedTeams: stored(DELETED_TEAMS_KEY, []), deletedRadioStock: stored(DELETED_RADIO_STOCK_KEY, []), deletedAxiagroPhones: stored(DELETED_AXIAGRO_PHONES_KEY, []), deletedAxiagroPlanning: stored(DELETED_AXIAGRO_PLANNING_KEY, []), deletedAxiagroBatteries: stored(DELETED_AXIAGRO_BATTERIES_KEY, []), deletedGpsEquipment: stored(DELETED_GPS_EQUIPMENT_KEY, []), deletedGpsFleets: stored(DELETED_GPS_FLEETS_KEY, []), teams: stored(TEAMS_KEY, []), axiagroInstallations: stored(AXIAGRO_INSTALLATIONS_KEY, []), axiagroPurchaseOrders: stored(AXIAGRO_PURCHASE_ORDERS_KEY, []), axiagroPhones: stored(AXIAGRO_PHONES_KEY, []), axiagroPlanning: stored(AXIAGRO_PLANNING_KEY, []), axiagroBatteries: stored(AXIAGRO_BATTERIES_KEY, []), gpsEquipment: stored(GPS_EQUIPMENT_KEY, []), gpsFleets: stored(GPS_FLEETS_KEY, []), gpsInstallations: stored(GPS_INSTALLATIONS_KEY, []), radioStock: stored(RADIO_STOCK_KEY, []), radioInstallations: stored(RADIO_INSTALLATIONS_KEY, []), audit: stored(AUDIT_KEY, []) };
   download(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }), `backup-entressafra-${new Date().toISOString().slice(0, 10)}.json`); toast("Backup dos dados gerado.");
 }
 function openBackupImport() {
@@ -5465,10 +6016,11 @@ async function handleBackupFile(event) {
       ["Instalações AXIAGRO", data.axiagroInstallations.length],
       ["Celulares AXIAGRO (MACs)", data.axiagroPhones.length],
       ["Planejamento AXIAGRO", data.axiagroPlanning.length],
+      ["Baterias Vivências AXIAGRO", data.axiagroBatteries.length],
       ["Pedidos AXIAGRO", data.axiagroPurchaseOrders.length],
       ["Equipamentos / frotas GPS", `${data.gpsEquipment.length} / ${data.gpsFleets.length}`],
       ["Estoque / inst. rádios", `${data.radioStock.length} / ${data.radioInstallations.length}`],
-      ["Exclusões registradas", data.deleted.length + data.deletedTeams.length + data.deletedRadioStock.length + data.deletedAxiagroPhones.length + data.deletedAxiagroPlanning.length + data.deletedGpsEquipment.length + data.deletedGpsFleets.length],
+      ["Exclusões registradas", data.deleted.length + data.deletedTeams.length + data.deletedRadioStock.length + data.deletedAxiagroPhones.length + data.deletedAxiagroPlanning.length + data.deletedAxiagroBatteries.length + data.deletedGpsEquipment.length + data.deletedGpsFleets.length],
       ["Eventos no histórico", data.audit.length]
     ].map(([label, count]) => `<div class="backup-stat"><span>${label}</span><strong>${count}</strong></div>`).join("");
     const mergeRadio = $("#importBackupForm input[name='importMode'][value='merge']");
@@ -5493,13 +6045,14 @@ async function confirmBackupImport(event) {
     const { fileName, data } = pendingBackupImport;
     const now = new Date().toISOString();
     const stampedIncomingPatches = stampImportedPatches(data.patches, now);
-    let nextPatches, nextAdditions, nextDeleted, nextDeletedTeams, nextDeletedRadioStock, nextDeletedAxiagroPhones, nextDeletedAxiagroPlanning, nextDeletedGpsEquipment, nextDeletedGpsFleets, nextTeams, nextInstallations, nextPurchaseOrders, nextAxiagroPhones, nextAxiagroPlanning, nextGps, nextGpsFleets, nextGpsInstallations, nextRadioStock, nextRadioInstallations, nextAudit;
+    let nextPatches, nextAdditions, nextDeleted, nextDeletedTeams, nextDeletedRadioStock, nextDeletedAxiagroPhones, nextDeletedAxiagroPlanning, nextDeletedAxiagroBatteries, nextDeletedGpsEquipment, nextDeletedGpsFleets, nextTeams, nextInstallations, nextPurchaseOrders, nextAxiagroPhones, nextAxiagroPlanning, nextAxiagroBatteries, nextGps, nextGpsFleets, nextGpsInstallations, nextRadioStock, nextRadioInstallations, nextAudit;
     if (mode === "replace") {
       nextDeleted = [...data.deleted];
       nextDeletedTeams = [...data.deletedTeams];
       nextDeletedRadioStock = [...data.deletedRadioStock];
       nextDeletedAxiagroPhones = [...data.deletedAxiagroPhones];
       nextDeletedAxiagroPlanning = [...data.deletedAxiagroPlanning];
+      nextDeletedAxiagroBatteries = [...data.deletedAxiagroBatteries];
       nextDeletedGpsEquipment = [...data.deletedGpsEquipment];
       nextDeletedGpsFleets = [...data.deletedGpsFleets];
       const deletedSet = new Set(nextDeleted);
@@ -5507,6 +6060,7 @@ async function confirmBackupImport(event) {
       const deletedRadioStockSet = new Set(nextDeletedRadioStock);
       const deletedAxiagroPhonesSet = new Set(nextDeletedAxiagroPhones);
       const deletedAxiagroPlanningSet = new Set(nextDeletedAxiagroPlanning);
+      const deletedAxiagroBatteriesSet = new Set(nextDeletedAxiagroBatteries);
       const deletedGpsSet = new Set(nextDeletedGpsEquipment);
       const deletedGpsFleetsSet = new Set(nextDeletedGpsFleets);
       nextPatches = stampedIncomingPatches;
@@ -5516,6 +6070,7 @@ async function confirmBackupImport(event) {
       nextPurchaseOrders = data.axiagroPurchaseOrders.map(item => ({ ...item, updatedAt: now }));
       nextAxiagroPhones = data.axiagroPhones.filter(item => !deletedAxiagroPhonesSet.has(item.id)).map(item => ({ ...item, updatedAt: now }));
       nextAxiagroPlanning = data.axiagroPlanning.filter(item => !deletedAxiagroPlanningSet.has(item.id)).map(item => ({ ...item, updatedAt: now }));
+      nextAxiagroBatteries = data.axiagroBatteries.filter(item => !deletedAxiagroBatteriesSet.has(item.id)).map(item => ({ ...item, updatedAt: now }));
       nextGps = data.gpsEquipment.filter(item => !deletedGpsSet.has(item.id)).map(item => ({ ...item, updatedAt: now }));
       nextGpsFleets = data.gpsFleets.filter(item => !deletedGpsFleetsSet.has(item.id)).map(item => ({ ...item, updatedAt: now }));
       nextGpsInstallations = data.gpsInstallations.map(item => ({ ...item, updatedAt: now }));
@@ -5528,6 +6083,7 @@ async function confirmBackupImport(event) {
       nextDeletedRadioStock = [...new Set([...stored(DELETED_RADIO_STOCK_KEY, []), ...data.deletedRadioStock])];
       nextDeletedAxiagroPhones = [...new Set([...stored(DELETED_AXIAGRO_PHONES_KEY, []), ...data.deletedAxiagroPhones])];
       nextDeletedAxiagroPlanning = [...new Set([...stored(DELETED_AXIAGRO_PLANNING_KEY, []), ...data.deletedAxiagroPlanning])];
+      nextDeletedAxiagroBatteries = [...new Set([...stored(DELETED_AXIAGRO_BATTERIES_KEY, []), ...data.deletedAxiagroBatteries])];
       nextDeletedGpsEquipment = [...new Set([...stored(DELETED_GPS_EQUIPMENT_KEY, []), ...data.deletedGpsEquipment])];
       nextDeletedGpsFleets = [...new Set([...stored(DELETED_GPS_FLEETS_KEY, []), ...data.deletedGpsFleets])];
       const deletedSet = new Set(nextDeleted);
@@ -5535,6 +6091,7 @@ async function confirmBackupImport(event) {
       const deletedRadioStockSet = new Set(nextDeletedRadioStock);
       const deletedAxiagroPhonesSet = new Set(nextDeletedAxiagroPhones);
       const deletedAxiagroPlanningSet = new Set(nextDeletedAxiagroPlanning);
+      const deletedAxiagroBatteriesSet = new Set(nextDeletedAxiagroBatteries);
       const deletedGpsSet = new Set(nextDeletedGpsEquipment);
       const deletedGpsFleetsSet = new Set(nextDeletedGpsFleets);
       const currentPatches = stored(PATCH_KEY, {});
@@ -5551,6 +6108,7 @@ async function confirmBackupImport(event) {
       nextPurchaseOrders = mergeBackupById(stored(AXIAGRO_PURCHASE_ORDERS_KEY, []), data.axiagroPurchaseOrders, new Set(), now);
       nextAxiagroPhones = mergeBackupById(stored(AXIAGRO_PHONES_KEY, []), data.axiagroPhones, deletedAxiagroPhonesSet, now);
       nextAxiagroPlanning = mergeBackupById(stored(AXIAGRO_PLANNING_KEY, []), data.axiagroPlanning, deletedAxiagroPlanningSet, now);
+      nextAxiagroBatteries = mergeBackupById(stored(AXIAGRO_BATTERIES_KEY, []), data.axiagroBatteries, deletedAxiagroBatteriesSet, now);
       nextGps = mergeBackupById(stored(GPS_EQUIPMENT_KEY, []), data.gpsEquipment, deletedGpsSet, now);
       nextGpsFleets = mergeBackupById(stored(GPS_FLEETS_KEY, []), data.gpsFleets, deletedGpsFleetsSet, now);
       nextGpsInstallations = mergeBackupById(stored(GPS_INSTALLATIONS_KEY, []), data.gpsInstallations, new Set(), now);
@@ -5569,6 +6127,7 @@ async function confirmBackupImport(event) {
     localStorage.setItem(DELETED_RADIO_STOCK_KEY, JSON.stringify(nextDeletedRadioStock));
     localStorage.setItem(DELETED_AXIAGRO_PHONES_KEY, JSON.stringify(nextDeletedAxiagroPhones));
     localStorage.setItem(DELETED_AXIAGRO_PLANNING_KEY, JSON.stringify(nextDeletedAxiagroPlanning));
+    localStorage.setItem(DELETED_AXIAGRO_BATTERIES_KEY, JSON.stringify(nextDeletedAxiagroBatteries));
     localStorage.setItem(DELETED_GPS_EQUIPMENT_KEY, JSON.stringify(nextDeletedGpsEquipment));
     localStorage.setItem(DELETED_GPS_FLEETS_KEY, JSON.stringify(nextDeletedGpsFleets));
     localStorage.setItem(TEAMS_KEY, JSON.stringify(nextTeams));
@@ -5576,6 +6135,7 @@ async function confirmBackupImport(event) {
     localStorage.setItem(AXIAGRO_PURCHASE_ORDERS_KEY, JSON.stringify(nextPurchaseOrders));
     localStorage.setItem(AXIAGRO_PHONES_KEY, JSON.stringify(nextAxiagroPhones));
     localStorage.setItem(AXIAGRO_PLANNING_KEY, JSON.stringify(nextAxiagroPlanning));
+    localStorage.setItem(AXIAGRO_BATTERIES_KEY, JSON.stringify(nextAxiagroBatteries));
     localStorage.setItem(GPS_EQUIPMENT_KEY, JSON.stringify(nextGps));
     localStorage.setItem(GPS_FLEETS_KEY, JSON.stringify(nextGpsFleets));
     localStorage.setItem(GPS_INSTALLATIONS_KEY, JSON.stringify(nextGpsInstallations));
@@ -5674,6 +6234,8 @@ function bindGlobalEvents() {
   ["#axiagroPlanReportShowScope", "#axiagroPlanReportShowBuyList", "#axiagroPlanReportShowFullStock", "#axiagroPlanReportShowSignatures"].forEach(sel => $(sel)?.addEventListener("change", renderAxiagroPlanReportPreview));
   $("#printAxiagroPlanReportButton")?.addEventListener("click", () => printAxiagroPlanReport());
   $("#exportAxiagroPlanReportCsvButton")?.addEventListener("click", () => exportAxiagroPlanReportCsv());
+  $("#axiagroBatteryForm")?.addEventListener("submit", saveAxiagroBattery);
+  $("#deleteAxiagroBatteryButton")?.addEventListener("click", () => deleteAxiagroBattery($("#axiagroBatteryForm").dataset.batteryId));
   $("#radioStockForm").addEventListener("submit", saveRadioStock);
   $("#deleteRadioStockButton").addEventListener("click", deleteRadioStock);
   $("#radioInstallForm").addEventListener("submit", saveRadioInstall);
@@ -5762,6 +6324,8 @@ async function init() {
     applyLocalChanges();
     ensureAxiagroPhoneStock();
     migrateAxiagroControlsToStock();
+    seedAxiagroBatteries();
+    ensureAxiagroBatteryStock();
     seedPlantio2027Planning();
     state.route = MODULES[location.hash.slice(1)] ? location.hash.slice(1) : "dashboard";
     initializeNotificationCenter(); bindGlobalEvents(); nav(); render(); window.__entressafraAppReady = true;
