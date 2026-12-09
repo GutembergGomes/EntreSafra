@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261209-1">
+  <link rel="stylesheet" href="styles.css?v=20261209-2">
 </head>
 <body>
   <div class="app-shell">
@@ -534,6 +534,46 @@
     </form>
   </dialog>
 
+  <dialog id="axiagroBatteryTermDialog" class="dialog trailer-report-dialog">
+    <form method="dialog" id="axiagroBatteryTermForm">
+      <div class="dialog-header"><div><span class="eyebrow">AXIAGRO · TERMO DE BATERIAS ESTACIONÁRIAS</span><h2>Gerar Termo de Entrega das Baterias</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
+      <div class="dialog-body">
+        <div class="form-grid">
+          <div class="form-field"><label for="batteryTermMode">Tipo do Termo</label><select id="batteryTermMode"><option value="almoxarifado">Guardar / Entregar no Almoxarifado Agrícola</option><option value="instalacao">Retirar do Almoxarifado p/ Instalação na Vivência</option></select></div>
+          <div class="form-field"><label for="batteryTermFilter">Quais baterias / frotas incluir</label><select id="batteryTermFilter"><option value="instaladas">Somente frotas/baterias já instaladas (Instalada na Vivência)</option><option value="almoxarifado">Somente baterias no Almoxarifado Agrícola</option><option value="todas">Todas as baterias cadastradas</option></select></div>
+          <div class="form-field"><label for="batteryTermSector">Setor</label><input id="batteryTermSector" value="Agrícola"></div>
+          <div class="form-field"><label for="batteryTermDepartment">Departamento</label><input id="batteryTermDepartment" value="CCT"></div>
+          <div class="form-field"><label for="batteryTermLocation">Local</label><input id="batteryTermLocation" value="Almoxarifado Agrícola"></div>
+          <div class="form-field"><label for="batteryTermDate">Data</label><input id="batteryTermDate" type="date"></div>
+          <div class="form-field"><label for="batteryTermDeliveredBy">Entregue por (opcional)</label><input id="batteryTermDeliveredBy" list="termEmployeeOptions" placeholder="Nome de quem entrega"></div>
+          <div class="form-field"><label for="batteryTermDeliveredRole">Cargo (quem entrega)</label><input id="batteryTermDeliveredRole" placeholder="Opcional"></div>
+          <div class="form-field"><label for="batteryTermReceivedBy">Recebido por (opcional)</label><input id="batteryTermReceivedBy" list="termEmployeeOptions" placeholder="Nome de quem recebe"></div>
+          <div class="form-field"><label for="batteryTermReceivedRole">Cargo (quem recebe)</label><input id="batteryTermReceivedRole" placeholder="Opcional"></div>
+        </div>
+        <div class="term-items-box" style="margin-top:10px">
+          <div class="term-items-head">
+            <strong>Frentes / Vivências incluídas no termo (marque ou desmarque manualmente)</strong>
+            <div class="radio-inline-actions">
+              <button type="button" class="stock-quick-btn" id="batteryTermCheckAllBtn">Marcar todas</button>
+              <button type="button" class="stock-quick-btn" id="batteryTermUncheckAllBtn">Desmarcar</button>
+            </div>
+          </div>
+          <div id="batteryTermVivenciaPicker" class="plan-report-checks" style="margin:6px 0 0;border:0;padding:4px 0;background:transparent"></div>
+        </div>
+        <div class="plan-report-checks" style="grid-template-columns:1fr;margin-top:10px">
+          <label class="plan-report-check"><input type="checkbox" id="batteryTermUpdateStatus"><span id="batteryTermUpdateStatusLabel">Ao imprimir, atualizar a situação das baterias deste termo para "Almoxarifado Agrícola"</span></label>
+        </div>
+        <div id="batteryTermPreview" class="trailer-report-preview"></div>
+      </div>
+      <div class="dialog-footer">
+        <span class="badge" id="batteryTermCounter">0 baterias selecionadas</span>
+        <div class="spacer"></div>
+        <button value="cancel" class="secondary-button">Fechar</button>
+        <button type="button" class="primary-button" id="printAxiagroBatteryTermButton">🖨 Imprimir / Salvar PDF</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="importBackupDialog" class="dialog import-backup-dialog">
     <form method="dialog" id="importBackupForm">
       <div class="dialog-header"><div><span class="eyebrow">BACKUP DOS DADOS</span><h2>Importar backup</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
@@ -559,6 +599,6 @@
   <script>window.firebaseSyncReady = new Promise(resolve => window.__resolveFirebaseSync = resolve); window.firebaseAuthReady = new Promise(resolve => window.__resolveFirebaseAuth = resolve);</script>
   <script type="module" src="firebase-sync.js?v=20261209-1"></script>
   <script src="data.js?v=20261202-8" defer></script>
-  <script src="app.js?v=20261209-1" defer></script>
+  <script src="app.js?v=20261209-2" defer></script>
 </body>
 </html>
