@@ -604,10 +604,65 @@ function formatValue(value, field) {
 }
 
 function pageHeading(title, description, actions = true) {
+  const extraAction = state.route === "plantio" ? `<button class="primary-button" data-action="copy-plantio-whats">📋 Copiar frotas p/ WhatsApp</button>` : "";
   return `<div class="page-heading">
     <div><span class="eyebrow">Controle EntreSafra</span><h1>${escapeHtml(title)}</h1><p>${escapeHtml(description)}</p></div>
-    ${actions ? `<div class="heading-actions"><button class="secondary-button" data-action="print">Imprimir</button><button class="secondary-button" data-action="export-csv">Exportar CSV</button></div>` : ""}
+    ${actions ? `<div class="heading-actions">${extraAction}<button class="secondary-button" data-action="print">Imprimir</button><button class="secondary-button" data-action="export-csv">Exportar CSV</button></div>` : ""}
   </div>`;
+}
+
+function buildPlantioWhatsAppText(rows = []) {
+  const groups = new Map();
+  rows.forEach(row => {
+    const cls = String(row.equipamento || "SEM CLASSE").trim().replace(/\s+/g, " ");
+    if (!groups.has(cls)) groups.set(cls, []);
+    groups.get(cls).push(row);
+  });
+  const filterParts = [];
+  if (state.status && state.status !== "Todos") filterParts.push(`Situação: ${state.status}`);
+  if (state.query && state.query.trim()) filterParts.push(`Busca: "${state.query.trim()}"`);
+  const lines = [
+    "*EQUIPAMENTOS DE PLANTIO — FROTAS POR CLASSE*",
+    `Total: ${rows.length} equipamento${rows.length === 1 ? "" : "s"} (${groups.size} classe${groups.size === 1 ? "" : "s"})${filterParts.length ? ` · ${filterParts.join(" · ")}` : ""}`
+  ];
+  groups.forEach((items, cls) => {
+    lines.push("", `*${cls} (${items.length})*`);
+    items.forEach(row => {
+      const fleet = String(row.frota ?? "").trim();
+      const frontRaw = String(row.frente ?? "").trim();
+      const frontLabel = frontRaw ? (/^\d+$/.test(frontRaw) ? `Frente ${frontRaw}` : frontRaw) : "";
+      const label = fleet || "Sem frota";
+      lines.push(`• ${label}${frontLabel ? ` - ${frontLabel}` : ""}`);
+    });
+  });
+  return { text: lines.join("\n"), total: rows.length, classes: groups.size };
+}
+
+async function copyPlantioFleetsForWhatsApp() {
+  const rows = filteredRows("plantio");
+  if (!rows.length) return toast("Nenhuma frota encontrada em Equipamentos de plantio para copiar.");
+  const { text, total, classes } = buildPlantioWhatsAppText(rows);
+  let copied = false;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+    }
+  } catch {}
+  if (!copied) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;";
+      document.body.appendChild(ta);
+      ta.select();
+      copied = document.execCommand("copy");
+      ta.remove();
+    } catch {}
+  }
+  if (copied) toast(`${total} frota(s) em ${classes} classe(s) copiadas! Só colar no WhatsApp.`, 3800);
+  else toast("Não foi possível copiar automaticamente. Verifique as permissões do navegador.");
 }
 
 function renderDashboard() {
@@ -3440,6 +3495,7 @@ function bindViewEvents() {
       items: [{ qty: 1, description: isAxi ? "" : "RÁDIO MOTOROLA – " }]
     });
   }));
+  $$('[data-action="copy-plantio-whats"]').forEach(button => button.addEventListener("click", () => copyPlantioFleetsForWhatsApp()));
   $$('[data-action="print"]').forEach(button => button.addEventListener("click", () => state.route === "carretasReforma" ? openTrailerReportDialog() : print()));
   $$('[data-action="export-csv"]').forEach(button => button.addEventListener("click", () => exportCsv(state.route)));
   $$('[data-raw-sheet]').forEach(button => button.addEventListener("click", () => { state.rawSheet = { index: Number(button.dataset.rawSheet) }; render(); }));
