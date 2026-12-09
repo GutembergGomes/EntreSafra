@@ -3366,7 +3366,7 @@ function bindViewEvents() {
   $$('[data-battery-toggle]').forEach(button => button.addEventListener("click", () => toggleAxiagroBatteryStatus(button.dataset.batteryToggle)));
   $$('[data-battery-group-status]').forEach(button => button.addEventListener("click", () => { const [front, vivencia, nextStatus] = button.dataset.batteryGroupStatus.split("|"); setAxiagroBatteryGroupStatus(front, vivencia, nextStatus); }));
   $$('[data-battery-delete]').forEach(button => button.addEventListener("click", () => deleteAxiagroBattery(button.dataset.batteryDelete)));
-  $$('[data-battery-print-term]').forEach(button => button.addEventListener("click", () => printAxiagroBatteriesTerm()));
+  $$('[data-battery-print-term]').forEach(button => button.addEventListener("click", () => openAxiagroBatteryTermDialog()));
   $$('[data-radio-tab]').forEach(button => button.addEventListener("click", () => { state.radioTab = button.dataset.radioTab; state.radioFilter = "Todos"; state.query = ""; state.page = 1; render(); }));
   $$('[data-radio-filter]').forEach(button => button.addEventListener("click", () => { state.radioFilter = button.dataset.radioFilter; state.page = 1; render(); }));
   $$('[data-radio-stock-new]').forEach(button => button.addEventListener("click", () => openRadioStockDialog()));
@@ -4340,20 +4340,184 @@ function deleteAxiagroBattery(batteryId) {
   render();
 }
 
-function buildAxiagroBatteriesTermHtml(frontFilter = "Todas") {
+function batteryFrontKey(bat) {
+  return `${bat?.front || "Sem frente"}${bat?.vivencia ? ` · Vivência ${bat.vivencia}` : ""}`;
+}
+
+function filterAxiagroBatteriesForTerm(opts = {}) {
   const all = stored(AXIAGRO_BATTERIES_KEY, []);
-  const frontKeyFor = b => `${b.front || "Sem frente"}${b.vivencia ? ` · Vivência ${b.vivencia}` : ""}`;
-  const list = frontFilter === "Todas" ? all : all.filter(b => frontKeyFor(b) === frontFilter);
+  const statusFilter = opts.statusFilter || "todas";
+  const selectedFronts = Array.isArray(opts.selectedFronts) ? new Set(opts.selectedFronts) : null;
+  return all.filter(b => {
+    const s = slug(b.status);
+    if (statusFilter === "instaladas" && !s.includes("instalad")) return false;
+    if (statusFilter === "almoxarifado" && !(s.includes("almox") || s === "disponivel")) return false;
+    if (selectedFronts && !selectedFronts.has(batteryFrontKey(b))) return false;
+    return true;
+  });
+}
+
+function readAxiagroBatteryTermOptions() {
+  const mode = $("#batteryTermMode")?.value || "almoxarifado";
+  const statusFilter = $("#batteryTermFilter")?.value || "todas";
+  const checks = $$("#batteryTermVivenciaPicker input[type='checkbox']");
+  const selectedFronts = checks.length ? checks.filter(c => c.checked).map(c => c.value) : null;
+  return {
+    mode,
+    statusFilter,
+    selectedFronts,
+    sector: String($("#batteryTermSector")?.value || "").trim() || "Agrícola",
+    department: String($("#batteryTermDepartment")?.value || "").trim() || "CCT",
+    location: String($("#batteryTermLocation")?.value || "").trim() || (mode === "instalacao" ? "Áreas de Vivência · Campo" : "Almoxarifado Agrícola"),
+    date: String($("#batteryTermDate")?.value || "").trim(),
+    deliveredBy: String($("#batteryTermDeliveredBy")?.value || "").trim(),
+    deliveredRole: String($("#batteryTermDeliveredRole")?.value || "").trim(),
+    receivedBy: String($("#batteryTermReceivedBy")?.value || "").trim(),
+    receivedRole: String($("#batteryTermReceivedRole")?.value || "").trim(),
+    updateStatus: Boolean($("#batteryTermUpdateStatus")?.checked)
+  };
+}
+
+function syncBatteryTermModeUi(autoPickFilter = false) {
+  const mode = $("#batteryTermMode")?.value || "almoxarifado";
+  const loc = $("#batteryTermLocation");
+  if (loc) {
+    if (mode === "instalacao" && (!loc.value.trim() || loc.value.trim() === "Almoxarifado Agrícola")) loc.value = "Áreas de Vivência · Campo";
+    if (mode === "almoxarifado" && (!loc.value.trim() || loc.value.trim() === "Áreas de Vivência · Campo")) loc.value = "Almoxarifado Agrícola";
+  }
+  const updateLabel = $("#batteryTermUpdateStatusLabel");
+  if (updateLabel) {
+    updateLabel.textContent = mode === "instalacao"
+      ? 'Ao imprimir, atualizar a situação das baterias deste termo para "Instalada na Vivência"'
+      : 'Ao imprimir, atualizar a situação das baterias deste termo para "Almoxarifado Agrícola"';
+  }
+  if (autoPickFilter && $("#batteryTermFilter")) {
+    const all = stored(AXIAGRO_BATTERIES_KEY, []);
+    const installedCount = all.filter(b => slug(b.status).includes("instalad")).length;
+    const warehouseCount = all.filter(b => slug(b.status).includes("almox") || slug(b.status) === "disponivel").length;
+    if (mode === "almoxarifado") $("#batteryTermFilter").value = installedCount > 0 ? "instaladas" : "almoxarifado";
+    else $("#batteryTermFilter").value = warehouseCount > 0 ? "almoxarifado" : "todas";
+  }
+}
+
+function openAxiagroBatteryTermDialog() {
+  const dialog = $("#axiagroBatteryTermDialog");
+  if (!dialog) return printAxiagroBatteriesTerm();
+  const list = stored(AXIAGRO_BATTERIES_KEY, []);
+  if (!list.length) return toast("Nenhuma bateria estacionária cadastrada para gerar o termo.");
+  const empList = $("#termEmployeeOptions");
+  if (empList && !empList.children.length) {
+    empList.innerHTML = (state.data?.modules?.funcionarios || [])
+      .map(f => `<option value="${escapeHtml(f.nome)}">${escapeHtml(`${f.cargo || ""}${f.cadastro ? ` · Mat. ${f.cadastro}` : ""}`)}</option>`)
+      .join("");
+  }
+  const installedCount = list.filter(b => slug(b.status).includes("instalad")).length;
+  const warehouseCount = list.filter(b => slug(b.status).includes("almox") || slug(b.status) === "disponivel").length;
+  const filterSelect = $("#batteryTermFilter");
+  if (filterSelect) {
+    filterSelect.innerHTML = `
+      <option value="instaladas">Somente frotas/baterias já instaladas (${installedCount})</option>
+      <option value="almoxarifado">Somente baterias no Almoxarifado Agrícola (${warehouseCount})</option>
+      <option value="todas">Todas as baterias cadastradas (${list.length})</option>
+    `;
+  }
+  if ($("#batteryTermMode")) $("#batteryTermMode").value = "almoxarifado";
+  if ($("#batteryTermDate")) $("#batteryTermDate").value = new Date().toISOString().slice(0, 10);
+  if ($("#batteryTermSector")) $("#batteryTermSector").value = "Agrícola";
+  if ($("#batteryTermDepartment")) $("#batteryTermDepartment").value = "CCT";
+  if ($("#batteryTermLocation")) $("#batteryTermLocation").value = "Almoxarifado Agrícola";
+  if ($("#batteryTermUpdateStatus")) $("#batteryTermUpdateStatus").checked = false;
+  syncBatteryTermModeUi(true);
+
+  const fronts = [...new Set(list.map(batteryFrontKey))].sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true }));
+  const activeFront = state.axiagroBatteryFront && state.axiagroBatteryFront !== "Todas" ? state.axiagroBatteryFront : null;
+  const picker = $("#batteryTermVivenciaPicker");
+  if (picker) {
+    picker.innerHTML = fronts.map(fk => {
+      const checked = !activeFront || activeFront === fk;
+      return `<label class="plan-report-check"><input type="checkbox" value="${escapeHtml(fk)}" ${checked ? "checked" : ""}><span>${escapeHtml(fk)} <small class="muted" data-bat-front-count="${escapeHtml(fk)}"></small></span></label>`;
+    }).join("");
+  }
+  renderAxiagroBatteryTermPreview();
+  dialog.showModal();
+}
+
+function renderAxiagroBatteryTermPreview() {
+  const opts = readAxiagroBatteryTermOptions();
+  const statusOnly = filterAxiagroBatteriesForTerm({ statusFilter: opts.statusFilter, selectedFronts: null });
+  $$("#batteryTermVivenciaPicker [data-bat-front-count]").forEach(el => {
+    const fk = el.dataset.batFrontCount;
+    const cnt = statusOnly.filter(b => batteryFrontKey(b) === fk).length;
+    el.textContent = `(${cnt} bat.)`;
+  });
+  const selected = filterAxiagroBatteriesForTerm(opts);
+  const ilumCount = selected.filter(b => slug(b.application).includes("ilumin")).length;
+  const axiCount = selected.length - ilumCount;
+  const groups = new Map();
+  selected.forEach(b => {
+    const fk = batteryFrontKey(b);
+    if (!groups.has(fk)) groups.set(fk, { fk, ilum: 0, axi: 0, total: 0 });
+    const g = groups.get(fk);
+    g.total++;
+    if (slug(b.application).includes("ilumin")) g.ilum++; else g.axi++;
+  });
+  const counter = $("#batteryTermCounter");
+  if (counter) counter.textContent = `${selected.length} bateria${selected.length === 1 ? "" : "s"} selecionada${selected.length === 1 ? "" : "s"}`;
+  const printBtn = $("#printAxiagroBatteryTermButton");
+  if (printBtn) printBtn.disabled = selected.length === 0;
+  const box = $("#batteryTermPreview");
+  if (!box) return;
+  box.innerHTML = `
+    <div class="trailer-report-kpis">
+      <div><span>Vivências no termo</span><strong>${groups.size}</strong></div>
+      <div><span>Total de baterias</span><strong>${selected.length}</strong></div>
+      <div><span>Iluminação</span><strong>${ilumCount}</strong></div>
+      <div><span>AXIAGRO</span><strong>${axiCount}</strong></div>
+    </div>
+    ${selected.length ? `<div class="table-wrap" style="margin-top:10px"><table><thead><tr><th>Frente / Vivência incluída no termo</th><th>Iluminação</th><th>AXIAGRO</th><th>Total</th></tr></thead><tbody>
+      ${[...groups.values()].sort((a, b) => a.fk.localeCompare(b.fk, "pt-BR", { numeric: true })).map(g => `<tr><td><strong>${escapeHtml(g.fk)}</strong></td><td>${g.ilum}</td><td>${g.axi}</td><td><strong>${g.total}</strong></td></tr>`).join("")}
+    </tbody></table></div>` : `<div class="empty-state" style="padding:16px"><strong>Nenhuma bateria encontrada neste filtro</strong>${opts.statusFilter === "instaladas" ? 'Nenhuma bateria está marcada como <b>"Instalada na Vivência"</b> ainda. Marque as vivências instaladas na tela anterior ou altere o filtro acima para <b>Almoxarifado Agrícola</b> / <b>Todas</b>.' : "Marque pelo menos uma Frente / Vivência acima ou troque o filtro de situação."}</div>`}
+  `;
+}
+
+function buildAxiagroBatteriesTermHtml(optionsOrFrontFilter = "Todas") {
+  const opts = typeof optionsOrFrontFilter === "string"
+    ? {
+      mode: "almoxarifado",
+      statusFilter: "todas",
+      selectedFronts: optionsOrFrontFilter === "Todas" ? null : [optionsOrFrontFilter],
+      sector: "Agrícola",
+      department: "CCT",
+      location: "Almoxarifado Agrícola",
+      date: "",
+      deliveredBy: "",
+      deliveredRole: "",
+      receivedBy: "",
+      receivedRole: ""
+    }
+    : optionsOrFrontFilter;
+  const list = filterAxiagroBatteriesForTerm(opts);
   const groupMap = new Map();
   list.forEach(b => {
-    const key = frontKeyFor(b);
+    const key = batteryFrontKey(b);
     if (!groupMap.has(key)) groupMap.set(key, { key, front: b.front || "Sem frente", vivencia: b.vivencia || "", items: [] });
     groupMap.get(key).items.push(b);
   });
   const groups = [...groupMap.values()].sort((a, b) => a.key.localeCompare(b.key, "pt-BR", { numeric: true }));
-  const today = new Date().toLocaleDateString("pt-BR");
+  const formattedDate = opts.date && /^\d{4}-\d{2}-\d{2}$/.test(opts.date)
+    ? opts.date.split("-").reverse().join("/")
+    : new Date().toLocaleDateString("pt-BR");
   const ilumTotal = list.filter(b => slug(b.application).includes("ilumin")).length;
   const axiTotal = list.length - ilumTotal;
+  const isInstall = opts.mode === "instalacao";
+  const docTitle = isInstall
+    ? "Termo de Retirada e Entrega das Baterias Estacionárias · Instalação"
+    : "Termo de Entrega das Baterias Estacionárias";
+  const declarationText = isInstall
+    ? "Declaro, para os devidos fins, que as baterias estacionárias descritas neste termo estão sendo retiradas do Almoxarifado Agrícola da Usina Cambuí para instalação nas Áreas de Vivência informadas acima, em perfeito estado de conservação, limpas e em conformidade com as especificações técnicas informadas, sendo conferidas e aceitas conforme as quantidades e descrições acima."
+    : "Declaro, para os devidos fins, que as baterias estacionárias descritas neste termo estão sendo entregues ao Almoxarifado Agrícola da Usina Cambuí, em perfeito estado de conservação, limpas e em conformidade com as especificações técnicas informadas, sendo conferidas e aceitas conforme as quantidades e descrições acima.";
+  const leftSigLabel = isInstall ? "Retirado / Recebido por (Instalação):" : "Recebido por (Almoxarifado):";
+  const rightSigLabel = isInstall ? "Liberado / Entregue por (Almoxarifado):" : "Entregue por:";
 
   const sectionsHtml = groups.map(group => {
     const ilum = group.items.filter(b => slug(b.application).includes("ilumin")).sort((a, b) => (Number(a.number) || 99) - (Number(b.number) || 99));
@@ -4380,13 +4544,13 @@ function buildAxiagroBatteriesTermHtml(frontFilter = "Todas") {
     return `${renderBlock(`${group.front.toUpperCase()}${group.vivencia ? ` – VIVÊNCIA ${group.vivencia}` : ""} - ILUMINAÇÃO`, ilum)}${renderBlock(`${group.front.toUpperCase()} – AXIAGRO`, axi)}`;
   }).join("");
 
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Termo de Entrega das Baterias Estacionárias · Usina Cambuí</title><style>
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${escapeHtml(docTitle)} · Usina Cambuí</title><style>
     @page { size: A4 portrait; margin: 10mm 12mm; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #16231f; font-size: 9.4px; line-height: 1.35; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .head { text-align: center; border-bottom: 2px solid #1e564a; padding-bottom: 6px; margin-bottom: 8px; }
     .head .unit { font-size: 13px; font-weight: 800; letter-spacing: .06em; color: #153c34; }
-    .head h1 { margin: 2px 0 0; font-size: 12.5px; color: #16231f; text-transform: uppercase; }
+    .head h1 { margin: 2px 0 0; font-size: 12.2px; color: #16231f; text-transform: uppercase; }
     .meta { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; border: 1px solid #cbd5d1; border-radius: 5px; padding: 6px 8px; background: #f6faf8; margin-bottom: 8px; font-size: 9.2px; }
     .meta div strong { color: #153c34; }
     .block { margin-bottom: 7px; break-inside: avoid; }
@@ -4402,36 +4566,36 @@ function buildAxiagroBatteriesTermHtml(frontFilter = "Todas") {
     .decl p, .obs p { margin: 0; text-align: justify; }
     .sigs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 14px 0 10px; break-inside: avoid; }
     .sig-box { border: 1px solid #cbd5d1; border-radius: 5px; padding: 8px 10px; }
-    .sig-field { border-bottom: 1px solid #4d5f59; margin-top: 16px; padding-bottom: 2px; font-size: 8.8px; color: #364741; }
+    .sig-field { border-bottom: 1px solid #4d5f59; margin-top: 14px; padding-bottom: 2px; font-size: 8.8px; color: #364741; }
     .obs { border: 1.5px solid #1e564a; border-radius: 5px; padding: 7px 9px; background: #f4f9f7; break-inside: avoid; }
     .obs ul { margin: 4px 0; padding-left: 16px; font-weight: 700; }
   </style></head><body>
     <div class="head">
       <div class="unit">USINA CAMBUÍ</div>
-      <h1>Termo de Entrega das Baterias Estacionárias</h1>
+      <h1>${escapeHtml(docTitle)}</h1>
     </div>
     <div class="meta">
-      <div><strong>Setor:</strong> Agrícola</div>
-      <div><strong>Departamento:</strong> CCT</div>
-      <div><strong>Local:</strong> Almoxarifado Agrícola</div>
-      <div><strong>Data:</strong> ${escapeHtml(today)}</div>
+      <div><strong>Setor:</strong> ${escapeHtml(opts.sector || "Agrícola")}</div>
+      <div><strong>Departamento:</strong> ${escapeHtml(opts.department || "CCT")}</div>
+      <div><strong>Local:</strong> ${escapeHtml(opts.location || "Almoxarifado Agrícola")}</div>
+      <div><strong>Data:</strong> ${escapeHtml(formattedDate)}</div>
     </div>
     ${sectionsHtml}
     <div class="summary-bar">TOTAL GERAL: ${list.length} bateria(s) estacionária(s) (${ilumTotal} Iluminação · ${axiTotal} AXIAGRO)</div>
     <div class="decl">
       <h2>Declaração</h2>
-      <p>Declaro, para os devidos fins, que as baterias estacionárias descritas neste termo estão sendo entregues ao Almoxarifado Agrícola da Usina Cambuí, em perfeito estado de conservação, limpas e em conformidade com as especificações técnicas informadas, sendo conferidas e aceitas conforme as quantidades e descrições acima.</p>
+      <p>${escapeHtml(declarationText)}</p>
     </div>
     <div class="sigs">
       <div class="sig-box">
-        <div class="sig-field"><strong>Recebido por (Almoxarifado):</strong></div>
-        <div class="sig-field"><strong>Cargo:</strong></div>
-        <div class="sig-field"><strong>Data:</strong> ____/____/________</div>
+        <div class="sig-field"><strong>${escapeHtml(leftSigLabel)}</strong> ${escapeHtml(opts.receivedBy || "")}</div>
+        <div class="sig-field"><strong>Cargo:</strong> ${escapeHtml(opts.receivedRole || "")}</div>
+        <div class="sig-field"><strong>Data:</strong> ${escapeHtml(formattedDate)}</div>
       </div>
       <div class="sig-box">
-        <div class="sig-field"><strong>Entregue por:</strong></div>
-        <div class="sig-field"><strong>Cargo:</strong></div>
-        <div class="sig-field"><strong>Data:</strong> ____/____/________</div>
+        <div class="sig-field"><strong>${escapeHtml(rightSigLabel)}</strong> ${escapeHtml(opts.deliveredBy || "")}</div>
+        <div class="sig-field"><strong>Cargo:</strong> ${escapeHtml(opts.deliveredRole || "")}</div>
+        <div class="sig-field"><strong>Data:</strong> ${escapeHtml(formattedDate)}</div>
       </div>
     </div>
     <div class="obs">
@@ -4446,10 +4610,32 @@ function buildAxiagroBatteriesTermHtml(frontFilter = "Todas") {
   </body></html>`;
 }
 
-function printAxiagroBatteriesTerm() {
-  const list = stored(AXIAGRO_BATTERIES_KEY, []);
-  if (!list.length) return toast("Nenhuma bateria estacionária cadastrada para gerar o termo.");
-  const html = buildAxiagroBatteriesTermHtml(state.axiagroBatteryFront || "Todas");
+function printAxiagroBatteriesTerm(customOptions = null) {
+  const opts = customOptions || readAxiagroBatteryTermOptions();
+  const selected = filterAxiagroBatteriesForTerm(opts);
+  if (!selected.length) return toast("Nenhuma bateria selecionada neste filtro para gerar o termo.");
+  const html = buildAxiagroBatteriesTermHtml(opts);
+  if (opts.updateStatus) {
+    const nextStatus = opts.mode === "instalacao" ? "Instalada na Vivência" : "Almoxarifado Agrícola";
+    const selectedIds = new Set(selected.map(b => b.id));
+    const list = stored(AXIAGRO_BATTERIES_KEY, []);
+    const now = new Date().toISOString();
+    let changed = 0;
+    list.forEach(b => {
+      if (selectedIds.has(b.id) && b.status !== nextStatus) {
+        b.status = nextStatus;
+        b.updatedAt = now;
+        changed++;
+      }
+    });
+    if (changed) {
+      save(AXIAGRO_BATTERIES_KEY, list);
+      syncAxiagroBatteryStockQuantities();
+      audit("Edição", "axiagroEstoque", { id: `axi-bat-term-${Date.now()}`, equipamento: `${changed} bateria(s)` }, `Situação atualizada via Termo de Baterias para "${nextStatus}" (${changed} un.)`);
+      toast(`${changed} bateria(s) atualizada(s) para "${nextStatus}".`);
+      render();
+    }
+  }
   let frame = $("#printReportFrame");
   if (!frame) {
     frame = document.createElement("iframe");
@@ -6236,6 +6422,16 @@ function bindGlobalEvents() {
   $("#exportAxiagroPlanReportCsvButton")?.addEventListener("click", () => exportAxiagroPlanReportCsv());
   $("#axiagroBatteryForm")?.addEventListener("submit", saveAxiagroBattery);
   $("#deleteAxiagroBatteryButton")?.addEventListener("click", () => deleteAxiagroBattery($("#axiagroBatteryForm").dataset.batteryId));
+  $("#batteryTermMode")?.addEventListener("change", () => { syncBatteryTermModeUi(true); renderAxiagroBatteryTermPreview(); });
+  $("#batteryTermFilter")?.addEventListener("change", renderAxiagroBatteryTermPreview);
+  $("#batteryTermVivenciaPicker")?.addEventListener("change", renderAxiagroBatteryTermPreview);
+  $("#batteryTermCheckAllBtn")?.addEventListener("click", () => { $$("#batteryTermVivenciaPicker input[type='checkbox']").forEach(c => { c.checked = true; }); renderAxiagroBatteryTermPreview(); });
+  $("#batteryTermUncheckAllBtn")?.addEventListener("click", () => { $$("#batteryTermVivenciaPicker input[type='checkbox']").forEach(c => { c.checked = false; }); renderAxiagroBatteryTermPreview(); });
+  $("#batteryTermDeliveredBy")?.addEventListener("change", () => autofillTermEmployee("#batteryTermDeliveredBy", "#batteryTermDeliveredRole", null));
+  $("#batteryTermDeliveredBy")?.addEventListener("blur", () => autofillTermEmployee("#batteryTermDeliveredBy", "#batteryTermDeliveredRole", null));
+  $("#batteryTermReceivedBy")?.addEventListener("change", () => autofillTermEmployee("#batteryTermReceivedBy", "#batteryTermReceivedRole", null));
+  $("#batteryTermReceivedBy")?.addEventListener("blur", () => autofillTermEmployee("#batteryTermReceivedBy", "#batteryTermReceivedRole", null));
+  $("#printAxiagroBatteryTermButton")?.addEventListener("click", () => printAxiagroBatteriesTerm());
   $("#radioStockForm").addEventListener("submit", saveRadioStock);
   $("#deleteRadioStockButton").addEventListener("click", deleteRadioStock);
   $("#radioInstallForm").addEventListener("submit", saveRadioInstall);
