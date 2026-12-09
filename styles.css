@@ -495,6 +495,8 @@ td:first-child { font-weight: 700; }
 .plan-inline-fleet { display: inline-flex; align-items: center; gap: 6px; }
 .plan-inline-fleet input { width: 105px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 700; }
 .plan-inline-fleet input:focus { border-color: #76a398; outline: 0; box-shadow: 0 0 0 2px rgba(35,89,79,.1); }
+.plan-status-select { width: 100%; padding: 5px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--ink); font-size: 11.5px; font-weight: 700; cursor: pointer; }
+.plan-status-select:focus { border-color: #76a398; outline: 0; box-shadow: 0 0 0 2px rgba(35,89,79,.1); }
 .plan-type-filters { padding: 10px 18px; border-bottom: 1px solid var(--line); background: var(--surface); }
 .plan-group-kit-mode .plan-single-only { display: none !important; }
 .plan-report-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; margin: 12px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--canvas); }
