@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261208-3">
+  <link rel="stylesheet" href="styles.css?v=20261209-1">
 </head>
 <body>
   <div class="app-shell">
@@ -510,6 +510,30 @@
     </form>
   </dialog>
 
+  <dialog id="axiagroBatteryDialog" class="dialog">
+    <form method="dialog" id="axiagroBatteryForm">
+      <div class="dialog-header"><div><span class="eyebrow">AXIAGRO · ÁREAS DE VIVÊNCIA</span><h2 id="axiagroBatteryDialogTitle">Cadastrar bateria estacionária</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
+      <div class="dialog-body">
+        <div class="form-grid">
+          <div class="form-field"><label for="axiagroBatteryFront">Frente</label><input id="axiagroBatteryFront" name="front" list="axiagroBatteryFrontOptions" required placeholder="Ex.: Frente 4001"><datalist id="axiagroBatteryFrontOptions"><option value="Frente 4001"></option><option value="Frente 4002"></option><option value="Frente 4003"></option><option value="Reserva / Estoque"></option></datalist></div>
+          <div class="form-field"><label for="axiagroBatteryVivencia">Área de Vivência (Frota)</label><input id="axiagroBatteryVivencia" name="vivencia" list="axiagroBatteryVivenciaOptions" required placeholder="Ex.: 0432, 6600, 3541"><datalist id="axiagroBatteryVivenciaOptions"><option value="0432">Vivência 0432 · Frente 4001</option><option value="6600">Vivência 6600 · Frente 4002</option><option value="3541">Vivência 3541 · Frente 4003</option></datalist></div>
+          <div class="form-field"><label for="axiagroBatteryApp">Aplicação</label><select id="axiagroBatteryApp" name="application" required><option value="Iluminação">Iluminação</option><option value="AXIAGRO">AXIAGRO</option></select></div>
+          <div class="form-field"><label for="axiagroBatteryStatus">Local / Situação</label><select id="axiagroBatteryStatus" name="status" required><option value="Almoxarifado Agrícola">No Almoxarifado Agrícola</option><option value="Instalada na Vivência">Instalada na Vivência</option><option value="Em manutenção">Em manutenção</option><option value="Danificada">Danificada / Descartada</option></select></div>
+          <div class="form-field"><label for="axiagroBatteryBrand">Marca / Modelo</label><input id="axiagroBatteryBrand" name="brand" list="axiagroBatteryBrandOptions" required placeholder="Ex.: Fulguris, Tudor 12 TE150, Zetta, Max Power 400 A/H"><datalist id="axiagroBatteryBrandOptions"><option value="Fulguris"></option><option value="Tudor 12 TE150"></option><option value="Zetta"></option><option value="Max Power 400 A/H"></option></datalist></div>
+          <div class="form-field"><label for="axiagroBatteryCapacity">Capacidade</label><input id="axiagroBatteryCapacity" name="capacity" list="axiagroBatteryCapacityOptions" required placeholder="Ex.: 20h / 150Ah, 400Ah"><datalist id="axiagroBatteryCapacityOptions"><option value="20h / 150Ah"></option><option value="150Ah"></option><option value="12VC20 – 150Ah"></option><option value="400Ah"></option></datalist></div>
+          <div class="form-field"><label for="axiagroBatteryVoltage">Tensão</label><input id="axiagroBatteryVoltage" name="voltage" value="12V" placeholder="12V"></div>
+          <div class="form-field"><label for="axiagroBatteryCca">CCA / Corrente</label><input id="axiagroBatteryCca" name="cca" placeholder="Ex.: 900A, 2500A ou -"></div>
+          <div class="form-field"><label for="axiagroBatteryReserve">Reserva / RC</label><input id="axiagroBatteryReserve" name="reserve" placeholder="Ex.: 230 min, 900 min ou -"></div>
+          <div class="form-field"><label for="axiagroBatteryWeight">Peso</label><input id="axiagroBatteryWeight" name="weight" placeholder="Ex.: 44,0kg, 43kg, 39,5kg"></div>
+          <div class="form-field"><label for="axiagroBatteryType">Tipo</label><input id="axiagroBatteryType" name="type" value="Estacionária"></div>
+          <div class="form-field" id="axiagroBatteryQtyField"><label for="axiagroBatteryQty">Quantidade (para cadastrar várias iguais)</label><input id="axiagroBatteryQty" name="quantity" type="number" min="1" max="50" value="1"></div>
+          <div class="form-field wide"><label for="axiagroBatteryNotes">Observação / patrimônio</label><textarea id="axiagroBatteryNotes" name="notes" rows="2" placeholder="Opcional · estado, nº de série ou observação de retirada"></textarea></div>
+        </div>
+      </div>
+      <div class="dialog-footer"><button type="button" class="danger-button hidden" id="deleteAxiagroBatteryButton">Excluir</button><div class="spacer"></div><button value="cancel" class="secondary-button">Cancelar</button><button type="submit" value="default" class="primary-button" id="saveAxiagroBatteryButton">Salvar bateria</button></div>
+    </form>
+  </dialog>
+
   <dialog id="importBackupDialog" class="dialog import-backup-dialog">
     <form method="dialog" id="importBackupForm">
       <div class="dialog-header"><div><span class="eyebrow">BACKUP DOS DADOS</span><h2>Importar backup</h2></div><button class="icon-button" value="cancel" aria-label="Fechar">×</button></div>
@@ -533,8 +557,8 @@
   </dialog>
 
   <script>window.firebaseSyncReady = new Promise(resolve => window.__resolveFirebaseSync = resolve); window.firebaseAuthReady = new Promise(resolve => window.__resolveFirebaseAuth = resolve);</script>
-  <script type="module" src="firebase-sync.js?v=20261208-1"></script>
+  <script type="module" src="firebase-sync.js?v=20261209-1"></script>
   <script src="data.js?v=20261202-8" defer></script>
-  <script src="app.js?v=20261208-3" defer></script>
+  <script src="app.js?v=20261209-1" defer></script>
 </body>
 </html>
